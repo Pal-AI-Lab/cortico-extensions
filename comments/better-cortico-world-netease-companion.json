@@ -2,14 +2,23 @@
   "schema": 1,
   "name": "better-cortico-world-netease-companion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/214",
-  "total": 14,
+  "total": 16,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BMMqK",
       "author": "linyouchen0504",
       "avatar": "https://avatars.githubusercontent.com/u/297065683?s=64&u=57a13a27416af5f1e714063607c7a8d0d00b7c4b&v=4",
       "body": "切换歌曲后，控制台输入的东西太多了，容易把上下文限制给挤满",
-      "createdAt": "2026-11-28T10:43:53Z"
+      "createdAt": "2026-11-28T10:43:53Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMN-V",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "感谢反馈，这条正好是 1.23.0 集中处理的问题。\n\n之前每次切歌都会重新带一遍评论摘录、歌曲百科、歌手资料、歌词和完整提示串，真实曲目下大约 1.5 万字符，模型上下文小的时候几首就挤满了。\n\n1.23.0 已发布，这次做了四件事：\n\n1) 新增「信息档位」（设置 → 陪听与评论）：轻量 / 标准 / 详尽，默认标准，百度百科与歌曲百科都开。选档会同步改写评论条数、歌词行数、歌手资料和歌曲背景；档位也决定提示串繁简，默认标准比原来的完整版短约四成。手动改任一项会显示「自定义」。\n2) 跨曲目复用：同一歌手的资料 30 分钟内只下发一次；用户画像与评论口味 10 分钟内不重复下发。事件里用 reuse 标明省略项和可补读的工具。\n3) 事件字符预算：轻量 6000 / 标准 10000 / 详尽 16000 字符；也可以在设置里用「事件字符预算」覆盖（0＝跟随档位）。超出时先少给评论、再截长文本，事件里会标记 budget.trimmed。\n4) 当前模型上下文小于 64k 时自动按轻量运行，但不会改动你保存的设置。\n\n另外新增「事件占用」面板，可以直接看到上一次评论事件的实际载荷、提示串和各部分占用。更新后如果还觉得大，把面板里的数字发我，我再按你的模型窗口调预算。\n\n更新方式：在扩展页检查更新并重启 Coopanion。npm 1.23.0 已发布，Release：https://github.com/wocwang/cortico-world-netease-companion/releases/tag/v1.23.0",
+          "createdAt": "2026-11-28T16:04:04Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BKySr",
@@ -53,7 +62,16 @@
       "author": "AqualCross",
       "avatar": "https://avatars.githubusercontent.com/u/130270771?s=64&u=1c23c4322a7781d16ce1a75a598839403449a10d&v=4",
       "body": "事件正文有点太长了",
-      "createdAt": "2026-11-01T07:53:27Z"
+      "createdAt": "2026-11-01T07:53:27Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMN-X",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "感谢反馈。事件正文过长的问题在 1.23.0 已处理：默认标准档的提示串比原来的完整版短约四成；同歌手资料 30 分钟内、用户画像 10 分钟内跨曲目复用；并新增按档位的字符预算（轻量 6000 / 标准 10000 / 详尽 16000），超出会自动裁剪，事件里会标记裁剪项。更新后可以在「事件占用」面板看到每次事件的实际大小；如果仍然偏大，把面板数字发我，我再帮你调预算。",
+          "createdAt": "2026-11-28T16:04:05Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BJVuc",
