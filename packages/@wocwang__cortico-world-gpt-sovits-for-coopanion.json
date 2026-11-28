@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
-  "version": "0.9.14",
+  "version": "0.10.0",
   "describe": {
     "tools": [
       {
@@ -78,6 +78,7 @@
     ]
   },
   "changelog": {
+    "0.10.0": "- **新增「本地 · gsv.cpp 加速」后端（实验，仅 V5）**：在「语音」页的语音引擎下拉里，\n  本地多了 gsv.cpp 选项。它基于 ggml/Vulkan，只做 V5 turbo / V5 dev 推理，速度约为\n  PyTorch 的 3 倍，适合低配或没有 NVIDIA 显卡的机器；随时可切回「本地（PyTorch）」。\n- 选中后先展示局限：仅 V5、不支持训练 / ASR / 降噪 / 切片、默认 AR Q8 音质略低、\n  需要 Vulkan 1.2 驱动、第三方实验引擎。PyTorch 原有的推理档 / 运行时 / 权重四行\n  在该模式下隐藏，不误导用户去装 CUDA 运行时。\n- 支持两种接法：填已解压的 gsv.cpp 一键包目录（插件启动 `gsv_server` 与文本前端\n  sidecar），或填已在运行的 `gsv_server` 地址（只连接）。请求走 gsv.cpp 的\n  `stream: true` 流式 `/tts`，参考音频按 `--allow-path` 放行；不调用\n  `/set_sovits_weights`（该引擎没有此接口）。\n- **一键安装**：面板新增「安装 gsv.cpp（约 3.2 GB）」，来源优先 **hf-mirror**、官方\n  Hugging Face 兜底，按字节数（3,391,530,739）与 SHA-256 校验后解压到\n  `runtimes/gsv-cpp/0.1.0`，国内网络可直接下载；也可继续手动选择目录或用已有服务。\n- 实机验证（RTX 5070 Ti Laptop / Vulkan / v5turbo 4 步）：冷启动约 4.2 s，\n  2.6 s 音频热态合成约 0.61 s，RTF ≈ 0.24。\n- 参考音频：4 个内置音色的参考音频随插件包一起发，不需要联网下载；gsv.cpp 启动时\n  会把包内 `assets/voices` 与当前自定义音色目录加进 `--allow-path`。\n- 日语：一键包不带 pyopenjtalk 词典，插件自带 22.6 MB 词典并在首次启动时补进去，\n  避免第一次日语合成去 GitHub 慢速下载。\n- 自训练权重在 v1 明确不加载，面板提示「按参考音频零样本合成」；V5 的 GGUF 导出\n  留待后续版本。\n- 验证：433 个单测（含 gsv.cpp 外部服务、安装目录与日语词典的端到端用例）、`tsc --noEmit`、`npm run build`。",
     "0.9.14": "- Breeze Blue 的鉴权错误直接带排查步骤：401 说明是密钥缺失/格式不对/被删除/被禁用\n  （浏览器登录会话也会 401），给出 API keys 页面和 `GET /v1/api-keys/current` 自查\n  地址；403 提示检查套餐、音色归属和 key 访问范围；402 提示是 API Key 的额度上限，\n  不是账户余额。\n- 验证：416 个单测、`tsc --noEmit`、`npm run build`。",
     "0.9.13": "- 云端音色选择处补充说明：**发音语种由所选音色本身决定**；English / 日本語（先翻译）\n  会把台词翻译成目标语言再合成，中文 / 粤语 / 自动识别按气泡原文送；拉取清单按当前\n  语种过滤，语种本身在「台词与翻译」卡里改。\n- 验证：415 个单测、`tsc --noEmit`、`npm run build`。",
     "0.9.12": "- **语音语言新增「粤语（直接照读）」**：合成时发 `text_lang=yue`，走运行时自带的\n  Cantonese / Jyutping 前端（`唔該晒` → `m4 goi1 saai3`）。内置预设没有粤语参考，\n  粤语档回退到中文参考；想要地道粤语口音，建议做一条粤语自定义音色。\n- **「跟随原文」支持粤语识别**：`唔 / 咗 / 嘅 / 冇 / 佢 / 哋 / 喺 / 嚟 / 睇 / 嗰 /\n  乜 / 嘢 / 咁 / 咩 / 㗎` 等粤语特征字命中时发 `yue`，其余汉字仍是 `zh`；参考台本\n  的语言判断也支持粤语。\n- 提示词明确粤语档要用粤语口语写台词；配置说明、README、云端音色语种显示同步。\n- 验证：415 个单测、`tsc --noEmit`、`npm run build`。",
