@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-provider-gemini-gateway",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "describe": {
     "provider": {
       "protocols": [
@@ -54,6 +54,7 @@
     }
   },
   "changelog": {
+    "0.2.10": "🖼️ 修复工具调用循环中多模态附件在续轮请求被提前省略、以及切换协议/无图模型后图片开关状态残留的问题：\n- **在非终结工具调用轮次间保留当前批媒体附件**：`findLatestMediaBatchStart()` 新增 `isIntermediateToolTurn()` 判断，当模型在正式结束当前轮次（`end_turn` 或直接文本回复）之前先发起 `web_search`、`read_file`、`office_inspect` 等工具调用并接收工具回执继续推理时，本轮刚传入的图片、音频、视频与 PDF 附件会继续保留（直接命中 10 分钟 SHA-256 上传缓存，不重复上传），避免模型查完资料回来后原本的图片被替换成 `[Earlier image omitted]`；收到 `end_turn` 或直接回复后，后续新轮次仍按原策略省略历史附件。\n- **防止切换协议或临时输入纯文本/TTS 模型时写坏 `multimodal` 草稿**：在 WebUI `model-panel.ts` 中，当当前模型或协议不支持图片上传时仅同步宿主隐藏开关的视觉勾选状态，不再触发 `change` 事件将 `entry.multimodal` 覆写为 `false`；同时在 `apply-preset` 与 `save-options` 从无上传能力的 `rpc` 切换至 `robin` / `gemini` / `official`（或配置 `uploadEndpoint`）时自动恢复启用图片支持。",
     "0.2.9": "🖼️ 修复多模态「接受图片」开关与宿主隐藏开关不同步、手动改模型及并发点击状态问题，并新增 Robin 账号层级官方上下文窗口提示：\n- **强制同步宿主隐藏图片开关并默认启用图片接收**：保留宿主「接受图片」重复开关的 CSS 隐藏规则，同时在 WebUI `model-settings` 面板每次渲染时双向同步宿主开关 DOM 与草稿 `multimodal` 状态；`acceptsGatewayMime`、`normalize()` 与后端各配置入口对支持附件的协议在未显式关闭（`multimodal !== false`）时统一默认启用图片支持，避免旧草稿或新建端点因 `multimodal` 缺省导致本地静音丢弃图片。\n- **支持手动输入模型名并防止开关状态卡死**：监听宿主模型文本输入框的 `input` / `change` 事件实时刷新声明格式与开关（即使正在修改计价字段亦不阻塞）；通过串行变更队列与请求序号保护，防止快速连点、后台轮询竞态或请求失败后按钮卡在禁用状态。\n- **新增 Robin 账号 Free（32K）/ Plus（128K）上下文窗口提示**：结合 Google Gemini 官方规格（Free 为 `32K` / `32,768` tokens，Plus 为 `128K` / `131,072` tokens），在账号卡片、额度卡片及模型设置面板展示对应层级实际上下文窗口，并在未设置或配置超出上限时高亮提醒调整「上下文窗口」。",
     "0.2.8": "✨ 新增独立的「官方 Gemini API」直连模式，支持粘贴 Google 官方 API Key 开箱即用（无需自建本地服务）：\n- **新增「官方 Gemini API」预设入口**：第一步连接模式新增独立的「官方 Gemini API」按钮（与「Web2API Gemini (自建反代)」明确区分），一键指向 `https://generativelanguage.googleapis.com`、使用官方 `x-goog-api-key` 请求头并关闭非官方 `temporary_chat` 字段；第二步自动简化为官方 Key 粘贴界面，并复用独立代理地址与定价配置。\n- **官方 `v1beta` 请求格式兼容**：面向 `generativelanguage.googleapis.com` 发送请求时，不再附带非官方 `temporary_chat` 字段与 `functionCall.id` / `functionResponse.id`；按模型代际自动规范化 `thinkingConfig`（Gemini 3+ 使用 `thinkingLevel`，Gemini 2.5 使用 `thinkingBudget` 且避免对 `2.5-pro` 发送 `0`，非思考模型自动省略）；同时在多轮工具调用中自动缓存并回传真实 `thoughtSignature`（对历史合成帧或跨供应商记录自动补充 `skip_thought_signature_validator`），且原生模式下不把正文里提及的 `<tool_call>` 误解析为工具调用。\n- **官方模式实时连接检测与模型列表拉取**：在官方 Gemini API 模式下，「测试连接」改为真实请求 `GET /v1beta/models` 验证网络、代理与 Key 有效性，模型下拉列表亦会实时拉取当前 Key 可用的官方 `generateContent` 模型并合并 `models.dev` 定价信息。",
     "0.2.7": "🛡️ 挂起永久失效的 OAuth 账号（如 `invalid_grant`），避免多账号池每 10 分钟重复白撞 401：\n- **识别永久 OAuth 刷新失败并暂停调度**：当 OAuth 令牌刷新返回 `invalid_grant`、`unauthorized_client`、`invalid_client`、`deleted_client` 或令牌已撤销报错时（无论触发于对话请求还是全池额度刷新），不再仅冷却 10 分钟后反复重试，而是将对应账号标记为「需重新认证」并自动从多账号调度队列及批量额度查询中跳过（仅在全池无其他可用账号时作为兜底回退以便透出明确报错）。\n- **重新认证后自动恢复并高亮提示**：在 WebUI 步骤 2 账号卡片显示红色「需重新认证」徽章并高亮「重新认证」按钮；通过浏览器回调、手动回调或 CLI 重新登录更新令牌后自动解除挂起状态并重新加入调度。",

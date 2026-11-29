@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "name": "cortico-world-figure-3d",
+  "version": "0.1.1",
+  "describe": {
+    "tools": [
+      {
+        "name": "figure3d_status",
+        "description": "Read the active 3D Desktop Pet character, window state and available actions.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看当前 3D 角色和窗口状态。",
+          "en": "Read the active 3D character and window."
+        }
+      },
+      {
+        "name": "figure3d_act",
+        "description": "Play an available action on the active 3D Desktop Pet character and wait for its real completion receipt.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "left",
+                "right",
+                "stop",
+                "sit",
+                "stand",
+                "pat",
+                "dance",
+                "stop-dance"
+              ]
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "执行已支持的身体动作并取得回执。",
+          "en": "Perform a supported body action and receive its result."
+        }
+      },
+      {
+        "name": "figure3d_say",
+        "description": "Show a plain-text reply or line in 3D Desktop Pet. Use this for input from figure-3d.user.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "Line of dialogue, up to 2000 characters."
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "speak"
+        ],
+        "summary": {
+          "zh": "把回复显示在当前 3D 角色旁。",
+          "en": "Show a reply beside the 3D character."
+        }
+      },
+      {
+        "name": "figure3d_ask",
+        "description": "Show answer choices in 3D Desktop Pet and deliver the selected answer as a new event.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string",
+              "description": "Question"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "question",
+            "options"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "speak"
+        ],
+        "summary": {
+          "zh": "在 3D 窗口显示选项并返回回答。",
+          "en": "Ask a multiple-choice question in the 3D window."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "figure-3d.user",
+        "description": {
+          "zh": "来自 3D 对话输入的消息。",
+          "en": "Input from the Figure 3D conversation."
+        }
+      },
+      {
+        "type": "figure-3d.reply",
+        "description": {
+          "zh": "3D 对话回复的展示记录。",
+          "en": "Presentation record of a 3D reply."
+        }
+      },
+      {
+        "type": "figure-3d.answer",
+        "description": {
+          "zh": "用户在 3D 窗口回答的问题。",
+          "en": "An answer given in the 3D scene."
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.figure-3d.env",
+        "title": "提示词模板",
+        "role": "envPrompt",
+        "content": "3D 桌宠是独立的 3D 角色窗口。收到 figure-3d.user 时用 figure3d_say 作为该会话的回复，可在回复前执行身体支持的动作。用 figure3d_status 查询实际能力。只有用户发自其他入口、并明确指向 3D 角色时，才把该入口的发言显示到 3D 窗口。figure3d_ask 会在窗口里显示选项，用户回答通过 figure-3d.answer 抵达。\r\n"
+      }
+    ]
+  }
+}
