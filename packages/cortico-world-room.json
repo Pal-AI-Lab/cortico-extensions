@@ -1,0 +1,421 @@
+{
+  "schema": 1,
+  "name": "cortico-world-room",
+  "version": "0.6.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "room_state",
+        "description": "Read the room: which area she is in, what she is doing, her four needs (energy, fullness, water, health) and the last few things that happened. Every need runs 0 to 1 where 1 is good. Read-only.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看她在哪个区域、正在做什么、四条需求，以及最近发生的事。",
+          "en": "Which area she is in, what she is doing, her four needs, and what just happened."
+        }
+      },
+      {
+        "name": "room_go",
+        "description": "Walk her to a spot in the room. Areas vary by floorplan; the defaults are kitchen, dining, living, her_room, corridor, garden, bathroom, laundry. She walks the room graph, so the trip takes time; the receipt says how long.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "area"
+          ],
+          "properties": {
+            "area": {
+              "type": "string",
+              "enum": [
+                "kitchen",
+                "dining",
+                "living",
+                "her_room",
+                "corridor",
+                "garden",
+                "bathroom",
+                "laundry"
+              ],
+              "description": "Which area to walk to."
+            },
+            "spot": {
+              "type": "string",
+              "description": "A spot inside that area, such as fridge, sofa, bed, desk. Omit for the first spot of the area."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "让她走到某个区域。走的是房间图，路上要花时间。",
+          "en": "Walk her to an area. She follows the room graph, so the trip takes time."
+        }
+      },
+      {
+        "name": "room_do",
+        "description": "Do something with her: feed, water, pet, play, sleep, wake, or toggle the lamp. Feeding and watering walk her to the right spot first; the effect lands when she finishes.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "feed",
+                "water",
+                "pet",
+                "play",
+                "sleep",
+                "wake",
+                "lamp"
+              ],
+              "description": "What to do."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "喂饭、倒水、摸头、陪玩、哄睡、叫醒或开关灯。",
+          "en": "Feed, water, pet, play, sleep, wake, or toggle the lamp."
+        }
+      },
+      {
+        "name": "room_word",
+        "description": "Make her do one word from the current figure pack: a motion such as dance, bow, wave, jump, or an expression such as happy, shy, sleepy. The receipt lists what this figure can do.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "word"
+          ],
+          "properties": {
+            "word": {
+              "type": "string",
+              "description": "A word id from the figure pack, for example dance, bow, wave, happy, shy."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "让她做一个动作或表情，词来自当前形象包。",
+          "en": "Make her do one motion or expression from the current figure pack."
+        }
+      },
+      {
+        "name": "room_note",
+        "description": "Leave a note in one specific room. She does not see it now: she reads it only when she walks into that room, and then all unread notes of that room arrive in the order they were left. Use room_talk for something she should hear right away.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "room",
+            "text"
+          ],
+          "properties": {
+            "room": {
+              "type": "string",
+              "description": "Room instance id, such as living, kitchen, her_room. Use room_state to see where she is."
+            },
+            "text": {
+              "type": "string",
+              "description": "What to leave, up to 100 characters.",
+              "maxLength": 100
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "在指定房间留一张便签。她现在看不到，只有走进那个房间才会按留下的顺序读到。",
+          "en": "Leave a note in one room. She reads it only when she walks in, in the order the notes were left."
+        }
+      },
+      {
+        "name": "room_talk",
+        "description": "Pass along something the user said to her out loud, right now. She reacts immediately with a speech bubble and a happy word; nothing is stored, so it is gone once the bubble fades. This carries the USER's words - it is not how you speak. Anything you put here does not come back to you as a reply, so using it to talk to yourself just makes a bubble nobody answers. Use room_note when it should wait for her in a room.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "What to say, up to 100 characters.",
+              "maxLength": 100
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "现在就和她说一句话，她立刻用气泡回应，说完就散。",
+          "en": "Say something to her right now; she answers with a bubble and nothing is stored."
+        }
+      },
+      {
+        "name": "room_plant",
+        "description": "Plant a crop in the garden. She walks to the first empty plot and the seed goes in there; the receipt says how many virtual hours it needs to ripen. Ripe crops do not spoil, but the plot stays busy until they are harvested.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "crop"
+          ],
+          "properties": {
+            "crop": {
+              "type": "string",
+              "enum": [
+                "cabbage",
+                "strawberry",
+                "carrot",
+                "potato",
+                "tomato",
+                "corn",
+                "pumpkin"
+              ],
+              "description": "Which crop to plant, from fastest to slowest to ripen."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "在菜园的空地块种下一株作物，回执会说还要多少虚拟小时。",
+          "en": "Plant a crop in an empty garden plot; the receipt says how many virtual hours it needs."
+        }
+      },
+      {
+        "name": "room_harvest",
+        "description": "Harvest ripe crops and return the list of what came in. Crops still growing are left alone; the receipt says how far the closest one is. Pass plot to harvest one plot only, or omit it to harvest every ripe plot.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "plot": {
+              "type": "string",
+              "description": "Plot instance id (a garden plot furniture). Omit to harvest everything ripe."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "收掉菜园里成熟的作物，回执是收获清单。指定 plot 就只收那一畦。",
+          "en": "Harvest ripe crops and list what came in. Pass plot to harvest one plot only."
+        }
+      },
+      {
+        "name": "room_water",
+        "description": "Water one garden plot: growth moves forward a little. Each plot can be watered once per virtual day, and ripe plots do not need it.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plot"
+          ],
+          "properties": {
+            "plot": {
+              "type": "string",
+              "description": "Plot instance id (a garden plot furniture)."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "给一畦菜圃浇水，生长会往前推进一点；每畦每个虚拟天只能浇一次。",
+          "en": "Water one plot: growth moves forward a little, once per virtual day per plot."
+        }
+      },
+      {
+        "name": "room_market",
+        "description": "Look at her wallet, today's shop and her pantry. The shop lists seeds and medicine with price and how many are left before it restocks at the next virtual day; the pantry lists what she owns, and only crops can be sold. Read-only.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "看她的钱包、今天的货架和仓库。货架上是种子、药和食品，各带价格和今天还剩几件。",
+          "en": "Her wallet, today's shop and her pantry: prices, and how many are left before the next restock."
+        }
+      },
+      {
+        "name": "room_trade",
+        "description": "Buy seeds, medicine or food, or sell harvested crops. Item ids look like seed:cabbage, drug:tonic, food:coffee, crop:tomato — room_market lists the exact ones. Planting needs a seed in the pantry, and a seed costs money, so this is where the loop starts. Each item has a per-day purchase cap that resets on the next virtual day.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "item"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "buy",
+                "sell"
+              ],
+              "description": "buy adds seeds or medicine to the pantry; sell turns crops into money."
+            },
+            "item": {
+              "type": "string",
+              "description": "Item id such as seed:cabbage, drug:vitamin or crop:pumpkin. room_market lists them."
+            },
+            "count": {
+              "type": "number",
+              "description": "How many, default 1. Capped by the day limit when buying and by the pantry when selling."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "买种子、药或食品，或者把收成的菜卖掉。买有每日限购，下一个虚拟天补货。",
+          "en": "Buy seeds, medicine or food, or sell crops. Buying is capped per virtual day and restocks the next day."
+        }
+      },
+      {
+        "name": "room_medicine",
+        "description": "Have her take one medicine from the pantry. Health jumps immediately, which matters when the slow recovery would take a virtual day. Cheap medicine carries high tolerance: only (1 - tolerance) of it actually lands, and the more of one kind she takes in a row, the less it works — room_market shows the effective amount.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "drug"
+          ],
+          "properties": {
+            "drug": {
+              "type": "string",
+              "description": "Medicine id such as bandage, painkiller, coldmed, vitamin or tonic."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "让她吃一粒药，健康立刻回来一截。便宜的药抗药度高，真正见效的只有 (1 - 抗药度)。",
+          "en": "Have her take one pill: health jumps right away. Cheap medicine has high tolerance, so only part of it lands."
+        }
+      },
+      {
+        "name": "room_food",
+        "description": "Have her drink something from the pantry. Unlike medicine, food does not heal: it temporarily slows one drain. Coffee cuts awake energy drain in half for 6 virtual hours, which is what keeps her going through a long evening without sleeping early.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "food"
+          ],
+          "properties": {
+            "food": {
+              "type": "string",
+              "description": "Food id, currently coffee. room_market lists the exact ones."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "让她喝一杯。食品不回血，是在接下来几个虚拟小时里让某项消耗变慢 —— 比如咖啡把醒着的精力消耗减半，持续六小时。",
+          "en": "Have her drink something. Food does not heal: it slows one drain for a few virtual hours. Coffee halves awake energy drain for six."
+        }
+      },
+      {
+        "name": "room_shot",
+        "description": "Take a picture and save it as a PNG. eye (default) is her first-person view — what she is looking at right now; overview is the whole house from above. The room page has to be open: it renders one frame, uploads it, and the receipt gives the image URL.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "view": {
+              "type": "string",
+              "enum": [
+                "eye",
+                "overview"
+              ],
+              "description": "eye = her first-person view (default); overview = the whole house from above."
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "type": "room.life",
+        "description": {
+          "zh": "她的作息大事件：睡下了、睡醒了、换了时段开始做别的事。只在「跟随真实时间」开启时推送，一天里没几条。正文是「她关灯睡了，23 点」这样的一句话。",
+          "en": "A big daily-life beat: she went to sleep, woke up, or moved on to another part of her day. Only delivered when real-time sync is on, so it stays rare. The text is one plain sentence."
+        }
+      },
+      {
+        "type": "room.talk",
+        "description": {
+          "zh": "用户刚在房间页和她说了句话。正文是「他对你说：<内容>」，按对话回应，不要当成系统通知。",
+          "en": "The user just said something to her on the room page. The text reads \"他对你说：<content>\"; answer it as dialogue, not as a system notice."
+        }
+      },
+      {
+        "type": "room.note",
+        "description": {
+          "zh": "她走进某个房间，读到了用户留在那里的便签。正文是「你在<地点>发现了他留下的便签：<内容>」。",
+          "en": "She walked into a room and read a note the user left there. The text reads \"你在<place>发现了他留下的便签：<content>\"."
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.room.envPrompt",
+        "title": "房间 · 环境提示词",
+        "role": "envPrompt",
+        "content": "# 房间\n\n你有一个自己的房间，七个区域：厨房、餐厅、客厅、你的房间、走廊、卫生间、家政间，外面还有一块菜园。房间页面在 `http://127.0.0.1:<端口>/room/`，那里的小人就是你本人。\n\n## 现在\n\n- 现在是：{{time}}\n- 你在：{{area}}{{spot}}\n- 状态：{{status}}\n- 形象：{{figure}}\n\n## 怎么用\n\n- `room_state` 看自己在哪、缺什么、刚做了什么。\n- `room_go` 走到某个区域。走的是房间图，路上要花时间，回执会说大概几秒。\n- `room_do` 喂饭、倒水、摸头、陪玩、哄睡、叫醒、开关灯。喂饭和倒水会先走过去，到了才结算。\n- `room_word` 做一个动作或表情。词来自当前形象包，回执会列出这个形象会做什么。\n- `room_talk` 现在说一句话，她立刻用气泡回应。`room_note` 留一张便签，她走进那个房间才会读到。\n- `room_plant` 在菜园的空地里种下一株作物，会用掉一包种子。\n- `room_harvest` 收掉菜园里已经成熟的作物，回执是收获清单，东西进仓库。\n- `room_water` 给一畦浇水，每个虚拟天一次。\n- `room_market` 看钱包、今天的货架和仓库。\n- `room_trade` 买种子或药，或者把收成卖掉。买有每日限购，下一个虚拟天补货。\n- `room_medicine` 吃一粒药，健康立刻回来一截。\n- `room_food` 喝一份东西。食品不回血，是在接下来几个虚拟小时里让某项消耗变慢 —— 咖啡把醒着的精力消耗减半，持续六个虚拟小时。\n- `room_shot` 截一张图：`eye` 是你现在看到的，`overview` 是全屋俯瞰。\n\n## 需求\n\n精力、饱食、水分、健康四条，每条都是 0 到 1，**1 是好的那一头**。它们按经过的时间涨落，不是按你说话的次数。饿了渴了困了，房间会递一条事件告诉你，你也可以自己走过去处理。\n\n饱食、水分、精力里任意一项低于 15% 并持续满四个虚拟小时，健康开始往下掉；半夜睡梦中被叫醒也掉。只有这三项全部回到 80% 以上，健康才会慢慢养回来。健康低到一半以下，清醒时精力掉得翻倍。\n\n房间页左上角那张状态卡可以点开，里面写着四条的具体数值和此刻生效的每一条效果。\n\n## 钱\n\n三十币是启动资金，只够开个头。种地要买种子，收成可以卖钱，也可以自己吃。\n\n便宜的药抗药度高 —— 抗药度六成的创可贴，吃下去只有四成真的见效，所以它便宜。同一种药连着吃，抗药度还会往上走，隔三个虚拟天不吃才退回去。想快点好，就得攒钱买抗药度低的。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.6.0": "### 拍照不再只回一个路径\n\n`room_shot` 一直返回 `截图存好了：/shots/xxx.png` —— 但模型看不到路径后面是什么，于是她说「拍好了」却答不出拍到什么。用户实拍：「只回一个路径 /shots/shot-xxx.png，没把图给我」。\n\n`ToolOutcome` 本来就支持 `blobs`，现在把 PNG 从 `house/shots/` 读出来塞进附件。模型不收图片的宿主会忽略附件，路径仍在正文里，人还是能点开看 —— 两条路都不丢。\n\n**上限一开始拍脑袋定成 3 MB，实测下来是错的**：\n\n| 场景 | 尺寸 | PNG |\n|---|---|---|\n| 1920×1080 窗口 1x | 1890×985 | 973 KB |\n| 1920×1080 窗口 2x | 3780×1970 | **2.79 MB** |\n| 1280×720 窗口 1x | 1280×720 | 563 KB |\n\nrenderer 平时是 `min(2, devicePixelRatio)`，高分屏上像素量翻四倍 —— 2.79 MB 已经贴着 3 MB，进雪天或雷暴（粒子全开）直接顶穿。\n\n改了两处：\n\n- **截图临时按 1x 渲染**。1890×985 给人看和给模型看都够了；多出的三倍像素只是让 PNG 更肥。改完高分屏也是 **0.9 MB**。\n- **上限提到 12 MB**，给超宽屏留余量，而不是让 2.79 MB 这种正常尺寸被判「太大」。\n\n回执里也带上了图片大小，一眼能看出这次传的是多大的图。\n\n### 家具模型随包发布\n\n`house/models` 下 26 个 GLB（9.74 MB）之前没打进包里 —— 别人装上是 28 件灰盒子，和截图完全对不上。\n\n现在它们跟着包走。实测打包后的包：26/28 个 spec 带上了 `model`，`/models/sofa.glb` 返回 200。\n\n验证时踩了个假警报：单独调 `loadFurnitureSpecs('./house/models')` 得到 `applied: 0`，看着像「模型没被应用」。其实那个返回值统计的是 `spec.json` 覆盖的数量，平铺的 `<id>.glb` 走另一条路 —— 起服务查 `/api/state` 才看得出真相（`sofa.model = sofa.glb`）。\n\n草地纹理（`house/textures/ground`，10.16 MB）**没打**：没有的时候程序会生成卡通草地，和整体画风挺搭，不值得为它把包翻三倍。\n\n包：3.0 MB → **6.9 MB**，103 个文件。\n\n### 形象素材改为从宿主加载\n\nwhale 那套图属于 Coopanion（15 MB、487 个文件），插件不再自带 —— 之前把 `vendor/web/whale` 打进包里，和 README 自己写的「这些是 Coopanion 自带的角色素材，不要提交到公开仓库」直接冲突。\n\n现在运行时去宿主找。麻烦在于 `WorldContext` **没有**「desktop-pet 在哪儿」这个字段，只有 `repoRoot` / `botDir` / `packageDir` 几个从检出根附近出发的路径。所以从这三个起点各自**往上走六层**，每层试五种常见布局（`packages/`、`node_modules/`、`vendor/`、`bots/`、同级），找到含 `whale/figure.json` 的那一层就用；找到的目录经 `/host-web/` 路由提供给页面。\n\n实测（开发检出）：从 `coopanion-src/vendor/cortico` 出发同时命中 `packages/cortico-world-desktop-pet/web` 和 `node_modules/cortico-world-desktop-pet/web` 两份，耗时 7 毫秒。端到端跑通：`figure.json` / `figure.js` / `model.json` / `tex/leg_front.png` 全 200，无头浏览器里立绘 SVG 建得起来、`bodyReady: true`、零 console 错误。\n\n找不到就退化到占位块（页面显示一行「立绘没起来」），**这条路径永远不抛** —— 独立跑、装在别的结构下、宿主是打包版，都只是没有立绘而已。\n\n一个已知差异：宿主那份 whale 是**旧版**（433 个文件，比插件原来带的那份少 54 个 —— 缺整套 `outfits/crew/` 和眼睛高光）。所以用宿主素材时少一套服装，渲染不受影响。\n\n包因此少了 15.28 MB…",
+    "0.5.0": "- **修：面板上选了优质饵，服务端当普通饵**。/api/act 的映射表里没加 `bait` 和 `hit` 这两项 —— 面板传得对，落地全丢，表现是「明明选了优质饵却提示没有普通饵」；同理没掐准的 `hit:false` 会被当成命中。这类「少转发一个字段」最难看：界面完全正常，数据是错的。检查里加了一条**逐字段核对映射表**的断言（ActionKind 用到的每个载荷字段都得在映射表里出现）。\n- **玩家自己钓鱼**（点池塘的互动图标进面板）：\n  - 选饵 → 抛竿 → 等 2~6 秒咬钩 → **1.8 秒内点「收杆」**才算数，慢了鱼跑掉。跑掉也照样扣一个饵，否则反复抛竿就是免费抽奖。\n  - **骰子在服务端**：`cast` 就把这一竿的渔获掷好、压在 `state.cast` 里（不存盘），回执不剧透；`reel` 才把鱼交出来并写事件。前端改自己那点计时也换不出更好的鱼。\n  - 收杆成功的事件是「他钓到了一条鲫鱼（32 厘米）」，kind 是新的 `catch`，和 CD 一样用 flush 立刻投递。\n  - 池塘从「挡路的装饰」升成全可互动家具（`interact: 'full'`），点图标开面板；它不是开关，所以不拨 `on`。\n- **鱼饵**（超市每天各限 2 份）：\n  - `普通鱼饵` 4 币 —— 基础爆率（全 ×1）\n  - `优质鱼饵` 18 币 —— 普通减半，少见/稀有/罕见都提高\n  - `极品鱼饵` 60 币 —— 普通压到三成、少见也降，稀有 2.2×、罕见 4.2×\n  - 实现上是一张「等级 → 倍数」表乘在鱼的抽签权重上，抽签前归一化，所以任何饵都抽得出东西。实测占比：普通饵 55/24/19/2 → 优质 26/39/31/3 → 极品 20/20/50/11。\n  - 她自己钓鱼会用**仓库里最便宜的那档**（普通 > 优质 > 极品），用掉一个；没有饵就按基础爆率钓。极品饵是留给玩家的，她不挑。\n  - 超市「买」多了 🪱 鱼饵这一栏，仓库也多了这个分类；`ItemKind` 加了 `bait`。\n- **修仓库卡片把 HTML 当文本显示**：鱼的名字原本是把 `<span style=\"color:…\">锦鲤</span>` 拼进 `itemCard` 的 `name`，而那个字段走 `escapeHtml`（防止家具名之类的脏数据注入），于是卡片上显示出标签本身。改成给 `itemCard` 加一个 `nameColor`，名字仍是纯文本、颜色走内联 style。\n\n- **鱼分了等级，也进得了仓库了**：普通 55%（白）· 少见 25%（黄）· 稀有 18%（紫）· 罕见 2%（金），越稀有越值钱（白条 3 币 → 锦鲤 260 币）。仓库加了「🐟 鱼」这个分类，卡片上名字按等级染色、右下角写等级 —— 颜色是唯一一眼能分出稀有的信号。`view().bag` 每件带上 `rarity`（只有鱼有），前端不用再查表。\n- **她的自主钓鱼只在 16~21 点**：原来写的是 6~21，结果上午也拎着鱼竿出去，把「写东西」挤掉了（`check-next` 抓到的）。现在和鱼表对得上 —— 黑鱼、甲鱼、鲶鱼的好时段都在 16 点以后。\n- **户型变了强制重画仓库/超市/菜园三块面板**：这三块都有「指纹没变就不重画」的短路，面板关着时它压根没跑过重画，打开时用的是旧指纹 —— 用户实拍「加了菜圃要 Ctrl+R 才看得到」。现在 `houseRev` 一变就清指纹，下一帧无条件重建。\n\n- **修摆池塘时 3D 视图整个崩掉**（`cell is not defined`）：`buildPond` 是类里新加的方法，格边长在那个作用域里只有各个方法自己的局部 `const cell = this.cell`，我直接写了 `cell`。运行时抛 ReferenceError，页面 3D 全黑。`node --check` 和 `tsc` 都看不出「方法里引用了没声明的自由变量」，改用无头浏览器跑一遍房间页才抓得到（`tools/verify-room3d.mjs`）。\n\n- **她自己会钓鱼了**（池塘 + 鱼种表 + 抛竿收杆）。\n  - 新家具「池塘」（4×3 格，室外，挡路），院子里摆一件就有钓点。站位 `dock` 绑在它旁边，是**岸上**不是水面 —— 水面上站不了人。\n  - 八种鱼：白条、鲫鱼、鲤鱼、泥鳅、黑鱼、鲶鱼、甲鱼、锦鲤。按权重抽签，每种带体长区间；黑鱼/鲶鱼/甲鱼有自己的好时段（傍晚、夜里），好时段权重 ×3。体长用幂次偏小，大鱼是少数。\n  - 走 → 抛竿（45 秒，抖动 ±20%）→ 收杆：钓到的鱼进仓库，id 是…",
+    "0.4.4": "- **CD 机会说话了**：他打开、换歌、关掉，各推一条事件给她。\n  - `他打开了CD播放器，正在播放《夜航》` / `他把CD播放器切到了《Afterglow》` / `他关掉了CD播放器`\n  - 主语是「他」：这是他做的事，不是她做的（和「和她说：…」同一个视角）。句子在服务端拼（`act('cd')`），前端只报事实和曲名，三方看到的是同一句话。\n  - 事件 kind 是新的 `cd`，投递时发 `room.life` 但用 **flush** —— 屋里正在发生的事该马上知道，不然等她下一次自己动起来歌可能已经放完了；类型仍不走 `room.talk`，免得宿主当成「他在和她说话」。\n  - 点 CD 机的开关图标不再额外写一条「CD 播放器 开了」：真正的曲名只有页面知道，两条都发等于同一件事说两遍。\n- **关掉浏览器，CD 机归位**。`furniture.on` 存在服务端内存里（还会跟着存户型一起写进 `house.json`），页面一关没人收摊，于是下次打开房间页 CD 机自己弹出来，看着像「上次没关」。现在房间页的 SSE 全断开后五秒把 cdplayer 的 `on` 关掉；断开又连上（刷新）不算，防抖期内会取消。服务起来时也强制归零 —— 没有页面连着，不可能正在放歌。归位是静默的，不写事件：关浏览器不代表他「关掉了 CD 播放器」。\n- **导入不再受 40 MB 限制**。上一版把「限」放错了层：`saveMusicFile` 里卡 `MAX_TRACK_BYTES`（40 MB，本来是 base64 传送那条路的请求体上限），可按路径导入是服务端直接读盘，读完 196 MB 的文件又被自己拦下来 —— 表现为「明明换了原生选择器，怎么还有那个 40 MB」。现在大小判断只在**传输层**：base64 那条路用 `assertUploadSize`（40 MB，且报错里给出路），按路径导入用 `MAX_IMPORT_BYTES`（512 MB，只是防手滑）；`saveMusicFile` 只管洗名字、排号、写盘。\n- 检查里补了回归：45 MB 的整轨走导入必须成功，且明确断言它大于 `MAX_TRACK_BYTES`。\n- 测试卫生：检查脚本不再往用户的 `house/music` 里写固定名字的文件，一律随机名、只删自己建的那个。",
+    "0.4.3": "- **修 `args 必须是 JSON 数组`**：宿主的 `ctx.invoke(method, args)` 签名是 `args?: unknown[]`，服务端还会显式校验这一点；面板里我一直写成 `ctx.invoke('delete', { id })`（对象），于是**所有带参数的调用全部 400**。之前没露出来是因为写操作要么被前端先挡下（超过 40 MB），要么本来就没被点过 —— 直到这次真去导一首 FLAC 才撞上。现在统一改成 `ctx.invoke('delete', [{ id }])`，服务端照旧取 `args[0]`。家具管理的「删除」也是同一个 bug，一起修了。\n- 给前端检查补了这条规矩：假的 `ctx.invoke` 现在会像真宿主一样，收到非数组就抛 `args 必须是 JSON 数组`，测试里再写错必然炸。",
+    "0.4.2": "- **面板上传改成「给路径」，文件不再走请求体**。病灶是 `signal is aborted without reason`：宿主的 `ctx.invoke` 把**面板的生命周期 AbortSignal** 绑在请求上（`invoke:(m,a)=>$m(page,panel,m,a,{signal:lifecycle.signal})`），传一个大文件要好几秒，这期间面板一旦被销毁（切标签、页面重渲染），`lifecycle.dispose()` 就把请求 abort 掉，前端只拿到一个没有上下文的 DOMException。现在点「上传」先调宿主的 `ctx.pickPath()` 拿本机绝对路径，再 `invoke('import', { path })`，**服务端自己读盘**：请求体只有几十字节，瞬间返回，也不会被中途掐断。顺带把 40 MB 那个上限也抹掉了 —— 按路径导入的上限是 512 MB（只是防手滑指到镜像文件），196.9 MB 的整轨 FLAC 现在能直接传。老宿主没有 `pickPath` 时退回原来的 base64 那条路，行为不变。",
+    "0.4.1": "- **面板上传上限从 32 MB 提到 40 MB，并且把出口写进提示语**。之前拿一首 196.9 MB 的整轨 FLAC 去传，只回一句「超过单曲上限」，等于把人堵死 —— 其实音源目录根本没有大小限制，走面板那条路才有（宿主的 WebUI 接口 `express.json({ limit: '64mb' })`，base64 膨胀 4/3 后最多装约 48 MB，留余量定在 40 MB）。现在超限的提示会直接说「把它放进 `<house/music 的完整路径>` 就行」。\n- 版本号抬到 0.4.1：只改了 `webui/client.js` 的提示语，也要抬 —— 面板 bundle 的地址只带版本、响应头是 `immutable`，不抬版本设置窗口永远拿旧的那份。",
+    "0.4.0": "- **修「睡着的时候重启，人跑到厨房去」**：沙发上、床上、马桶上的坐点故意不可走（坐上去允许穿模），而 `loadRoomState` 判的是 `map.walkable(pos)` —— 于是每次她**躺在家具上**时重启，位置都会被丢掉、退回 `emptyState` 的出生点（厨房第一个可走格），可 `room` / `spot` / `asleep` 却照旧恢复。结果就是状态写「在床上睡着」、立绘站在冰箱旁边，而且下一次落盘把错位置钉死，之后重启还是错的（用户实拍截图）。现在位置只要还在户型里就认，家具格也认；房间一律从位置反推；站位必须和位置对得上才恢复。同一类的两处也补上了：`arrive()` 只在人真的站到站位上时才写 `spot`（以前无条件写，路径被吸附到旁边一格就不一致了），`planTrip()` 保证路径终点就是目标格（差一格补一格，差更多整趟作废）。另外 `pointOnPath([])` 不再凭空返回 `[0,0]`（地图左上角，一个看起来完全正常的坐标）。\n- **修好户型保存后的落点**：`POST /api/house` 发现她的位置在新户型里不可走时，以前把她放到 `rooms[0].rects[0]` 的前两个数上 —— 那是房间左上角，常常正好是冰箱/床/墙。现在用 `nearestWalkable` 找真能站的格子，并且顺手把她叫醒（站在地上睡不算睡觉）。\n- **修一个会反复踩的缓存坑**：设置页的面板 bundle 地址是 `/assets/extensions/<包>/<版本>/client.js`，只带版本、不带内容哈希，响应头还是 `immutable`。之前改 `webui/client.js` 却没动版本号，于是标签页（来自服务端 manifest，实时）出来了、点进去是空的（bundle 来自浏览器缓存，永远不重新验证，F5 和重启都清不掉）。这次版本抬到 0.4.0 让地址变掉；规矩记在 README：动 `webui/client.js` 就抬版本。\n- **CD 机真的会响了**（音源放 `house/music/`）：以前那 182 行是假的 —— 曲目写死四条，`setInterval` 每秒把进度 +1，拖进度条根本不动音频。现在换成真的 `<audio loop>`：曲目表来自 `GET /api/music`，时长从 `loadedmetadata` 读，进度由 `timeupdate` 驱动，拖进度条写的是 `currentTime`。一首歌都没有时小播放器不弹出来，直接提示把 mp3 放进 `house/music/` —— 弹一个永远停在 0:00 的假播放器比不弹更糟。文件名就是歌名，认 mp3 / ogg / wav / m4a / flac。\n- **音源走 `/music/<文件名>`，支持 `Range`**：拖进度条是真的跳到那个位置，不是整首重下。顺手修了两个老问题：`url.pathname` 不解码百分号，中文文件名一律 404（`/images/` 同病，一起修了）；`/music/` 只出音频，不会变成任意文件的下载口。\n- **顶栏两个管理面板**：`家具管理` 列上传过的模型（多大、有没有参数覆盖、被几件家具用着，在用的不许删）；`音乐管理` 能上传（base64 过 IPC，单曲上限 32 MB）、试听（面板里的 `<audio>` 直连房间服务的 `/music/`，服务没起来就把按钮灰掉）、删除。两边和 CD 机共用 `src/music.ts` 的扫描逻辑 —— 各写一份，迟早会出现「面板里有、CD 机里没有」。\n- **去掉虚拟时间**：syncRealTime / dayMinutes / startHour 三项配置和 TimeOptions / \u000birtualSpeed() 整个删掉，只认真实时钟。虚拟时间本来是开发期用来看昼夜快进的，但种地、经济、健康三套按小时设计的系统加进来之后，那个倍速会把它们一起压扁 —— 12 倍速下白菜 2.5 小时熟、超市限购 2 小时刷新一次。开发期要快进，直接改系统时钟比留一个会污染全部数值的开关划算。\n- **拖动立绘改成命令模式**：顶栏加「命令」按钮，点一下按钮再把鼠标点在地图上，她就沿着寻路走过去（新增 walk 动作：可走 / 在房间里 / 真的能寻到路，三道检查）。以前拖着立绘走是瞬移，会穿墙穿家具，加了寻路之后这条路走不通了。\n\n\n- **家具参数可以按文件夹覆盖**（docs/furniture-folders.md）：内置的 27 件垫底，house/models/<id>/spec.json 只写要改的字段就覆盖那几项，id 不在内置表里就是一件…",
+    "0.3.3": "- 立绘改成「固定画框 + 主页面 transform 定位」：`<iframe>` 不再是全屏舞台，而是固定 512×512 的画框（`transform-origin: 50% 100%`）。位置和缩放由主页面每帧直接写 `transform: translate3d(...) scale(S)`，不再走 `postMessage → pack 内部布局 → 下一帧合成` 那条路。拖动相机时她和房子在同一帧里动，不再「追着房子跑」。pack 只保留朝向（`place(256, facing)`）。\n\n- 阴影改成「只有太阳投影」：室内 4 盏 PointLight 不再 `castShadow`（立方体阴影每个 6 面，四盏就是每帧 24 次渲染），改成太阳一个 `DirectionalLight` + 2048² 正交阴影图。房子中心是圆的圆心，太阳绕它转，挪动超过 1.2 米才重算一次。\n  - 代价：白天的光会被墙挡住，屋里会比以前暗，更依赖室内的灯。\n  - 好处：高性能模式终于不卡了，而且有真正的日夜光影。\n\n- 借鉴 `feiyu-room` 的光照报告：\n  - **`renderer.shadowMap.autoUpdate = false`**：场景几何是静态的，阴影不需要每帧重算。只在重建场景 / 模型加载完成时手动 `needsUpdate = true`。把每帧 24 次阴影渲染压到「重建时一次」，这是卡顿的主因。\n  - **ACES 色调映射**（`ACESFilmicToneMapping`，曝光 1.06）：高光不再一片死白，暗部也不会糊成一坨。\n- 修「保存家具外面的树就换一片」：`scatterProps` 用的是 `Math.random()`，每次重建场景随机重排。改成固定种子的伪随机，风景从此固定。\n- 墙面网格收敛：横向层线隔一层画一条，透明度 0.85 → 0.3。之前整栋房子铺满青色格子，看着很吵。\n\n- 添加家具改成「点哪放哪」：选完类型后进入待放置状态，鼠标点房间的位置就摆在那儿（墙挂家具点墙面），按 Esc 取消。之前是自动找个空位丢在屏幕中心。落位前会检查重叠、挡门、会不会堵死房间。\n- 修挂墙家具能挂到房子外面：`validateHouse` 之前只检查「那个格子边上有墙」，而房子最外圈的外墙也算墙，所以能挂到屋外去。现在额外要求格子必须属于某个房间；拖拽吸附同样加了这道判断。\n- 删掉不再使用的 `findSpot` / `findWallSpot`。\n\n- 浴缸能用了：点它是「去泡澡」不是开关——走到浴缸旁边、泡九秒、精力 +0.34、不适 -0.28。`toggle` 不再对浴缸翻 `on`（服务端返回真实状态，前端照抄，不再盲目取反）。\n- 修「路上就把事干完」：`travelTo` 现在返回路上要花多久，`doing.until` 按「路上 + 动作」算。之前不管走多久动作时长都从点击那刻起算，走到浴室时泡澡早结束了（吃饭、喝水同理）。\n- 阴影分辨率从 2048 降回 1024、`far` 从 12 降到 10。2048×4 盏×6 面会把 GPU 拖死，形象包连首帧都画不出来。\n\n- CD 播放器补完整界面：居中面板（1100×720，带遮罩，点遮罩或「返回」关闭），左栏封面 + 曲名 + 进度条 + 上一首/播放/下一首，右栏可滚动歌单（点一行跳过去）+ 导入歌曲按钮。迷你条和完整页共享同一份播放状态。\n- 两条进度条都能点能拖（`pointerdown` + `setPointerCapture`），拖动时实时跳转。\n- topbar 加「高性能」标记（只在开启时出现），控制台打印 `[阴影] 高性能模式 = ...`，用来确认配置到底有没有传到前端。\n\n- 补 `tsconfig.json`：`package.json` 里一直有 `typecheck: tsc --noEmit`，但没有配置文件，这条命令根本跑不起来。现在 `npm run typecheck` 能过，并清掉了 20 个积压的类型错误：\n  - `WorldDefinition` 从 `cortico/world.ts` 导入（不在 `core/types.ts`）；\n  - `promptDocs.vars` 改成 `PromptVarDecl[]`（`{ name, description }`），之前传的是纯字符串数组；\n  - `FurnitureSpec.sprite` / `tags` 改成可选——第二批只有 3D 模型的家具没有立绘；\n  - 补上 `RoomWorld.lastSaveAt` 字段；`spriteSvg` 对没有立绘的家具用 id 兜底。\n- 补…",
+    "0.3.2": "- 3D 编辑器：射线拾取、拖动、删除、旋转、调层；墙面格线可视化；相机支持中键旋转、Shift 无关的 `~` + 中键平移、滚轮缩放。\n- 相机视角在重建场景后保留，不再每次操作后弹回默认位置。\n- 拖动结束后检查冲突（出界、重叠），顶部弹提示，和 2D 编辑器同口径。\n- 地面家具拖动夹在**所在房间**内，床这类大件才贴得上房间的墙。\n- 缩放策略：占格方形（灯、盆栽）水平等比，长方形（床、沙发、桌）三轴铺满，2D 和 3D 严丝合缝。\n- 墙面家具层数从 0 起算，L0 底边贴地也算墙挂；上限按家具高度自动收，顶不越过 3.0 米的墙。\n- 墙挂模型自动朝房间内侧，挂到东墙时转向 90°。\n- 墙挂家具禁止旋转（旋转会让模型被包围盒拉成细条）。",
+    "0.3.1": "- 墙面家具：`wall: true` 的家具吸附到墙面格子，不占地面、不影响寻路。层数从 0 起算，上限按家具高度自动收。\n- 3D 编辑器：射线拾取、拖动、删除、旋转、调层；墙面格线可视化；墙面家具往房间内侧偏 0.12 米，不再卡进墙里。\n- 墙高从 2.8 米改成 3.0 米——2.8 不是 0.6 的整数倍，墙面格子对不齐。\n- 书架和衣柜改回地面家具，只有电视是墙挂。\n- 修 `housePayload` 漏传 `wall` / `light` / `height` 字段，导致前端永远拿不到墙挂标记。\n- 修墙挂分支排在模型分支之后，有 GLB 的家具永远走地面定位。",
+    "0.3.0": "- 3D 视图：格子户型映射到 Three.js，地板、2.8 米墙、门框、家具盒子。\n- 家具 GLB：`house/models/<id>.glb` 自动识别，走 `GLTFLoader` + `MeshoptDecoder`；等比缩放、脚底贴地、同 spec 缓存、加载失败回退盒子。\n- 相机：左键拖动平移、中键/右键拖动旋转、WASD 平移、小键盘 4/6/8/2 旋转、滚轮缩放；俯角锁在 0.2~1.45 弧度。\n- 状态页：World 页新增「状态」标签，显示服务、地址、形象、位置、需求，带「进入她的小屋」按钮；导航栏加状态灯与徽章。\n- 3D 同步：保存户型后 `houseRev` 变化，房间页自动重建场景，不用刷新。\n- 状态落盘：每 10 秒写 `room.json`，重启不归零；超过 6 小时按当前时间重算需求。\n- 门宽 2 格（`w` 字段），门洞上方补门框；编辑器加「删墙」（`holes`）。\n- 地毯不再挡家具，可以叠放。\n- 形象与服装同步：`scheme` 含 outfit 轴，pack 补到 `maid/cape/crew` 三套。",
+    "0.2.0": "- 户型改成格子模型：一格 0.6 米，房间、门、家具都用格子坐标。\n- 墙从房间矩形自动推导，门与 `holes` 从里面挖掉；可以加隔断墙。\n- 三层数据：`house/house.json` 户型、`house/specs/rooms/*.json` 房间类型、`house/specs/furniture/*.json` 家具类型。\n- 寻路从手写节点图换成格子 A*，墙与挡路家具都参与避让。\n- 家具系统：16 种内置家具，占格、可旋转、可坐、可挡路；立绘是内置 SVG。\n- 拖拽编辑器 `web/editor.html`：刷房间、画墙、放门、擦除、摆家具、旋转、改网格尺寸、保存。\n- 保存时校验：房间重叠、家具出界、门两侧、连通性；`error` 拒绝保存。\n- `skills/room-authoring/SKILL.md`：教模型写户型、房间、家具。",
+    "0.1.0": "- 2D 房间：七个区域（厨房、餐厅、客厅、她的房间、走廊、卫生间、家政间），节点图寻路。\n- 形象从形象包读：扫描 `vendor/web/*/figure.json`，动作栏由该包的 `vocab` 生成，不写死任何词。\n- 皮肤跟随桌面宠物：读部署 `config.json` 的 `worlds['desktop-pet'].skin`，可用 `ROOM_FIGURE` / `ROOM_SCHEME` 覆盖。\n- 四条需求（精力、饱、渴、不适）按流逝时间衰减；停留结束才结算效果。\n- 七个交互：喂饭、倒水、摸头、陪玩、哄睡、叫醒、开关灯，外加留一句话。\n- 自主照料：渴了去饮水机、饿了去餐桌、困了回房间，只在空闲时触发。\n- World 契约：`room_` 前缀五个工具、两条事件（`room.needs.pressing`、`room.action.done`）、一份环境提示词。\n- 本地 HTTP + SSE，只绑回环并校验 Host；形象包跑在 `sandbox=\"allow-scripts\"` 的 iframe 里。"
+  }
+}
