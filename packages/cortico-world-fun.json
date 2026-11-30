@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-fun",
-  "version": "0.8.14",
+  "version": "0.8.16",
   "describe": {
     "tools": [
       {
@@ -42,7 +42,7 @@
       },
       {
         "name": "fun_go",
-        "description": "开始一趟出游，返回当下描写与可逛项目；续走未完行程时改填 tripId。place 用 fun_places 给的地点名或别名。",
+        "description": "开始一趟出游，返回当下描写与可逛项目；续走未完行程时改填 tripId。steps>1 在同一地点批量逛，遇待选项或故事即停；不接受 area/note/buy/photo/consume，收获另用 fun_wander 记录。place 用 fun_places 给的地点名或别名。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -57,6 +57,12 @@
             "tripId": {
               "type": "string",
               "description": "继续这趟未完行程时填 fun_journal 返回的行程 ID。"
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "description": "默认 1 只进门；2–8 表示进门后在当前地点连续逛几处，遇待选项即停并汇总。"
             }
           },
           "additionalProperties": false
@@ -65,8 +71,8 @@
           "write"
         ],
         "summary": {
-          "zh": "只进门开始行程，或用 tripId 继续未完行程。",
-          "en": "Enter a place without exploring it, or resume an unfinished trip with tripId."
+          "zh": "默认只进门；可用 tripId 续逛，steps 2–8 批量逛当前地点。",
+          "en": "Enter a place by default, resume with tripId, or explore the current place with steps 2–8."
         }
       },
       {
@@ -496,7 +502,7 @@
       },
       {
         "name": "fun_story_act",
-        "description": "在聊天里推进当前故事。自由故事可用 say（≤1500 字）或 actions 一次汇总多人发言（每人≤500 字、合计≤1500 字），一组只推进一回合；早提交用 redo 重跑。选项式按回合身份提交：用户回合记 owner，鱼回合由鱼决定；原话对不上先返回 proposalId，确认后再带 proposalId+optionId。close 需 confirm:true。",
+        "description": "在聊天里推进当前故事。自由故事可用 say（≤1500 字）或 actions 一次汇总多人发言（每人≤500 字、合计≤1500 字），一组只推进一回合；早提交用 redo 重跑。选项式按回合身份提交：用户回合记 owner，鱼回合由鱼决定；原话对不上先返回 proposalId，确认后再带 proposalId+optionId。close 需 confirm:true。auto 携面板 mode 授权的 token，可用 batch:1–10 批量自演；须已开 autoplay，逐步验票计费，用户回合、待确认与 close 立即停。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -513,9 +519,20 @@
               "enum": [
                 "say",
                 "close",
-                "redo"
+                "redo",
+                "auto"
               ],
-              "description": "say 推进；close 结束；redo 重跑当前回合。"
+              "description": "say 推进；close 结束；redo 重跑当前回合；auto 仅执行已授权的鱼回合。"
+            },
+            "batch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "仅 auto 可用，默认 1；每次最多 10 步、90 秒，不自动续段或结束。"
+            },
+            "token": {
+              "type": "string",
+              "description": "auto 必填：面板开启鱼自主模式时返回的有效租约 token。不会凭空开启自主模式。"
             },
             "say": {
               "type": "string",
@@ -583,11 +600,13 @@
         "key": "worlds.fun.env",
         "title": "从0开始的肥鱼大冒险",
         "role": "envPrompt",
-        "content": "## 从0开始的肥鱼大冒险\n\n出游：`fun_places` 查地点 → `fun_go` 进门（续逛填 tripId）→ `fun_wander` 逐处逛 → `fun_home` 回家；`fun_places` 可用 now:true 看此刻推荐。地点、项目、纪念品、拍照点名称以回执为准；吃喝只填当前地点真有的品类。行程与珍藏按需查 `fun_journal`（view 为 trips / shelf / keepsake）。\n\n- 房间状态是画面，不是经历；切姿势用 `fun_home_room`，只读看房间用 `fun_home_room`；`pendingLine` 只是可复制文本。\n- 配图：想画就自己画（`imggen_draw`），不想画不用管；`scene` / `outfits` 用正名，只画真实发生过的样子，库里没找到的不要填。\n- 吃喝只记品类。允许且实际用「鱼的每一天」的 `feast_menu` → `feast_eat` 后才形容味道；否则只说吃喝了什么，别形容味道。本插件不会探测别的扩展装没装，不依赖其他 World。\n- 时段会改变氛围和可逛项目；重复到访有效。历史只按需查，不编造未发生的经历。\n- 用户自填地点通常没有素材库场景；地点清单与详情用 `fun_places`。预设删不掉，只能恢复；故事手账优先推荐四篇内置自由故事，也能自己写。\n- 出门前可用 `feast_life_now` 对齐日程，用 `feast_life_adjust` 写进当天；回家后按回执用 `feast_life_play` 记录。自己出门不限次数：到时段会收到提醒，去不去、去哪儿由你和主对话按日程定。\n- 故事只读查询同一参数 10 分钟内只回「没变化」：看到 `unchanged` 就停；上下文断了才加 `full:true`。\n\n- 故事可用 fun_story_places / fun_story_candidates / fun_story_detail / fun_story_current / fun_story_recap / fun_story_schedule 查询；按实际回执行动。\n- 群聊多人同时发言时不要每看到一句就调用 `fun_story_act`。等大家表态完或主人说「好了 / 就这么办 / 推进」，再把动作一次性用 `actions:[{who,say}]` 提交，一次只推进一回合；过早提交可用 `intent:\"redo\"` 带补充内容重跑。\n\n{{fun_places_block}}"
+        "content": "## 从0开始的肥鱼大冒险\n\n出游：`fun_places` 查地点 → `fun_go` 进门（续逛填 tripId）→ `fun_wander` 逐处逛 → `fun_home` 回家；`fun_places` 可用 now:true 看此刻推荐。地点、项目、纪念品、拍照点名称以回执为准；吃喝只填当前地点真有的品类。行程与珍藏按需查 `fun_journal`（view 为 trips / shelf / keepsake）。\n\n- 房间状态是画面，不是经历；切姿势用 `fun_home_room`，只读看房间用 `fun_home_room`；`pendingLine` 只是可复制文本。\n- 配图：想画就自己画（`imggen_draw`），不想画不用管；`scene` / `outfits` 用正名，只画真实发生过的样子，库里没找到的不要填。\n- 吃喝只记品类。允许且实际用「鱼的每一天」的 `feast_menu` → `feast_eat` 后才形容味道；否则只说吃喝了什么，别形容味道。本插件不会探测别的扩展装没装，不依赖其他 World。\n- 时段会改变氛围和可逛项目；重复到访有效。历史只按需查，不编造未发生的经历。\n- 用户自填地点通常没有素材库场景；地点清单与详情用 `fun_places`。预设删不掉，只能恢复；故事手账有四篇选项式和五篇自由故事，也能自己写。\n- 出门前可用 `feast_life_now` 对齐日程，用 `feast_life_adjust` 写进当天；回家后按回执用 `feast_life_play` 记录。自己出门只是许可，不带本插件的定时器；「鱼的每一天」在她自己的时间叫醒后，去不去、去哪儿由你和主对话按日程定。\n- 故事只读查询同一参数 10 分钟内只回「没变化」：看到 `unchanged` 就停；上下文断了才加 `full:true`。\n\n- 故事可用 fun_story_places / fun_story_candidates / fun_story_detail / fun_story_current / fun_story_recap / fun_story_schedule 查询；按实际回执行动。\n- 群聊多人同时发言时不要每看到一句就调用 `fun_story_act`。等大家表态完或主人说「好了 / 就这么办 / 推进」，再把动作一次性用 `actions:[{who,say}]` 提交，一次只推进一回合；过早提交可用 `intent:\"redo\"` 带补充内容重跑。\n\n{{fun_places_block}}\n"
       }
     ]
   },
   "changelog": {
+    "0.8.16": "- **家面板视觉改版**：内置暖色插画房间的宽、窄构图，保留原有十张 Q 版角色；状态留在画面里，活动入口横向排列，管理收进「布置与回忆」。角色增加柔和接触阴影与轻微呼吸，支持减少动态效果；自传背景、站位和原有房间功能继续可用，状态与 API 契约不变。\n- **省 token：出门与故事自演都能一次走多步，少让主对话来回调用**。每多一次工具调用，宿主都要把整段上下文重发一遍；这次把「一趟出门」和「鱼自己玩」都做成可一次推进多步的形态。\n- **新增「精简出游回执」开关**（`funTerseReceipts`，默认关闭）。打开后进门 / 游逛 / 回家的回执只留可逛项目、纪念品、拍照点、吃喝品类和实际收获，描写与配图详情移回面板；实测三条回执从 387/124/237 字符压到 97/55/72 字符。关着时回执与旧版逐字节一致。\n- **`fun_go` 新增 `steps` 参数（1–8，默认 1）**：`steps>1` 时在同一地点连续逛 N 处，只回一条汇总回执，遇到待选项、故事或逛遍立即停下并说明原因；不接受 `area/note/buy/photo/consume`，收获仍用 `fun_wander` 单独记录。默认 1 的行为与旧版完全一致。\n- **`fun_story_act` 新增 `intent:\"auto\"` 与 `batch` 参数（1–10，90 秒上限）**：在面板已开启「鱼自己玩」且是鱼回合时，可一次提交多步自演，只回一条汇总；每一步仍走原有验票、计次与额度闸门，遇到用户回合、待确认提议、close 或额度用尽立即停下。\n- **面板加了按钮**：「自己去逛」新增「让她去逛 / 再逛 N 处」（选地点 + 步数 1–8）；故事手账「鱼自己玩」新增「批量自演 N 步」（1–10），并显示完成步数、剩余与停下原因。\n- 工具契约、`describe.json` 与用户手册同步更新；包内默认配置值与市场简介未变。",
+    "0.8.15": "- **重写市场简介**：原来的简介只报了面板和工具数（「四个面板、15 个工具」），没说能做什么。现在按四条线写清：家（2D 房间、换背景、画架、纪念品、导出导入）、自己去逛（二十多处场所、逐处逛、事件与选项、纪念品与照片、自建地点）、故事手账（四篇选项式 + 五篇自由故事、自己编写/导入、组队两席同票、鱼自己玩）、回忆手账（行程/纪念品/照片/故事回忆按地方收好），并写清可选联动与本地数据。英文简介同步。\n- **内置自由故事《山雾彼端的灯火》每段 20 → 40 回合**（包 `release` 1.1.0 → 1.2.0）：原来的 20 回合在「先读信、再上崖」的正路上容易差一口气，雾路还没开就收尾。想再长仍可「再来一段」（一趟最多三段）。改的是包内 `metadata.maxTurns`，规则仍是「包写得更小就按更小的来」，所以你配置里低于 40 的值仍然生效。\n- 这是为刷新市场卡片发的版本；除上面两条外，功能与代码与 0.8.14 一致。",
     "0.8.14": "- **宿主主持旁白：v3 自由故事不外接也能演**。角色兼容补丁升到 v2（`story-world/tools/coopanion-cognition-patch.mjs`），给 Coopanion 再注册一个临时会话 `fun-story-narrator`：brief 必须以「请主持这段虚构故事：」开头、单轮、无工具、≤2500 字。`funStoryDM=false`（宿主默认）时主持改走这条通道，不需要 API Key；没装补丁的实例会明确提示「需要兼容补丁 v2」，不会静默失败。\n- **修：外接失败回退宿主这次真的能用**。以前回退发的是「你在主持…」开头的 brief，过不了宿主闸门，等于第二次失败；v2 之后回退走旁白通道，能真正接住这一回合。\n- **修：每段旁白额度 44 → 88**。一回合是「她说一句 + 主持一回合」两次调用，重试与外接回退也计次；旧口径 `maxTurns*2+4` 在 20 回合的包上很容易先撞额度、回合还没走完（只能收尾）。新口径每回合 4 次、段底 +8，20 回合的包 = 88/段，由 `freeCallsLimit()` 统一计算，面板与世界不再各写一份。\n- 宿主主持的 brief 压到 2400 字以内：先压最近回合与摘要，再压玩家发言与配角，canon 永远保留；压完仍超长会明确报错，不会静默截断。",
     "0.8.13": "- **修：主持还在跑的时候，面板打开会「宿主请求超时」**。`status` 原来排在 World 的串行队列里，而一次主持调用最长 120 秒，排在后面的读状态在 20 秒就被宿主判超时——打开「出游」于是看到「正在打开故事世界」然后报错。现在 `status` / `dmStatus` 不进队列，只读已经提交的那份状态。\n- **暂停也不再排队**：`pause` 只清租约、不写盘，现在立刻生效，不用等主持这一回合跑完。\n- 0.8.12 是本地迭代号，对外就是这一版。",
     "0.8.12": "- **修：回收站的四个动作做完后界面不刷新**。删除 / 恢复 / 彻底删除 / 清空在服务端是成功的（存档里确实少了一条），但面板还会停在旧那一屏，看起来像「点了没反应」。现在四个动作完成后都强制重新取一次状态（`refresh({ initial: true })`，绕过刷新闸门），任何新操作也会顺手清掉 `loading` 标志，界面不会卡在旧数据上。\n- 0.8.11 是本地迭代号，对外就是这一版。",

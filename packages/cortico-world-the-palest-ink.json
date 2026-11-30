@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-the-palest-ink",
-  "version": "0.8.2",
+  "version": "0.9.1",
   "describe": {
     "tools": [
       {
@@ -289,8 +289,64 @@
         }
       },
       {
+        "name": "ink_link",
+        "description": "给记忆连边。requires = 前要（时间或因果上在它之前的那条），follows = 后续（前要的反向，连它就等于对方连前要），covers = 覆盖（新条目取代旧说法，旧条目自动归档）。写入新记忆后，先 ink_search 召回一次相关旧条目，再判断怎么连：可以新记忆连旧的，也可以旧记忆连新的。被覆盖的条目自动归档、召回默认不出现，但顺着图还能找到；所以「改主意」优先用覆盖，少用 ink_forget。一次可以连多条。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "links": {
+              "type": "array",
+              "description": "要连的边，一次最多 20 条。",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "description": "发起方 id，形如 mem_xxx。"
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "目标 id，形如 mem_xxx。"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "requires",
+                      "follows",
+                      "covers"
+                    ],
+                    "description": "requires 前要 / follows 后续 / covers 覆盖（会把 to 归档）。"
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "covers 时写清为什么取代它，会进归档记录。"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "links"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "给记忆连边：前要、后续或覆盖（覆盖会把旧条目归档）。",
+          "en": "Link memories: requires, follows, or covers (which archives the old one)."
+        }
+      },
+      {
         "name": "ink_forget",
-        "description": "按 id 处理一条不再需要的记忆：默认归档（还在存档里，默认检索看不到，ink_recall 仍能读）。只有配置 worlds.thepalestink.hardDeleteOnForget 为 true 时才接受 purge=true 做物理删除，删了不可恢复；配置没开时带 purge 会被拒绝，改调归档即可。给 reason 会写进归档记录。",
+        "description": "按 id 处理一条不再需要的记忆：默认归档（还在存档里，默认检索看不到，ink_recall 仍能读）。慎用：主动归档是「这条不要了」，不像 ink_link 的 covers 那样留下「被谁取代」的线索，找回来只能靠 ink_search 的 includeArchived。只是有了新说法、旧说法作废时，优先用 ink_link 的 covers。只有配置 worlds.thepalestink.hardDeleteOnForget 为 true 时才接受 purge=true 做物理删除，删了不可恢复；配置没开时带 purge 会被拒绝，改调归档即可。给 reason 会写进归档记录。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -540,11 +596,14 @@
         "key": "worlds.thepalestink.envPrompt",
         "title": "淡墨 · 环境提示词",
         "role": "envPrompt",
-        "content": "你手边有一座「淡墨」记忆库：可写、可查、可改，跨对话保留。\n\n现在：未归档 {{thepalestink.count}} 条，归档 {{thepalestink.archived}} 条，过期未整理 {{thepalestink.expired}} 条，上限 {{thepalestink.maxEntries}} 条。常用标签：{{thepalestink.topTags}}。语义检索：{{thepalestink.semantic}}。\n\n## 工具\n\n- `ink_search`：先搜再写；回答「以前说过什么」前必搜。关键词没中就换同义词、减标签。支持 `kind` / `tag` / `mood` 过滤，加 `includeArchived` 才看归档。\n- `ink_recall`：按 id 读全文。摘要够用就别读。\n- `ink_remember`：一条一件事，写清谁、何时、为什么重要。`tags` 用稳定名词；`importance` 0–5（0–1 随手、2–3 常用、4–5 长期或不可再问）；长期设定加 `pinned`；可能过期的给 `expiresInDays`；语气给 `mood`。被查重拦下就改旧的，或带 `force`。\n- `ink_amend`：改旧条目，别新写一条并存。改正文不顺延有效期；改期要显式给 `expiresInDays`。\n- `ink_mood`：回复前若对方带着情绪，取 5 条同情绪记忆参考。回执是素材，别再整段说出来。\n- `ink_expired`：整理时间看全部到期条目。续期用 `ink_amend`，不要了用 `ink_forget`。\n- `ink_forget`：默认归档，不是删除；`purge` 要配置允许。\n- `ink_list` / `ink_stats`：看最近条目与全库分布。\n\n## 种类与情绪\n\n种类 `kind` 五选一（缺省 `note`）：`fact` 事实——稳定可复用（住处、称呼、作息）；`event` 事件——哪天发生了什么；`preference` 偏好——喜欢/讨厌什么、沟通习惯；`todo` 待办——还没做完的；`note` 杂记——其余观察与半成品。交接后自动带上的 3 条待办与 3 条偏好就来自这两类，写对种类才有用。\n\n情绪 `mood` 七选一（缺省 `neutral`）：`warm` 温柔、`happy` 开心、`low` 低落、`serious` 认真、`playful` 玩笑、`clingy` 黏人、`neutral` 平静。标的是这件事**发生时的语气**，不是你对它的评价；拿不准就留空。\n\n## 写什么\n\n以后还会用到的事实、决定与理由、纠正（先 amend 旧的，别让两条矛盾并存）。不写寒暄、临时步骤、原文、没确认的猜测。\n\n## 怎么读\n\n正文里的时间戳比你的印象可信；与当前对话冲突时以对话为准，并 `ink_amend` 更新。带「⏳ 已过期」的仍能读，但别当现状。「含语义」说明意思近而非字面中，重要结论仍要 `ink_recall` 核对；语义报「没连上」就按字面作答，别反复重试。\n\n## 提醒\n\n「到点了」「上下文够长了」是提示不是命令，没值得写的不写。交接后系统会自动带上 3 条待办与 3 条偏好——接着做，别当新任务，也别复述。\n\n## 边界\n\n不写密钥、令牌、密码、证件号；对方要记，就只记「有这么个东西、放在哪」。不写未获允许的隐私。条目上限 {{thepalestink.maxEntries}} 条，满了淘汰最久未取用的，重要设定请置顶。回执是凭据不是正文，引用记忆时用自己的话。\n"
+        "content": "你手边有一座「淡墨」记忆库：可写、可查、可改，跨对话保留。\n\n现在：未归档 {{thepalestink.count}} 条，归档 {{thepalestink.archived}} 条，过期未整理 {{thepalestink.expired}} 条，上限 {{thepalestink.maxEntries}} 条。常用标签：{{thepalestink.topTags}}。语义检索：{{thepalestink.semantic}}。\n\n## 工具\n\n- `ink_search`：先搜再写；回答「以前说过什么」前必搜。关键词没中就换同义词、减标签。支持 `kind` / `tag` / `mood` 过滤，加 `includeArchived` 才看归档。\n- `ink_recall`：按 id 读全文。摘要够用就别读。\n- `ink_remember`：一条一件事，写清谁、何时、为什么重要。`tags` 用稳定名词；`importance` 0–5（0–1 随手、2–3 常用、4–5 长期或不可再问）；长期设定加 `pinned`；可能过期的给 `expiresInDays`；语气给 `mood`。被查重拦下就改旧的，或带 `force`。\n- `ink_amend`：改旧条目，别新写一条并存。改正文不顺延有效期；改期要显式给 `expiresInDays`。\n- `ink_link`：写完后先 `ink_search` 召回一次，再决定怎么连。只有两种连法：`requires` = 前要（先看它才懂这条，时间或因果都行），`covers` = 覆盖（新说法取代旧说法，旧的自动归档）。可以新连旧，也可以旧连新；把前要指对，先后顺序自然就有了。\n- `ink_mood`：回复前若对方带着情绪，取 5 条同情绪记忆参考。回执是素材，别再整段说出来。\n- `ink_expired`：整理时间看全部到期条目。续期用 `ink_amend`，不要了用 `ink_forget`。\n- `ink_forget`：默认归档，不是删除；`purge` 要配置允许。**慎用**：它只留「不要了」，不像 `covers` 那样留「被谁取代」，找回来只能靠 `includeArchived`；有替代说法就先连 `covers`。\n- `ink_list` / `ink_stats`：看最近条目与全库分布；摘要行尾部会带图上的计数，`ink_stats` 另有边数、孤立比例、最长前要链。\n\n## 种类与情绪\n\n种类 `kind` 五选一（缺省 `note`）：`fact` 事实——稳定可复用（住处、称呼、作息）；`event` 事件——哪天发生了什么；`preference` 偏好——喜欢/讨厌什么、沟通习惯；`todo` 待办——还没做完的；`note` 杂记——其余观察与半成品。交接后自动带上的 3 条待办与 3 条偏好就来自这两类，写对种类才有用。\n\n情绪 `mood` 七选一（缺省 `neutral`）：`warm` 温柔、`happy` 开心、`low` 低落、`serious` 认真、`playful` 玩笑、`clingy` 黏人、`neutral` 平静。标的是这件事**发生时的语气**，不是你对它的评价；拿不准就留空。\n\n## 写什么\n\n以后还会用到的事实、决定与理由、纠正（先 amend 旧的，别让两条矛盾并存）。不写寒暄、临时步骤、原文、没确认的猜测。\n\n## 连图\n\n新记忆不是孤岛：在写完后（或发现旧条目之间有关系时）连边。旧说法作废、有了新结论，用 `covers` 让旧的自动归档，别用 `ink_forget`——覆盖会留下「被谁取代」的线索，归档不会。环是「该合并」的信号：连前要前先想清楚是不是同一件事的两种说法，是就合并成一条。\n\n## 怎么读\n\n正文里的时间戳比你的印象可信；与当前对话冲突时以对话为准，并 `ink_amend` 更新。带「⏳ 已过期」的仍能读，但别当现状。「含语义」说明意思近而非字面中，重要结论仍要 `ink_recall` 核对；语义报「没连上」就按字面作答，别反复重试。摘要行末尾的计数是图上的邻居数，完整 id 用 `ink_recall` 看。图只提示方向，检索不会自动顺着爬。\n\n## 提醒\n\n「到点了」「上下文够长了」是提示不是命令，没值得写的不写。交接后系统会自动带上 3 条待办与 3 条偏好——接着做，别当新任务，也别复述。\n\n## 边界\n\n不写密钥、令牌、密码、证件号；对方要记，就只记「有这么个东西、放在哪」。不写未获允许的隐私。条目上限 {{thepalestink.maxEntries}} 条，满了淘汰最久未取用的，重要设定请置顶。回执是凭据不是正文，引用记忆时用自己的话。\n"
       }
     ]
   },
   "changelog": {
+    "0.9.1": "- 环境提示词只教两种连法：**前要**（`requires`）与**覆盖**（`covers`）。「后继 / 后续」不再作为一种连边说——底层只存前要，谁在谁之后由反查得出，不需要模型再表达一遍。\n- 摘要行与统计的说明改成「图上的计数」，不再逐项点名邻居方向。",
+    "0.9.0": "- **记忆图**：条目新增 `requires`（前要）与 `covers`（覆盖）两种出边，「后续 / 被覆盖」靠反查，不存第二份。存档 schema 升到 **2**（旧档自动补空数组，不丢数据）。\n- **新工具 `ink_link`**（write）：批量连边（一次最多 20 条），`kind` 支持 `requires` / `follows` / `covers`；`follows` 归一成反向的 `requires` 再落盘。规则集中在 `store.link()`：不能连自己、每种边最多 12 条、幂等、成环拒绝并给出 `A → B → C` 的链。\n- **覆盖即归档**：连 `covers` 时目标条目自动归档（`archiveReason` 记「被谁覆盖」），召回默认不再出现，但 `ink_recall` 与图仍能找回；`ink_forget` 保留，文案改为「慎用，归档找不回来，优先用覆盖」。\n- **回执带图信息**：`ink_remember` / `ink_search` / `ink_recall` / `ink_list` 的摘要行末尾带「前要 N · 后续 N · 覆盖 N · 被覆盖 N」，全文回执给完整 id 列表；`ink_stats` 报图的口径（前要边 / 覆盖边 / 孤立比例 / 最长前要链）。\n- **写入后提示候选邻居**：按文本指纹找 ≥ 0.08 的最近 3 条做「相关旧记忆」提示，只提示、不自动连，连不连由模型判断。\n- **星图可看边**：服务端 `starmap:map` 多返回 `links`；客户端默认仍不画线，选中一个点时才画（前要实线、覆盖橙虚线，其余点淡出）。\n- **维护补覆盖**：自动整理判定重复时，先连 `covers`（保留方 → 被归档方）再归档，保证图上找得回被取代的版本。\n- 测试：136 个用例（world 39 / graph 9）；`_dev/verify.mjs` 131 项；`describe.json` 10 tools / 15 events。",
+    "0.8.3": "- 定位改写：简介从「给 Agent 一个记忆数据库」改成「**让 Agent 愿意依赖**的长期记忆库」。市面上的记忆库卷算法（召回率、索引结构、基准分），这里卷体验——记忆库真正的用户是 Agent，Agent 觉得好用才算好用。\n- README 新增「为什么是它」一节：写得省一次判断、读得省一次绕路、忘得有分寸；算法是手段不是卖点。`package.json` 的 `description` 同步这句定位。\n- 只改文案与版本号，代码、`describe.json`、测试都不变。",
     "0.8.2": "- 环境提示词新增「种类与情绪」一节：五种 `kind`（事实 / 事件 / 偏好 / 待办 / 杂记）与七种 `mood`（温柔 / 开心 / 低落 / 认真 / 玩笑 / 黏人 / 平静）各一句话说清适合放什么，并点明「交接提要只取待办与偏好」——种类写错，提要就空。\n- 其余章节不动（仍是工具优先、一笔带过的口径）；`describe.json` 重新生成。",
     "0.8.1": "- 环境提示词精简：从 67 行压到 31 行（约 6.8 KB → 2.5 KB），五节（工具 / 写什么 / 怎么读 / 提醒 / 边界），重心移到「每个工具怎么用」，具体做法改成一句话。\n- 删掉与工具描述重复的参数细节、与面板重复的配置说明、以及「关于语义 / 时效 / 情绪 / 自动归档」四个长小节——这些行为已经由工具回执和工具描述自己说明。\n- 占位符不变（六个），`describe.json` 重新生成。",
     "0.8.0": "- **交接钩子换了用途**：`onHandoffEnded` 不再提醒「补写记忆」（交接前上下文快满时刚整理过，再催一次没意义），改为从「待办」与「偏好」两类记忆里各挑最多 3 条、拼成一条提要送进上下文，让交接后的对话接得上。两类都空就不发，免得空提要占上下文。\n- **事件 `ink.reminder.handoff` 下线，改发 `ink.handoff.briefing`**（仍是 `preempt`）；提要只读，不动取用计数，也不参与淘汰。\n- 配置键 `handoffReminder` 改名为 `handoffBriefing`（默认 `true`），旧键不再读取；含义从「提醒补写」变成「带上待办与偏好」。\n- 提示词同步：删掉「交接后补写」，加「交接提要只是接着干的清单，不是新任务」。\n- 一并包含 0.7.1：上下文提醒默认阈值 `75` → `20`（宿主约两成多就交接）。\n- 测试：122 个用例；`_dev/verify.mjs` 122 项。",
