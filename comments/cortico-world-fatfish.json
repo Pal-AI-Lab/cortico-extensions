@@ -2,14 +2,23 @@
   "schema": 1,
   "name": "cortico-world-fatfish",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/19",
-  "total": 81,
+  "total": 82,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BMWh-",
       "author": "blacksunshy",
       "avatar": "https://avatars.githubusercontent.com/u/55180982?s=64&u=a1b3db32b5410fa654e78f603b7115646214f910&v=4",
       "body": "@TEMIAOMIAOQWQ 两条分别回：\n\n**1. 不让桌宠自动新建 DSH 会话 → 刚发了 0.6.33，加了开关**\n\n设置 → 大肥鱼 → DSH 桥接组里新增「自动新建 DSH 会话」（默认开），关掉后 fatfish 永远钉在当前会话，上下文满了或 400 回合都不 handover。想让 DSH 在一个会话里跑到天荒地老就关它。\n\n升级：扩展市场刷新一下就有，或 `npm i cortico-world-fatfish@0.6.33`。\n\n**2. 桌宠只冒泡 @自己的消息 → 这个在 fatfish 层做不了精确匹配，但有现成的更简单做法**\n\nDSH 里的桌宠（agent）没有固定名字（可能叫 `assistant`、`claw`、或任何你起的名字），fatfish 也读不到 DSH prompt 里桌宠的名字，所以没法精确识别哪条 reply 里 @了桌宠。\n\n但其实你要的效果可以用 **`notify: 'decisions'`** 模式达到——当前默认 `results` 是\"每轮 DSH 回复都冒泡\"，改成 `decisions` 后**只有批准 / 提问 / 出错才冒泡**，正常的 turn-end reply 不再出现。这正好解决了\"每轮塞一堆上下文\"的问题。\n\n在设置 → 大肥鱼 → DSH 桥接组里，找「通知级别」下拉，选「只在决策时」即可。\n\n---\n\n另外 @Drowsiness 你当时遇到的三层问题现在情况：\n\n- 端口漂移（DSH `--port 0` 随机）+ discover 512 并发崩机 → 0.6.2 改成 64，0.6.15 又加了缓存（上次连的端口 7 天内直接拨，拨不上才扫）+ 自动发现开关。现在 discover 能稳定找到 DSH\n- WS upgrade hang（改了端口后还是挂）→ 现在 connector 的 upgrade handler 直接 `wss.handleUpgrade` 总是接受，没有 hang 路径。但你当时 fatfish 是 0.6.1、connector 不知道是哪个版本——建议两个都升：fatfish 0.6.33 + connector 0.2.29（刚才刚合的 PR #19 也修了热重载重复路由），然后重启 Coopanion + DSH 试一下，discover 能自动找到端口后理论上走不到手动改端口那条路了\n\n— blacksunshy\n",
-      "createdAt": "2026-11-30T02:40:50Z"
+      "createdAt": "2026-11-30T02:40:50Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMaJQ",
+          "author": "TEMIAOMIAOQWQ",
+          "avatar": "https://avatars.githubusercontent.com/u/359074864?s=64&v=4",
+          "body": "收到，感谢大佬更新",
+          "createdAt": "2026-11-30T15:40:30Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BMPi8",
