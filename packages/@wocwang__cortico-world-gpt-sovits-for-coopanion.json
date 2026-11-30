@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
-  "version": "0.10.4",
+  "version": "0.10.5",
   "describe": {
     "tools": [
       {
@@ -78,6 +78,7 @@
     ]
   },
   "changelog": {
+    "0.10.5": "- **`maxVramGb` 默认再降到 10 GB**：4090 实测 10 GB 与 12 GB 速度几乎一样\n  （短句 6.13 vs 6.42 s、长句 3.11 vs 2.96 s），但整卡峰值从 17.2 GB 降到 12.8 GB，\n  更符合「大显存卡别被一次性顶满」的目标。10 GB 及以下的卡等于不限；长句或\n  V2 Pro Plus OOM 时再往上调，0 为不限。\n- 验证：442 个单测、`tsc --noEmit`、`npm run build`。",
     "0.10.4": "- **`maxVramGb` 默认改为 12 GB**（0 仍为不限）：12 GB 及以下的显卡等于不限，大显存卡\n  默认留出余量，避免 V5 turbo 的卷积临时工作区一次性把整卡顶满；长句 OOM 时可再调高。\n- 验证：442 个单测、`tsc --noEmit`、`npm run build`。",
     "0.10.3": "- **新增 `maxVramGb` 显存上限（默认 0 = 不限）**：托管 PyTorch 运行时启动时，在\n  `api_v2.py` 顶部按 GB 调用 `torch.cuda.set_per_process_memory_fraction()`。V5 turbo 的\n  s2 卷积在显存充裕时会向 cuDNN 申请十几 GB 的临时工作区；设成 8–12 GB 后通常改用更小的\n  算法，实测反而更快，也不会把 24G 卡顶满。只对托管运行时生效，改完重启推理服务。\n- **修正显存说明**：面板/README 里的「显卡档 2–3 GB」是稳态常驻，不是 V5 turbo 的瞬时峰值；\n  文档已补上这一点。\n- 验证：442 个单测（含显存钩子的插入/幂等/CRLF 用例）、`tsc --noEmit`、`npm run build`、\n  用托管运行时的 Python 校验过补丁可编译且 `set_per_process_memory_fraction` 可用。",
     "0.10.2": "- **gsv.cpp 新增播放预缓冲 `gsvLeadMs`（默认 800 ms，0–2000）**：gsv 的流式音频按片段成块\n  到达，原来「来一块写一块」会把段间空档直接听成一段一段的卡顿；现在先攒够设定时长再开播。\n  预缓冲与「等 `pet_say` 气泡」并行执行，桌宠说话不会因此更晚；面板试听直接受益。\n  PyTorch / 云端链路不变。\n- 回复 #22 并确认 gsv 的 `stream: false` 整段返回可作为后续「稳定优先」备选。\n- 验证：436 个单测、`tsc --noEmit`、`npm run build`。",
