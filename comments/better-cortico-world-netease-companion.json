@@ -2,8 +2,22 @@
   "schema": 1,
   "name": "better-cortico-world-netease-companion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/214",
-  "total": 16,
+  "total": 18,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BMdjP",
+      "author": "wocwang",
+      "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+      "body": "1.24.0 已发布：新增 macOS 13+ 支持（实验性）。\n\n**macOS 现在可以：**\n- 通过系统「正在播放」读取曲目、歌手、专辑、播放状态与进度；\n- 暂停 / 继续 / 上一首 / 下一首；\n- 使用评论、歌词、百科、听歌记忆、画像、点歌与全部设置；\n- 在「连接检查」里看到网易云音乐、QQ 音乐、酷狗、酷我、Spotify、Apple Music 的安装与运行状态。\n\n**macOS 暂不支持：**\n- 系统音频陪听与外部听歌模型（需要宿主提供音频采集权限）；\n- 播放器优先级、窗口标题降级与通用识别（macOS 只有系统级「正在播放」，这些开关会在设置里隐藏）。\n\n读取走 `/usr/bin/osascript` 访问系统私有框架 MediaRemote，不新增二进制；macOS 15.4 起直接调用框架会被拒绝，所以走 Apple 签名进程的 ObjC 桥。它依赖私有接口，未来系统升级可能失效，失效时只会读不到曲目，不影响评论、歌词与记忆。\n\n更新方式：在扩展页检查更新并重启 Coopanion。Release：https://github.com/wocwang/cortico-world-netease-companion/releases/tag/v1.24.0\n\n如果你在 Mac 上遇到读不到曲目、歌手/专辑字段缺失或控制没反应，麻烦把 macOS 版本、播放器与「读取诊断」里的结果发我，我按真机情况继续修。",
+      "createdAt": "2026-12-01T04:53:19Z"
+    },
+    {
+      "id": "DC_kwDOVLPtGM4BMdbM",
+      "author": "qlc5201314-blip",
+      "avatar": "https://avatars.githubusercontent.com/u/326399948?s=64&v=4",
+      "body": "大佬什么时候可以添加mac支持啊",
+      "createdAt": "2026-12-01T04:18:50Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BMMqK",
       "author": "linyouchen0504",

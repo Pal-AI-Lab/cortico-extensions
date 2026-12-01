@@ -2,21 +2,39 @@
   "schema": 1,
   "name": "cortico-world-private-companion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/482",
-  "total": 25,
+  "total": 27,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BMaY7",
       "author": "Aa4902910876",
       "avatar": "https://avatars.githubusercontent.com/u/350312208?s=64&v=4",
       "body": "两个问题，都带复现。版本 0.9.0。\n\n## 一、陪伴上下文的指纹粒度太细，一次会话能堆几十条\n\n在 src/context.ts 的 contextSignature()（58–79 行）。本意是对的，第 3 行注释就写着「指纹只认会改变模型判断的字段，否则每秒都在变，去重就失效」。但数组里有三项实际变了就被当成内容变了，snapshot.ts:29 的 signature === this.lastSig 一旦不等就 push 一条新的【陪伴上下文】，那条进了会话历史就永久留着、之后每轮重发。\n\n三项具体的：\n\n1. Math.floor(Math.round(state.energy) / 8) —— 8 分一档，精力 89→88 就跨档。精力本来就是连续在动的。\n2. state.activity、state.location —— 「发呆 / 看窗外」这类词一换就变，但对判断几乎没有影响。\n3. input.memory.recent.join('|') —— 认的是全文，只要记忆里多一条或者顺序一动就整个变。\n\n实测代价（8G 内存的机器，全量无缓存命中）：一次会话积到 67 条陪伴上下文，每条平均 1212 字，合计 8.1 万字符，占该会话所有消息字符的 67.2%；单条请求 18.6 万 token。重启多次的那天尤其明显。\n\n建议（都是小改，不改语义）：energy 按 25 分一档或干脆不进指纹（它在正文里照样显示）；activity / location 只在真正切换时进；memory.recent 只进条数或首条 id，不进全文。\n\n## 二、agendaEnabled=false 时，advance() 每 60 秒清空一次手工排的日程\n\nstate.ts 的 advance() 里：\n\n    } else if (!cfg.agendaEnabled && state.agenda.length) {\n      // 关闭每日节目单后，旧的一天安排不能被带到第二天。\n      state.agenda = [];\n      changed = true;\n    }\n\n而 world.ts:60 是 const TICK_MS = 60_000，每 tick 都会推进状态。于是这个分支不是跨天时才走，是每分钟都走。\n\n复现（Windows，直接数 data/private-companion/state.json）：\n1. 调 companion_agenda 加一条 02:15 → agendaCount = 1\n2. T+15 秒 → 仍为 1\n3. T+65 秒 → agendaCount = 0\n\ncompanion_agenda 的 set / add（world.ts:4207 起）会 save(true) 并 invalidate()，但下一分钟 tick 就清空，用户看到的是「加好了」然后过一分钟再问就是「今天还没有安排」。\n\n建议：这个分支加跨天条件（跨天那条其实已被上面的 if 覆盖），或只在 agendaClearedDay !== p.date 时清一次并记上——clear 分支（world.ts:4226）已经这么做了，看起来是漏了一处。\n\n## 三、一个存疑的点，不确定算不算 bug\n\nsnapshot.ts 的 maybePush() 里撤回上一条 pending 时是：\n\n    try { await this.sink.withdraw(cur); } catch { /* 已投递或宿主不支持撤回 */ }\n\nwithdraw 返回 false（没撤成）时这里没有分支处理，接着照常 push 新的。如果宿主那边已经投递、撤不回，那条旧的就永久留在会话里，而 lastSig 只更新成新的——结果就是越积越多。\n\n我没有日志能证明宿主真的撤回失败过，所以这条只是读代码得出的猜测，不敢当结论。想确认的话：host.withdrawPending?.() 返回 false 是不是常见情况？",
-      "createdAt": "2026-11-30T16:08:28Z"
+      "createdAt": "2026-11-30T16:08:28Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMdYP",
+          "author": "YaYa-super",
+          "avatar": "https://avatars.githubusercontent.com/u/264758467?s=64&u=4df9a232caa5c0f24b4c240d24c337465146a23b&v=4",
+          "body": "已修复（0.10.0）",
+          "createdAt": "2026-12-01T04:06:39Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BMaWR",
       "author": "kaguya998120",
       "avatar": "https://avatars.githubusercontent.com/u/363159479?s=64&v=4",
       "body": "大佬你好，我这边大多数主动联系都会被当初刚联系过给拦了，我让DSH上的鱼检查了一下说是因为插件会把其他插件的时间和正文当成了人说的话，所以基本都被当成说过话给拦截了",
-      "createdAt": "2026-11-30T16:05:05Z"
+      "createdAt": "2026-11-30T16:05:05Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMdYG",
+          "author": "YaYa-super",
+          "avatar": "https://avatars.githubusercontent.com/u/264758467?s=64&u=4df9a232caa5c0f24b4c240d24c337465146a23b&v=4",
+          "body": "0.10.0做了兼容",
+          "createdAt": "2026-12-01T04:06:04Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BLtM6",

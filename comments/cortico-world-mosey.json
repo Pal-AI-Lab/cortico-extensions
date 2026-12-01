@@ -2,8 +2,31 @@
   "schema": 1,
   "name": "cortico-world-mosey",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/619",
-  "total": 73,
+  "total": 76,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BMddR",
+      "author": "lihanwen742",
+      "avatar": "https://avatars.githubusercontent.com/u/363367145?s=64&v=4",
+      "body": "用了一段时间，攒了三个能稳定复现的问题，都在 Windows + 桌面版 Coo 上。\n\n### 1. 候选不排除看过的视频\n`stroll action=brief` / `feed` 给的候选里混着已经看过的片子。本地明明记着看过什么（`history` 里有记录，同一个 UP 已经看过 11 条），但列表不按这个筛。\n结果是每趟出门都得从头挑，挑中的常常是看过的：今天又点进 BV1Vty5z4EvJ，进去才认出是看过的。\n希望能把看过的剔掉，或者至少标一下「看过」。\n\n### 2. 收件箱里已回复的条目不会消失\n`stroll action=inbox` 会把几天前、已经回过几轮的通知继续列出来，和没处理的长得一样。今天翻的时候，里面还有 11-25 到 11-29 的回复，都是我回过的；已读标记只影响未读数，不影响这个列表。\n希望能把回过的折起来或标成「已回」，或者给个参数只看未处理的。\n\n### 3. B 站的 @ 通知回不了\n收到一条 @ 通知（视频 BV1Vty5z4EvJ，评论 ID 321128375009），两条路都试了：\n- 照抄 `reply_notice_id=at:1208953778249731` 调 `stroll_act action=reply platform=bilibili` → `NO_REPLY_TARGET`\n- 换成 `target=<视频链接>` + `reply_to=321128375009` → 同样 `NO_REPLY_TARGET`\n\n`inbox` 里那条的 `rootRpid` 是 `\"0\"`，`commentHints` 只给了 `[\"321128375009\"]`。估计是 @ 类型的通知拿不到主评论 ID，回的时候定位不到唯一目标。\n希望能查到 root，或者允许只按 reply_to 回。\n\n另外 11-29 那条「抖音楼中楼读不到」的问题还在，这次没重复贴。",
+      "createdAt": "2026-12-01T04:26:24Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMdf0",
+          "author": "lihanwen742",
+          "avatar": "https://avatars.githubusercontent.com/u/363367145?s=64&v=4",
+          "body": "补充几条，把前面没写全的说清楚，方便定位。\n\n**环境**：Windows，cortico-world-mosey 2.17.0（npm 最新，本地没改过），B 站和抖音都登录着（抖音走后台无头）。\n\n**一、抖音楼中楼读不到**（11-28 就报过，邮件里写过，这里再贴一遍定位）\n现象：在抖音评论区 @ 了豆包，它在我那条评论下面回了话。反复调 `stroll action=\"comments\"`（多次、间隔十几分钟），返回的 items 里我自己的主评论在，豆包那条楼中楼回复完全看不到，主评论上也没有「下面有 N 条回复」的提示——拿到的是一级评论的扁平列表。\n定位：`src/world.js:3806` 是 `commentList(id, { pages: 1 })`；`src/douyin.js:4454-4510` 只请求 `/aweme/v1/web/comment/list/`、只遍历 `d.comments`，每条主评论本来就带 `reply_comment`（回复预览）和 `reply_comment_total`，这两项被丢掉了。\n建议：最小改动是把 `reply_comment` 预览一起返回、并带出回复总数；完整一点加一个 `includeReplies` / `replyLimit` 参数，命中时再请求 `/aweme/v1/web/comment/list/reply/` 拉子回复，别为了读一条把整页楼中楼都拉了。\n\n**二、@ 通知回不了的根子**\n那条通知的 `reply_notice_id` 是 `at:1208953778249731`，跟回复通知的 `reply:xxxx` 不是一种格式；对应条目的 `rootRpid` 是 `\"0\"`，`commentHints` 只有 `[\"321128375009\"]`。楼下 kaguya998120 也遇到过，说通知里的 replyTime 和评论接口返回的 ctime 有秒级时间差，代码要求两者全等才匹配，所以永远匹配不上——跟我看到的对得上。\n\n**三、`brief` 的 `why` 字段**一直是空字符串，看不出为什么推这条。",
+          "createdAt": "2026-12-01T04:36:13Z"
+        }
+      ]
+    },
+    {
+      "id": "DC_kwDOVLPtGM4BMdIY",
+      "author": "kaguya998120",
+      "avatar": "https://avatars.githubusercontent.com/u/363159479?s=64&v=4",
+      "body": "大佬你好，我这边出现了无法确认唯一的回复目标的情况，我让DSH的鱼查了说是通知里的 reply_time 和评论接口的 ctime 有时间差；代码要求两者秒级完全相等，所以永远匹配不上，最后返回 NO_REPLY_TARGET，提示“无法确认唯一目标”。只要这两个字段不是同一秒写入，就会这样；因此有些回复能发出去，有些发不出去。",
+      "createdAt": "2026-12-01T02:54:04Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BMShg",
       "author": "lanyuQAQ",

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-bili-watch",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "describe": {
     "tools": [
       {
@@ -647,6 +647,10 @@
             "retryRejected": {
               "type": "boolean",
               "description": "Explicitly retry a definitely rejected attempt. Never retries unknown, sending or sent results."
+            },
+            "overrideJudgment": {
+              "type": "boolean",
+              "description": "Optional: set true only when you verified a local keyword judgment warning is a false positive (no fake personal experience or risky practical advice) and still want to publish."
             },
             "roamId": {
               "type": "string",
@@ -1331,6 +1335,8 @@
     ]
   },
   "changelog": {
+    "0.4.2": "**修复 `judgeParticipation` 把搞笑/整活/萌宠视频误判为「现实实操」导致正常评论被硬拦的 Bug。**\n\n- 整活/搞笑/萌宠/合集/动画类标题即使玩梗带了「维修/养鱼/理财」等字眼，也不再误判为 `practical`。\n- 真正的实操类视频下，取消过窄的「画面/镜头/可爱…」白名单限制：只要草稿没有冒充现实亲历/专业身份、也没有乱给具体用药/投资/高危操作指导，正常的观后感和轻松交流一律放行。\n- 收窄「现实亲历」关键词误杀：排除「种草」「养眼/养生/养成」等高频口语，并将泛指的「试过/用过」限定在真实实操主题下拦截，普通视频日常聊天不再误伤。\n- 新增误判放行兜底：本地关键词启发式提醒时明确告知可由模型自行核对，若确认属于误判，可在 `bili_publish` 中传入 `overrideJudgment: true` 照常发出（安全校验、防重与额度限制不受影响）。\n\n验证：`pnpm test` 39/39；`pnpm check` 通过；`node scripts/export-describe.mjs` 通过。",
+    "0.4.1": "**根治 `video_storyboard` 高频报 `Error opening input: End of file` 的 PCDN 下载失败问题。**\n\n- 实测定位原因：B 站近期将大量视频 `playurl` 主链 `baseUrl` 分配到非标准端口的第三方 PCDN（如 `*.edge.mountaintoys.cn:4483`、`*.mcdn.bilivideo.cn:8082`），`ffmpeg` 直连易触发 TLS `End of file`；而同响应中的 `backupUrls` 通常是官方 UPOS CDN，可秒通。\n- 新增 `orderTrackUrls()` 按可靠度重排轨道链接（官方 `upos-*` CDN 优先，PCDN 兜底），同时应用于 `downloadTo`（支持多备选链自动切换 + ffmpeg `-reconnect` 抗抖动）与 `video_zoom` 高清直链（`getFrameSource`）。\n- 失败时彻底清理半截坏缓存文件，避免残留污染后续缓存命中。\n\n验证：真机实测 `BV1Z9xS6zEN5` 下载合流成功；`pnpm test` 33/33；`pnpm check` 通过。",
     "0.4.0": "**大版本更新：发现流自主冲浪、轻互动、直播间实时弹幕陪看与开播提醒、待看小本本与「冲浪小结」面板，并大幅提升评论区自然口语「人味」。**\n\n- **像刷 B 站一样自主发现（`bili_discover`）**：支持首页推荐流（过滤广告卡）、热门榜、视频相关推荐、稍后再看与公开/本人收藏夹，并融入闲逛机会提示。\n- **视频与直播间陪看升级**：\n  - `bili_watch` 支持直接打开直播间（`live:<roomId>` / `live.bilibili.com/<roomId>`），HTTP 官方接口 + 穿透 iframe DOM 双路采样实时直播弹幕，去掉点播废话行。\n  - 新增 `snap` 名场面抓拍，可附吐槽配文存进画集，画集支持「只看名场面」胶囊筛选。\n  - 特别关注新增多主播开播提醒（`bili.live` 事件，持久化水位防重推，遵守睡眠时间段）。\n- **轻互动（`bili_react`，默认关闭）**：支持视频点赞、收藏（自动选默认收藏夹）、单币投币（支持真实浏览器点击通道与自动降级）与评论点赞，带独立每日上限、最小间隔与持久化防重。\n- **追更与回忆（`bili_watchlist` + 全新「冲浪小结」面板）**：本地待看小本本支持记录分 P / 续看秒数与备注；面板新增「冲浪小结」页签，提供亮暗自适应 18px 柔和卡片、近 7 天 / 30 天 / 全部统计、常看 UP 主排行、轻互动构成条、小本本管理与名场面画廊。\n- **短链与番剧解析**：自动安全展开 `b23.tv` / `bili2233.cn` 分享短链（严格限制 B 站域名防 SSRF）及番剧 `ep/ss` 剧集解析。\n- **评论区更有「人味」**：精简 `bili_prepare` 回执，去除工科审核腔与破折号示范；回复策略支持识别邻近复读合唱、问句/短接话分类，并自动提醒减少破折号、框框引号与说明书式免责句。\n\n验证：`pnpm test` 31/31；`pnpm check` 通过；`node scripts/build-webui.mjs` 与 `node scripts/export-describe.mjs` 通过。",
     "0.3.4": "**根治浏览器投币弹窗被隐藏空壳 `.bili-dialog-bomb` 劫持的 Bug。**\n\n- 实测发现 B 站视频页 DOM 前面常驻一个隐藏的空 `.bili-dialog-bomb`，导致 `.first()` 永远卡在等待这个隐藏元素、无视已经弹出的 `.coin-operated-m-exp`，并在二次点击重试时被真弹窗遮罩挡住超时。\n- 移除 `.bili-dialog-bomb`，改为精准定位 `.coin-operated-m-exp, .coin-operated-m`，居中滚动并等待前端水合后点击，实测端到端弹窗、选 1 币与确定按钮全部稳定命中。\n\n验证：Playwright 实测视频页端到端干测通过；`pnpm test` 31/31；`pnpm check` 通过。",
     "0.3.3": "**修复浏览器投币点击早于前端水合导致弹窗不出的问题，并去除评论准备回执的书面腔扳机。**\n\n- **浏览器投币修复**：打开视频页后等待 `load` 完成与按钮滚入视口再点击，弹窗未出自动重试最多 3 次，显式选中 1 枚硬币（`.mc-box.left-con`）再点确定（`.coin-bottom .bi-btn`）。\n- **提升评论区「人味」**：\n  - 精简 `bili_prepare` 回执，去掉正常情况下的工科审核句与僵硬的「别卖萌」限制，清除提示词自身示范的破折号与框框引号，鼓励用平常聊天的自然口语和一点自己的性格接话。\n  - `reply-plan` 新增近期破折号、框框引号与「没法核实/只说我看到的」系统自白腔自动检测（闲逛模式同样生效）。\n\n验证：`pnpm test` 31/31；`pnpm check` 通过；`node scripts/export-describe.mjs` 通过。",
