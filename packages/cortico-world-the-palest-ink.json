@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-the-palest-ink",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "describe": {
     "tools": [
       {
@@ -407,6 +407,70 @@
         }
       },
       {
+        "name": "ink_todo_open",
+        "description": "列出还没勾完成的待办（重要度高的在前，同重要度时放得久的在前），给 id、摘要行、放了几天、几条已完成。待办提醒到点时先调它；结束一件就用 ink_todo_mark 勾掉。要找某件已完成的事，用 ink_search 或 ink_list 按关键词找。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "只看带这些标签的待办（任一命中即可）。"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "看几条，缺省 10。"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "列出还没勾完成的待办，按重要度与放置时间排序。",
+          "en": "List todos that are still open, ordered by importance and age."
+        }
+      },
+      {
+        "name": "ink_todo_mark",
+        "description": "勾选待办的完成标记，一条命令可以勾多个 id（最多 20 条）。完成**不等于归档**：完成的待办仍可检索、可被召回，只有 ink_forget 会把它清掉。勾错了传 done=false 撤销。不是待办、找不到的 id 会逐条报出来，全部失败才算这次失败。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 20,
+              "description": "要勾的待办 id（从 ink_todo_open / ink_search / ink_remember 的回执里取）。"
+            },
+            "done": {
+              "type": "boolean",
+              "description": "true = 勾完成（缺省），false = 取消完成。"
+            }
+          },
+          "required": [
+            "ids"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "把一条或多条待办勾成已完成（done:false 可撤销）。",
+          "en": "Mark one or more todos as done in one call (pass done:false to undo)."
+        }
+      },
+      {
         "name": "ink_list",
         "description": "按最近修订倒序列出记忆，只给摘要行。用于「我最近记了什么」「某个人名下都有什么」这类浏览；要按内容找用 ink_search。可用 tag 与 kind 过滤，includeArchived 连归档一起列。",
         "parameters": {
@@ -583,6 +647,22 @@
         "trigger": "flush"
       },
       {
+        "type": "ink.reminder.todos",
+        "description": {
+          "zh": "到了配置的待办检查时间；报未完成待办的条数与最多五个 id，空列表不发。",
+          "en": "The configured todo check time arrived; reports how many todos are still open, with up to five ids (silent when empty)."
+        },
+        "trigger": "preempt"
+      },
+      {
+        "type": "ink.todo.marked",
+        "description": {
+          "zh": "待办的完成标记被勾上或取消（默认静音档不发）。",
+          "en": "A todo was marked done or reopened (quiet mode does not emit it)."
+        },
+        "trigger": "flush"
+      },
+      {
         "type": "ink.handoff.briefing",
         "description": {
           "zh": "上下文交接完成；带上「待办」与「偏好」里各 3 条提要，让接下来的对话接得上（只读，不催写）。",
@@ -596,11 +676,12 @@
         "key": "worlds.thepalestink.envPrompt",
         "title": "淡墨 · 环境提示词",
         "role": "envPrompt",
-        "content": "你手边有一座「淡墨」记忆库：可写、可查、可改，跨对话保留。\n\n现在：未归档 {{thepalestink.count}} 条，归档 {{thepalestink.archived}} 条，过期未整理 {{thepalestink.expired}} 条，上限 {{thepalestink.maxEntries}} 条。常用标签：{{thepalestink.topTags}}。语义检索：{{thepalestink.semantic}}。\n\n## 工具\n\n- `ink_search`：先搜再写；回答「以前说过什么」前必搜。关键词没中就换同义词、减标签。支持 `kind` / `tag` / `mood` 过滤，加 `includeArchived` 才看归档。\n- `ink_recall`：按 id 读全文。摘要够用就别读。\n- `ink_remember`：一条一件事，写清谁、何时、为什么重要。`tags` 用稳定名词；`importance` 0–5（0–1 随手、2–3 常用、4–5 长期或不可再问）；长期设定加 `pinned`；可能过期的给 `expiresInDays`；语气给 `mood`。被查重拦下就改旧的，或带 `force`。\n- `ink_amend`：改旧条目，别新写一条并存。改正文不顺延有效期；改期要显式给 `expiresInDays`。\n- `ink_link`：写完后先 `ink_search` 召回一次，再决定怎么连。只有两种连法：`requires` = 前要（先看它才懂这条，时间或因果都行），`covers` = 覆盖（新说法取代旧说法，旧的自动归档）。可以新连旧，也可以旧连新；把前要指对，先后顺序自然就有了。\n- `ink_mood`：回复前若对方带着情绪，取 5 条同情绪记忆参考。回执是素材，别再整段说出来。\n- `ink_expired`：整理时间看全部到期条目。续期用 `ink_amend`，不要了用 `ink_forget`。\n- `ink_forget`：默认归档，不是删除；`purge` 要配置允许。**慎用**：它只留「不要了」，不像 `covers` 那样留「被谁取代」，找回来只能靠 `includeArchived`；有替代说法就先连 `covers`。\n- `ink_list` / `ink_stats`：看最近条目与全库分布；摘要行尾部会带图上的计数，`ink_stats` 另有边数、孤立比例、最长前要链。\n\n## 种类与情绪\n\n种类 `kind` 五选一（缺省 `note`）：`fact` 事实——稳定可复用（住处、称呼、作息）；`event` 事件——哪天发生了什么；`preference` 偏好——喜欢/讨厌什么、沟通习惯；`todo` 待办——还没做完的；`note` 杂记——其余观察与半成品。交接后自动带上的 3 条待办与 3 条偏好就来自这两类，写对种类才有用。\n\n情绪 `mood` 七选一（缺省 `neutral`）：`warm` 温柔、`happy` 开心、`low` 低落、`serious` 认真、`playful` 玩笑、`clingy` 黏人、`neutral` 平静。标的是这件事**发生时的语气**，不是你对它的评价；拿不准就留空。\n\n## 写什么\n\n以后还会用到的事实、决定与理由、纠正（先 amend 旧的，别让两条矛盾并存）。不写寒暄、临时步骤、原文、没确认的猜测。\n\n## 连图\n\n新记忆不是孤岛：在写完后（或发现旧条目之间有关系时）连边。旧说法作废、有了新结论，用 `covers` 让旧的自动归档，别用 `ink_forget`——覆盖会留下「被谁取代」的线索，归档不会。环是「该合并」的信号：连前要前先想清楚是不是同一件事的两种说法，是就合并成一条。\n\n## 怎么读\n\n正文里的时间戳比你的印象可信；与当前对话冲突时以对话为准，并 `ink_amend` 更新。带「⏳ 已过期」的仍能读，但别当现状。「含语义」说明意思近而非字面中，重要结论仍要 `ink_recall` 核对；语义报「没连上」就按字面作答，别反复重试。摘要行末尾的计数是图上的邻居数，完整 id 用 `ink_recall` 看。图只提示方向，检索不会自动顺着爬。\n\n## 提醒\n\n「到点了」「上下文够长了」是提示不是命令，没值得写的不写。交接后系统会自动带上 3 条待办与 3 条偏好——接着做，别当新任务，也别复述。\n\n## 边界\n\n不写密钥、令牌、密码、证件号；对方要记，就只记「有这么个东西、放在哪」。不写未获允许的隐私。条目上限 {{thepalestink.maxEntries}} 条，满了淘汰最久未取用的，重要设定请置顶。回执是凭据不是正文，引用记忆时用自己的话。\n"
+        "content": "你手边有一座「淡墨」记忆库：可写、可查、可改，跨对话保留。\n\n现在：未归档 {{thepalestink.count}} 条，归档 {{thepalestink.archived}} 条，过期未整理 {{thepalestink.expired}} 条，未完成待办 {{thepalestink.todos}} 条，上限 {{thepalestink.maxEntries}} 条。常用标签：{{thepalestink.topTags}}。语义检索：{{thepalestink.semantic}}。\n\n## 工具\n\n- `ink_search`：先搜再写；回答「以前说过什么」前必搜。关键词没中就换同义词、减标签。支持 `kind` / `tag` / `mood` 过滤，加 `includeArchived` 才看归档。\n- `ink_recall`：按 id 读全文。摘要够用就别读。\n- `ink_remember`：一条一件事，写清谁、何时、为什么重要。`tags` 用稳定名词；`importance` 0–5（0–1 随手、2–3 常用、4–5 长期或不可再问）；长期设定加 `pinned`；可能过期的给 `expiresInDays`；语气给 `mood`。被查重拦下就改旧的，或带 `force`。\n- `ink_amend`：改旧条目，别新写一条并存。改正文不顺延有效期；改期要显式给 `expiresInDays`。\n- `ink_link`：写完后先 `ink_search` 召回一次，再决定怎么连。只有两种连法：`requires` = 前要（先看它才懂这条，时间或因果都行），`covers` = 覆盖（新说法取代旧说法，旧的自动归档）。可以新连旧，也可以旧连新；把前要指对，先后顺序自然就有了。\n- `ink_mood`：回复前若对方带着情绪，取 5 条同情绪记忆参考。回执是素材，别再整段说出来。\n- `ink_expired`：整理时间看全部到期条目。续期用 `ink_amend`，不要了用 `ink_forget`。\n- `ink_todo_open`：列出没勾完成的待办。待办提醒到点时先调它，再决定做什么。\n- `ink_todo_mark`：一条命令勾多个待办（`ids` 最多 20 个，`done:false` 撤销）。完成**不是归档**：勾完的仍能搜到、能召回，只有 `ink_forget` 会清掉；别用 forget 表示「做完了」。\n- `ink_forget`：默认归档，不是删除；`purge` 要配置允许。**慎用**：它只留「不要了」，不像 `covers` 那样留「被谁取代」，找回来只能靠 `includeArchived`；有替代说法就先连 `covers`。\n- `ink_list` / `ink_stats`：看最近条目与全库分布；摘要行尾部会带图上的计数，`ink_stats` 另有边数、孤立比例、最长前要链。\n\n## 种类与情绪\n\n种类 `kind` 五选一（缺省 `note`）：`fact` 事实——稳定可复用（住处、称呼、作息）；`event` 事件——哪天发生了什么；`preference` 偏好——喜欢/讨厌什么、沟通习惯；`todo` 待办——还没做完的，做完用 `ink_todo_mark` 勾完成（不归档）；`note` 杂记——其余观察与半成品。交接后自动带上的 3 条待办与 3 条偏好就来自这两类，写对种类才有用。\n\n情绪 `mood` 七选一（缺省 `neutral`）：`warm` 温柔、`happy` 开心、`low` 低落、`serious` 认真、`playful` 玩笑、`clingy` 黏人、`neutral` 平静。标的是这件事**发生时的语气**，不是你对它的评价；拿不准就留空。\n\n## 写什么\n\n以后还会用到的事实、决定与理由、纠正（先 amend 旧的，别让两条矛盾并存）。不写寒暄、临时步骤、原文、没确认的猜测。\n\n## 连图\n\n新记忆不是孤岛：在写完后（或发现旧条目之间有关系时）连边。旧说法作废、有了新结论，用 `covers` 让旧的自动归档，别用 `ink_forget`——覆盖会留下「被谁取代」的线索，归档不会。环是「该合并」的信号：连前要前先想清楚是不是同一件事的两种说法，是就合并成一条。\n\n## 怎么读\n\n正文里的时间戳比你的印象可信；与当前对话冲突时以对话为准，并 `ink_amend` 更新。带「⏳ 已过期」的仍能读，但别当现状。「含语义」说明意思近而非字面中，重要结论仍要 `ink_recall` 核对；语义报「没连上」就按字面作答，别反复重试。摘要行末尾的计数是图上的邻居数，完整 id 用 `ink_recall` 看。图只提示方向，检索不会自动顺着爬。\n\n## 提醒\n\n「到点了」「上下文够长了」「到点检查待办了」是提示不是命令，没值得写的不写、没做完的不勾。交接后系统会自动带上 3 条待办与 3 条偏好——接着做，别当新任务，也别复述。\n\n## 边界\n\n不写密钥、令牌、密码、证件号；对方要记，就只记「有这么个东西、放在哪」。不写未获允许的隐私。条目上限 {{thepalestink.maxEntries}} 条（待办不计入），满了淘汰最久未取用的，重要设定请置顶。回执是凭据不是正文，引用记忆时用自己的话。\n"
       }
     ]
   },
   "changelog": {
+    "0.10.0": "- **待办完成标记**：`kind: 'todo'` 的条目新增 `done` / `doneAt`。完成是状态，不是归档——勾完的待办照样能搜、能 recall、能按情绪取回，摘要行标「✓ 已完成」；只有 `ink_forget` 才让它退出召回池。存档 schema 升到 **3**（旧档补 `done: false`，不丢数据）。\n- **两个新工具**：`ink_todo_open`（read：未完成待办，按标签过滤、上限 50，按重要度 → 放得久排序）与 `ink_todo_mark`（write：批量 `ids` 1–20、`done` 缺省 true，一行可勾多条，也可 `done: false` 撤销；逐条回 ✓/·/✗，部分失败不算整体失败）。\n- **待办提醒**：新配置 `todoCron`（独立 5 段 cron，默认关）到点只报未完成数量——0 条不发，文案带总数、「另有 M 条已完成」、最多 5 条摘要。同一分钟只推一次。\n- **待办豁免自动归档**：stale 与冲突规则都跳过待办；容量淘汰池也排除待办，`maxEntries` 只管非待办（需求里点名的「已完成不算归档」延伸到「不占容量」）。\n- **交接提要只带未完成待办**；`ink_stats` 分列「未完成 / 已完成」；记忆库面板加「状态」列、抽屉「待办状态」、statgrid「待办未完成」；节奏卡加 `todoCron` 行；提示词占位符加 `{{thepalestink.todos}}`。\n- 事件：新增 `ink.reminder.todos`（preempt）与 `ink.todo.marked`（flush，回声；默认 quiet 不发），共 17 个。\n- 测试：140 个用例（world 43）；`_dev/verify.mjs` 145 项；`describe.json` 12 tools / 17 events。",
     "0.9.1": "- 环境提示词只教两种连法：**前要**（`requires`）与**覆盖**（`covers`）。「后继 / 后续」不再作为一种连边说——底层只存前要，谁在谁之后由反查得出，不需要模型再表达一遍。\n- 摘要行与统计的说明改成「图上的计数」，不再逐项点名邻居方向。",
     "0.9.0": "- **记忆图**：条目新增 `requires`（前要）与 `covers`（覆盖）两种出边，「后续 / 被覆盖」靠反查，不存第二份。存档 schema 升到 **2**（旧档自动补空数组，不丢数据）。\n- **新工具 `ink_link`**（write）：批量连边（一次最多 20 条），`kind` 支持 `requires` / `follows` / `covers`；`follows` 归一成反向的 `requires` 再落盘。规则集中在 `store.link()`：不能连自己、每种边最多 12 条、幂等、成环拒绝并给出 `A → B → C` 的链。\n- **覆盖即归档**：连 `covers` 时目标条目自动归档（`archiveReason` 记「被谁覆盖」），召回默认不再出现，但 `ink_recall` 与图仍能找回；`ink_forget` 保留，文案改为「慎用，归档找不回来，优先用覆盖」。\n- **回执带图信息**：`ink_remember` / `ink_search` / `ink_recall` / `ink_list` 的摘要行末尾带「前要 N · 后续 N · 覆盖 N · 被覆盖 N」，全文回执给完整 id 列表；`ink_stats` 报图的口径（前要边 / 覆盖边 / 孤立比例 / 最长前要链）。\n- **写入后提示候选邻居**：按文本指纹找 ≥ 0.08 的最近 3 条做「相关旧记忆」提示，只提示、不自动连，连不连由模型判断。\n- **星图可看边**：服务端 `starmap:map` 多返回 `links`；客户端默认仍不画线，选中一个点时才画（前要实线、覆盖橙虚线，其余点淡出）。\n- **维护补覆盖**：自动整理判定重复时，先连 `covers`（保留方 → 被归档方）再归档，保证图上找得回被取代的版本。\n- 测试：136 个用例（world 39 / graph 9）；`_dev/verify.mjs` 131 项；`describe.json` 10 tools / 15 events。",
     "0.8.3": "- 定位改写：简介从「给 Agent 一个记忆数据库」改成「**让 Agent 愿意依赖**的长期记忆库」。市面上的记忆库卷算法（召回率、索引结构、基准分），这里卷体验——记忆库真正的用户是 Agent，Agent 觉得好用才算好用。\n- README 新增「为什么是它」一节：写得省一次判断、读得省一次绕路、忘得有分寸；算法是手段不是卖点。`package.json` 的 `description` 同步这句定位。\n- 只改文案与版本号，代码、`describe.json`、测试都不变。",

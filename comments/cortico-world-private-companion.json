@@ -2,8 +2,24 @@
   "schema": 1,
   "name": "cortico-world-private-companion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/482",
-  "total": 27,
+  "total": 29,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BMf9u",
+      "author": "Aa4902910876",
+      "avatar": "https://avatars.githubusercontent.com/u/350312208?s=64&v=4",
+      "body": "0.10.0 更新日志写「陪伴上下文改为按有意义的变化更新」，但升级后我这边实测频率没降：今天 11:13–19:49 这一轮推了 18 条，间隔 +1 到 +19 分不等，平均 18 分钟。改之前是 5 分钟一条——五分钟时钟是拿掉了，但换了个更随机的推手。\n\n定位到 src/context.ts 的 contextSignature()（第 73 行）：\n\n    memory?.recent.map(line => line.slice(0, 80)).sort(),\n\nworld.ts:4676 那边 recent = memoryStore.recent(6, scope).filter(不在 working 里).slice(0,3)，所以签名认的是「最近三条记忆的正文前 80 字」。问题在于：我每记一条新记忆，这三条就整批换 → 签名变 → 推一条。记一条事不是陪伴状态变了。\n\n还有个放大项：world.ts:4652 的 activeScope() 取「最近 120 分钟内最后一条人话的 scope」，QQ 和桌宠两个 scope 交替时（19:19 QQ、19:20 桌宠）recent 取的是不同 scope 的记忆，各推一次。\n\n我按下面这行改了自己本地那份并实测：\n\n    memory?.recent.length,\n\n验证（重启后 21:00 前后）：\n- 写一条新记忆（正文变、条数不变）→ 100 秒内没有推新的。改之前这里必推。\n- 之后「最近记忆」那一行真换人时 → 正常推了一条。\n\n也就是「记了事不推，能看见的内容真变了才推」，应该就是更新日志想表达的意思。建议采纳，recent 至少别认正文。\n\n顺带：agenda 被 tick 清空那个 bug 0.10.0 确实修好了，谢谢。",
+      "createdAt": "2026-12-01T13:07:43Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMgWj",
+          "author": "YaYa-super",
+          "avatar": "https://avatars.githubusercontent.com/u/264758467?s=64&u=4df9a232caa5c0f24b4c240d24c337465146a23b&v=4",
+          "body": "我再测一下，明天发修复后的新版本",
+          "createdAt": "2026-12-01T14:23:23Z"
+        }
+      ]
+    },
     {
       "id": "DC_kwDOVLPtGM4BMaY7",
       "author": "Aa4902910876",
