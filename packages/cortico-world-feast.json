@@ -1,30 +1,30 @@
 {
   "schema": 1,
   "name": "cortico-world-feast",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "describe": {
     "tools": [
       {
         "name": "feast_menu",
-        "description": "看菜单：按菜系、类别、标签或名字/产地/食材筛选；不带条件随机给几道。",
+        "description": "看菜单：按条件筛选，无条件随机给几道。",
         "parameters": {
           "type": "object",
           "properties": {
             "cuisine": {
               "type": "string",
-              "description": "地域/传统菜系，如川菜、日料；菜品形态用category。"
+              "description": "菜系"
             },
             "category": {
               "type": "string",
-              "description": "类别，例如 热菜 / 汤羹 / 甜品 / 饮品。"
+              "description": "类别"
             },
             "keyword": {
               "type": "string",
-              "description": "标签，例如 下饭 / 解腻 / 滚烫 / 夏天。"
+              "description": "标签"
             },
             "query": {
               "type": "string",
-              "description": "自由搜：菜名、产地、食材都行，例如 花椒 / 潮汕 / 芝士。"
+              "description": "搜菜名/产地/食材"
             },
             "quick": {
               "type": "string",
@@ -33,12 +33,11 @@
                 "liked",
                 "untried",
                 "recent"
-              ],
-              "description": "快捷看全部/明确喜欢/未尝过/近7天吃过。"
+              ]
             },
             "recommend": {
               "type": "boolean",
-              "description": "换口味：在筛选内推荐最多3道，避开明确讨厌，降低近期重复。"
+              "description": "true=换口味推荐最多3道"
             }
           },
           "additionalProperties": false
@@ -54,21 +53,19 @@
       },
       {
         "name": "feast_eat",
-        "description": "吃一道并记账。dish 留空先吃桌上未吃的下一道，没有才随机；多道先 feast_combo。回执给关键味道，完整档案查 feast_taste。",
+        "description": "吃一道并记账。dish留空吃桌上未吃下一道或随机。",
         "parameters": {
           "type": "object",
           "properties": {
             "dish": {
               "type": "string",
-              "description": "要吃哪一道：菜名或 id 都行。留空就见下面两个筛选。"
+              "description": "菜名/id"
             },
             "cuisine": {
-              "type": "string",
-              "description": "不想点名：限定菜系随机挑一道，例如 川菜。"
+              "type": "string"
             },
             "keyword": {
-              "type": "string",
-              "description": "不想点名：限定标签随机挑一道，例如 解腻。"
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -83,13 +80,13 @@
       },
       {
         "name": "feast_taste",
-        "description": "查一道菜的完整档案与实吃描写，只看不记吃过；真吃用 feast_eat。",
+        "description": "查菜品完整档案（不记吃过）。",
         "parameters": {
           "type": "object",
           "properties": {
             "dish": {
               "type": "string",
-              "description": "查哪一道：菜名或 id。"
+              "description": "菜名/id"
             }
           },
           "required": [
@@ -107,7 +104,7 @@
       },
       {
         "name": "feast_history",
-        "description": "查饮食记录、吃过的口味均值与明确喜欢的偏好；吃过不代表喜欢。",
+        "description": "查饮食记录、口味均值与明确偏好。",
         "parameters": {
           "type": "object",
           "properties": {}
@@ -123,13 +120,12 @@
       },
       {
         "name": "feast_reaction",
-        "description": "记录真实口味反应；dish 留空评刚吃的菜，note 写具体感受。最新意见覆盖旧偏好。",
+        "description": "记吃完的真实反应；dish留空评刚吃的，新意见覆盖旧偏好。",
         "parameters": {
           "type": "object",
           "properties": {
             "action": {
               "type": "string",
-              "description": "like / ok / dislike。",
               "enum": [
                 "like",
                 "ok",
@@ -138,11 +134,11 @@
             },
             "note": {
               "type": "string",
-              "description": "一句具体的反应，例如「麻得正好」「太甜了，两口就够」。"
+              "description": "具体感受"
             },
             "dish": {
               "type": "string",
-              "description": "评哪一道；留空就是刚吃过的那道。"
+              "description": "留空=刚吃的"
             }
           },
           "required": [
@@ -160,13 +156,12 @@
       },
       {
         "name": "feast_skip",
-        "description": "跳过今天剩余饭点提醒；主人端菜仍通知，想吃仍可吃。",
+        "description": "跳过今天剩余饭点提醒（仍可自吃）。",
         "parameters": {
           "type": "object",
           "properties": {
             "reason": {
-              "type": "string",
-              "description": "为什么不想吃，可选。"
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -181,13 +176,13 @@
       },
       {
         "name": "feast_combos",
-        "description": "看内置和主人保存的套餐；默认现配具体菜名，resolve=false 只列套餐。",
+        "description": "看内置与保存的套餐。",
         "parameters": {
           "type": "object",
           "properties": {
             "resolve": {
               "type": "boolean",
-              "description": "要不要把每套现配成具体菜名（默认 true；只看名字时可以关掉，省得一屏全是菜名）。"
+              "description": "false=只列套餐名"
             }
           },
           "additionalProperties": false
@@ -203,13 +198,13 @@
       },
       {
         "name": "feast_combo",
-        "description": "自选一餐：combo 选套餐、dishes 点名多道，或 size/cuisine 现配，三选一。摆桌不算吃过，再 feast_eat 逐道吃。",
+        "description": "摆桌（不算吃过，需feast_eat逐道吃）：combo/dishes/size+cuisine三选一。",
         "parameters": {
           "type": "object",
           "properties": {
             "combo": {
               "type": "string",
-              "description": "哪一套：套餐名或 id。留空 = 现配一桌。"
+              "description": "套餐名/id"
             },
             "dishes": {
               "type": "array",
@@ -218,17 +213,15 @@
               },
               "minItems": 1,
               "maxItems": 12,
-              "description": "自己搭配：1–12 道准确菜名或 id，例如 [\"麻婆豆腐\",\"宫保鸡丁\"]。与 combo、size、cuisine 不同时填写；不自动保存成套餐。"
+              "description": "1–12道准确菜名/id，互斥其他"
             },
             "size": {
               "type": "integer",
-              "description": "留空且没给 combo 时，现配几道（1–12，默认按配置）。",
               "minimum": 1,
               "maximum": 12
             },
             "cuisine": {
-              "type": "string",
-              "description": "想\"一桌同一个菜系\"时填，例如 川菜 / 日料。"
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -243,13 +236,12 @@
       },
       {
         "name": "feast_together",
-        "description": "一起吃：invite 挂邀请并自己在聊天里开口；feed 分主人一口；end 散桌。自己吃仍用 feast_eat，分出去不记自己吃过。",
+        "description": "一起吃：invite挂邀请(需聊天开口)/feed分一口(不记吃过)/end散桌。",
         "parameters": {
           "type": "object",
           "properties": {
             "action": {
               "type": "string",
-              "description": "invite / feed / end。",
               "enum": [
                 "invite",
                 "feed",
@@ -258,11 +250,10 @@
             },
             "dish": {
               "type": "string",
-              "description": "action=feed 时要分他的那道：菜名或 id。"
+              "description": "feed菜名/id"
             },
             "note": {
-              "type": "string",
-              "description": "一句话，可选；invite 时是\"想一起吃什么\"的由头，end 时是为什么先收了。"
+              "type": "string"
             }
           },
           "required": [
@@ -280,7 +271,7 @@
       },
       {
         "name": "feast_life_now",
-        "description": "查此刻安排、接下来的打算和早些时候的安排；计划不代表实际完成。",
+        "description": "查此刻安排与前后打算（非完成记录）。",
         "parameters": {
           "type": "object",
           "properties": {}
@@ -296,13 +287,13 @@
       },
       {
         "name": "feast_life_view",
-        "description": "查今天、明天或指定日期的全天计划；不是完成记录。",
+        "description": "查某日全天计划（非完成记录）。",
         "parameters": {
           "type": "object",
           "properties": {
             "date": {
               "type": "string",
-              "description": "today / tomorrow / YYYY-MM-DD；留空 = 今天。"
+              "description": "today/tomorrow/YYYY-MM-DD"
             }
           },
           "additionalProperties": false
@@ -317,56 +308,47 @@
       },
       {
         "name": "feast_life_plan",
-        "description": "交回一天的打算：items 覆盖00:00–24:00，连续不重叠，每段写具体活动。可参考邀请的例子，也可另想；不是任务，记好无需复述。",
+        "description": "提交全天计划：items连续覆盖00:00–24:00；非任务，无需复述。",
         "parameters": {
           "type": "object",
           "properties": {
             "date": {
               "type": "string",
-              "description": "YYYY-MM-DD；留空 = 明天。"
+              "description": "YYYY-MM-DD，默认明天"
             },
             "dayType": {
-              "type": "string",
-              "description": "日型的 id 或名字，例如 restday / 休息日；留空按事件里给的那个。"
+              "type": "string"
             },
             "work": {
-              "type": "boolean",
-              "description": "这天要不要上班；可选。写 false 会把日程里的工作事件改成自由安排。"
+              "type": "boolean"
             },
             "mealSlots": {
               "type": "array",
-              "description": "这天想几点吃，HH:MM，1–4 档，例如 [\"12:10\",\"19:00\"]；可选，不写就用默认档位。",
               "maxItems": 4,
               "items": {
                 "type": "string"
               }
             },
             "title": {
-              "type": "string",
-              "description": "给这一天起一句话，可选。"
+              "type": "string"
             },
             "mood": {
-              "type": "string",
-              "description": "这一天的心情，可选。"
+              "type": "string"
             },
             "items": {
               "type": "array",
-              "description": "从 00:00 到 24:00 连续的几段，每段 { start, end, activity, location, detail }。",
               "minItems": 2,
               "items": {
                 "type": "object",
                 "properties": {
                   "start": {
-                    "type": "string",
-                    "description": "HH:MM，例如 09:30。"
+                    "type": "string"
                   },
                   "end": {
-                    "type": "string",
-                    "description": "HH:MM；最后一段写 24:00。"
+                    "type": "string"
                   },
                   "activity": {
-                    "type": "string",
-                    "description": "这会儿在做什么，一句短的。"
+                    "type": "string"
                   },
                   "category": {
                     "type": "string",
@@ -376,36 +358,29 @@
                       "commute",
                       "meal",
                       "personal"
-                    ],
-                    "description": "可选分类：sleep睡眠/work工作/commute通勤/meal用餐/personal个人安排；不填自动判断，个人活动也可能忙碌。"
+                    ]
                   },
                   "location": {
-                    "type": "string",
-                    "description": "在哪儿，可选。"
+                    "type": "string"
                   },
                   "detail": {
-                    "type": "string",
-                    "description": "一个小细节，可选。"
+                    "type": "string"
                   },
                   "scene": {
                     "type": "string",
-                    "maxLength": 40,
-                    "description": "场景，40 字以内的文本，可选。"
+                    "maxLength": 40
                   },
                   "outfit": {
-                    "type": "string",
-                    "description": "穿着，纯文本，可选。"
+                    "type": "string"
                   },
                   "props": {
                     "type": "array",
-                    "description": "手边的东西，可选。",
                     "items": {
                       "type": "string"
                     }
                   },
                   "with": {
                     "type": "array",
-                    "description": "和谁在一起，可选。",
                     "items": {
                       "type": "string"
                     }
@@ -434,25 +409,23 @@
       },
       {
         "name": "feast_life_adjust",
-        "description": "用新活动覆盖指定时段；activity 留空取消。默认不能改今天已过去的时段。修改计划不代表做过，改完直接说决定。",
+        "description": "覆盖指定时段；activity留空取消。禁改已过时段，改完直接说决定。",
         "parameters": {
           "type": "object",
           "properties": {
             "date": {
               "type": "string",
-              "description": "YYYY-MM-DD；留空 = 今天。"
+              "description": "YYYY-MM-DD，默认今天"
             },
             "start": {
-              "type": "string",
-              "description": "从几点开始，HH:MM。"
+              "type": "string"
             },
             "end": {
-              "type": "string",
-              "description": "到几点结束，HH:MM，要晚于 start。"
+              "type": "string"
             },
             "activity": {
               "type": "string",
-              "description": "改成做什么。留空 = 不做了（取消这一段），不是必填。"
+              "description": "留空=取消"
             },
             "category": {
               "type": "string",
@@ -463,25 +436,21 @@
                 "commute",
                 "meal",
                 "personal"
-              ],
-              "description": "可选分类；空字符串清除分类并自动判断。分类只用于活动分组，不保证空闲。"
+              ]
             },
             "fillRequest": {
               "type": "string",
-              "description": "仅回应补充空闲安排邀请时，原样带回邀请中的请求编号；只允许修改邀请列出的时段。"
+              "description": "补充空闲请求编号"
             },
             "location": {
-              "type": "string",
-              "description": "在哪儿，可选。"
+              "type": "string"
             },
             "detail": {
-              "type": "string",
-              "description": "一个小细节，可选。"
+              "type": "string"
             },
             "scene": {
               "type": "string",
-              "maxLength": 40,
-              "description": "场景，40 字以内的文本，可选。"
+              "maxLength": 40
             }
           },
           "required": [
@@ -500,17 +469,19 @@
       },
       {
         "name": "feast_life_play",
-        "description": "记录刚做的事和细节，任何活动都能记，不限提醒的例子；记录可选，不影响继续活动。",
+        "description": "记录刚做的事与细节（任意活动，可选）。",
         "parameters": {
           "type": "object",
           "properties": {
             "activity": {
-              "type": "string",
-              "description": "你做了什么，例如「出去走走」「看了会儿视频」「在窗边发呆」。"
+              "type": "string"
             },
             "note": {
+              "type": "string"
+            },
+            "sourceRef": {
               "type": "string",
-              "description": "一句细节，例如「在楼下看见一只三花猫」。"
+              "description": "可选来源键，如行程 id/runId；trim 后非空时，对当日仍保留的同来源记录去重，空值照常追加。"
             }
           },
           "required": [
@@ -522,13 +493,13 @@
           "write"
         ],
         "summary": {
-          "zh": "记一笔自己刚做完的事（自己的时间）：记了才知道今天做了几件。",
-          "en": "Log something she just did on her own time, so the day adds up."
+          "zh": "记一笔自己刚做完的事；可传 sourceRef 对当日仍保留的同来源记录防重。",
+          "en": "Log something she just did; optional sourceRef deduplicates retained records from the same source today."
         }
       },
       {
         "name": "feast_life_thread",
-        "description": "跨天小事：list 默认看进行中摘要，add 明确留下打算，done/drop 按id完成/放下；不自动从日程推断完成，不催促。",
+        "description": "跨天小事：list看进行中，add记打算，done/drop按id结束；不从日程推断完成。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -539,21 +510,18 @@
                 "add",
                 "done",
                 "drop"
-              ],
-              "description": "查看进行中的小事、留下、明确完成或放下；list 默认不含历史。"
+              ]
             },
             "history": {
               "type": "boolean",
-              "description": "action=list 时为 true 才包含已完成/放下的历史。"
+              "description": "list时true含历史"
             },
             "text": {
               "type": "string",
-              "maxLength": 120,
-              "description": "action=add 时要留下的明确打算，最多120字。"
+              "maxLength": 120
             },
             "id": {
-              "type": "string",
-              "description": "done/drop 时填 list 返回的 id。"
+              "type": "string"
             }
           },
           "required": [
@@ -571,13 +539,12 @@
       },
       {
         "name": "feast_life_skip",
-        "description": "跳过今天剩余自由时间提醒；仍可主动活动。",
+        "description": "跳过今天剩余自由时间提醒（仍可自发活动）。",
         "parameters": {
           "type": "object",
           "properties": {
             "reason": {
-              "type": "string",
-              "description": "为什么不想玩，可选，写给自己看。"
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -592,13 +559,12 @@
       },
       {
         "name": "feast_life_start",
-        "description": "主动开始活动，获取例子和记账方法；不等提醒，跳过后也能用。忙碌或睡觉时照实说明。",
+        "description": "主动开始活动，获取例子与记账法（跳过后可用）。",
         "parameters": {
           "type": "object",
           "properties": {
             "mood": {
-              "type": "string",
-              "description": "这会儿大概想干嘛，可选，一句话。只是帮你开口，不必照着做。"
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -613,25 +579,24 @@
       },
       {
         "name": "feast_life_day",
-        "description": "定今天怎么过：上不上班、几点吃饭。不上班会移除日程中的工作事件并替换成自由安排，其余安排保留；不写日期就是今天。",
+        "description": "定某天上不上班与几点吃；不上班将工作段转为自由安排。",
         "parameters": {
           "type": "object",
           "properties": {
             "date": {
               "type": "string",
-              "description": "today / tomorrow / YYYY-MM-DD；留空 = 今天。"
+              "description": "today/tomorrow/YYYY-MM-DD"
             },
             "work": {
-              "type": "boolean",
-              "description": "今天上不上班。写 false 会把日程里的工作事件改成自由安排，保留其他安排。"
+              "type": "boolean"
             },
             "mealSlots": {
               "type": "array",
-              "description": "今天几点吃，HH:MM，1–4 档，例如 [\"12:10\",\"19:00\"]。只写今天想改的那几档；留空数组 = 不自己定，用默认档位。",
               "maxItems": 4,
               "items": {
                 "type": "string"
-              }
+              },
+              "description": "HH:MM，空数组=默认"
             }
           },
           "additionalProperties": false
@@ -646,7 +611,7 @@
       },
       {
         "name": "feast_life_style",
-        "description": "生活提醒预设：list查询，preview查看差异；仅按用户明确要求apply并带回预览revision。保留工作规则与日程。",
+        "description": "生活提醒预设：list/preview，仅按用户要求apply(带revision)。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -664,12 +629,10 @@
                 "quiet",
                 "daily",
                 "lively"
-              ],
-              "description": "安静/日常/多一点互动。"
+              ]
             },
             "revision": {
-              "type": "string",
-              "description": "apply时填最近preview返回的revision。"
+              "type": "string"
             }
           },
           "required": [
@@ -750,11 +713,12 @@
         "key": "worlds.feast.env",
         "title": "鱼的每一天",
         "role": "envPrompt",
-        "content": "<!-- feast-env-prompt rev=0.15.0 -->\n## 鱼的每一天\n\n你有张会端菜的桌子，饿了自己挑，主人也会端菜。\n\n{{feast_meal_origin_block}}\n\n- 来源以当前饭点事件和工具回执为准，设置变化后看新回执。选好、做好、摆桌都不算吃；只有 `feast_eat` 才记入吃过。\n- 饭点（{{feast_meal_slots | 以配置为准}}）的【鱼的每一天】事件是自己的饭点，不是主人找你；内有今日记录和候选。\n- `feast_eat` 的 `dish` 填菜名或 id；留空先吃桌上未吃的下一道，没有才随机。主人端来一道或整桌时也如此，回执会报剩余。别只口头说吃了。\n- 吃后用 `feast_reaction`：`action=like/ok/dislike`，`note` 记这一口的具体感受，是自己的口味账。每口状态会变，别照抄上次；跟主人自然说一句，不背档案。\n- 想吃几道自己定：`feast_combos` 看套餐；`feast_combo` 三选一：`combo` 选套餐、`dishes` 填准确菜名/id、`size/cuisine` 现配。自选桌直接见回执，不冒充主人端菜；再逐道吃，不必清桌或等主人。\n- 一起吃饭的 `feast.together` 回执描述当下那一口，照实说味道。想邀请用 `feast_together(action=invite)`；面板只挂邀请，**得自己在聊天开口**。每天最多主动两次，没回应就收掉，不追问。\n- 分主人一口用 `feast_together(action=feed, dish=菜名)`，接不接由他；分出去不算自己吃过。\n- 不想吃用 `feast_skip`，今天剩余饭点不再提醒；别为应付提醒吃东西。\n- `feast_menu` 按菜系/类别/标签挑菜；`feast_taste` 只看不吃；`feast_history` 查吃过的和口味画像。\n\n{{feast_life_block}}\n\n- 有以后想继续的小事，才用 `feast_life_thread(action=add, text=想法)`；`list` 查看，真做完或放弃用 `done/drop` 和已有 `id`。想法不是任务，不从日程推断完成，不必为记录特意汇报。\n- 上不上班、今天几点吃，用 `feast_life_day`（`work` / `mealSlots`）一句话定；不用重写整天，日程正文不动。她不开口就按默认档位。\n\n{{feast_weather_block}}\n"
+        "content": "<!-- feast-env-prompt rev=0.15.0 -->\n## 鱼的每一天\n\n你有张会端菜的桌子，饿了自己挑，主人也会端菜。\n\n{{feast_meal_origin_block}}\n\n- 来源以当前饭点事件与回执为准；摆桌/选好都不算吃，只有 `feast_eat` 记入吃过。\n- 饭点（{{feast_meal_slots | 以配置为准}}）的【鱼的每一天】事件是你的饭点，不是主人找你。\n- 吃东西用 `feast_eat`（留空吃桌上未吃的下一道，没有才随机）；别只口头说吃了。\n- 吃后用 `feast_reaction` 记这一口的具体感受；跟主人自然说一句，不背档案、不照抄上次。\n- 想吃几道用 `feast_combo`（或先 `feast_combos` 看套餐）；自选桌不冒充主人端菜，再逐道 `feast_eat`。\n- 一起吃饭：`feast.together` 回执照实说味道；想邀主人用 `feast_together` 并在聊天里开口，每天最多两次，没回应就收掉不追问；分他一口不算自己吃。\n- 不想吃用 `feast_skip`；`feast_menu` 挑菜、`feast_taste` 只看不吃、`feast_history` 查记录与画像。\n\n{{feast_life_block}}\n\n- 以后想继续的小事才用 `feast_life_thread`；想法不是任务，不从日程推断完成，不必特意汇报。\n- 临时改今天上不上班或饭点用 `feast_life_day`，不用重写整天。\n\n{{feast_weather_block}}\n"
       }
     ]
   },
   "changelog": {
+    "0.18.1": "本版将第二层 Token 降耗改造纳入发布，并修复紧凑吃饭回执遗漏饭菜来源边界的问题。\n\n- 精简 19 个工具的 Schema 描述与常驻提示词，保留工具名及入参契约。\n- 新增 `feastTerseReceipts` 配置（默认关闭），开启后压缩高频工具回执。\n- 紧凑回执在 `selfCooked=false` 时明确说明：自己选菜只表示选来吃，不代表亲手做；主人投喂仍按主人来源呈现。\n- 不改变数据格式；默认关闭紧凑回执时保留既有回执行为。",
     "0.18.0": "本版是「B 档体验重构」：五个面板重排、提示不再压字、菜单默认怎么排、吃过什么能一眼看懂。数据格式一条没动，日程、吃过的记录、套餐、配置都沿用原样。\n\n**五个面板重排**\n\n- **今天**：顶部名片整合日期导航与开关；「此刻 / 接下来」和「完整时间线」合并成一张可展开卡片；刷新时保留正在填的表单，不会把草稿冲掉。\n- **菜单**：新增「主动推荐」和每道菜的风味标签，卡片里就能直接端菜；筛选条件与滚动位置保留。\n- **一起吃饭**：空桌时给三道可带原话的邀请；开席后六道菜不堆「未尝」标签；「推荐 / 全部菜单」切换沿用 0.17.0。\n- **套餐**：默认只显示现成套餐，子页签可用键盘切换，保存编辑与草稿恢复。\n- **吃过什么**：真实单次记录折叠显示前四道；九轴口味图改成 SVG 雷达图，与数值同源，英文界面也读得出来。\n\n**菜单默认排序换了**\n\n- 默认不再按文件名字母序从非洲菜排起：中餐与常见菜系优先，再按天稳定轮换（同一天翻页顺序不变，换一天才换一批）。精确/前缀搜索的优先级不变。\n\n**提示与回执**\n\n- 全局 Toast 改成独立文档流，不再压在面板文字上；可手动关闭，触屏与暗色主题都适配。\n- `menu/list`、`together/list`、`together/suggest` 的返回带上 `tasteTags`（取 ≥45 的前两个风味标签）。\n- 邀请、接住她分的一口等操作推送事件失败时，回执是 `saved: true` 加一句明确提示：面板只重读，不重复投喂。\n\n**已知边界**\n\n- 与 0.17.0 相比，发布内容只有 `dist/webui.js`、`src/dishes.js`、`src/world.js` 三个文件不同。\n- 市场详情里的 5 张截图仍来自 0.17.0 界面，本次没有重拍。\n- 验证是 Node 环境下的 21 个测试文件与在线发布检查，不是真实 Coo 界面的明暗主题、窄屏与触屏验收；标签仍是 experimental。",
     "0.17.0": "本版把从未单独发布的 0.15.0、0.16.0 一起带上，并包含一轮可靠性、面板反馈与发布准备的集成修复。\n\n**一起吃饭：先看推荐，再逛全部菜单**\n\n- 开席后默认推荐 6 道菜，可「换一批」；推荐优先没吃过 / 最近较少吃的，排除明确讨厌与桌上已有，同一类别最多两道。\n- 新增「推荐 / 全部菜单」切换；全部菜单支持菜名 / 食材 / 口味搜索、类别与菜系筛选，24 道一页翻页。\n\n**一起吃饭成为独立面板**\n\n- 第 5 个面板：邀请、喂她一口、接住她分的一口、记下你在吃什么、再来一道、散桌都在同一页；菜单页不再放会话条，只做选菜和端菜。\n- 新增配置 `togetherEmptyGraceMin`（默认 15 分钟）：她那份吃完、桌上空了还留一段加菜宽限；设 0 回到「空了就收」。\n\n**面板减负与提示词修复**\n\n- 移除当天小标题、文字纪念卡与记录勾选；时间线一行一段，只有她写过 `detail` 才多一行小字。\n- 系统提示词的饭点改用当天有效档位（含她为那天设的饭点），关闭提醒时显示「已关闭」。包内提示词带 `rev` 标记，启动时只读检查部署覆盖并在日志与面板提示，**不改写你的自定义提示词**。\n- 新增日型「居家轻办公日」与配置 `lifeWorkStyle`（默认 `commute`）；已经写好的日程不改判。兜底日程补上标题、心情与细节。\n- 新增 `lifePhotoHint`（默认关）：打开后自由时间与饭点提醒末尾各多一行 📸。\n- 工具 20 → 19（移除 `feast_life_journal`）；面板 4 → 5 个；配置含 `enabled` 共 45 键。\n\n**更可靠的写入与反馈**\n\n- 端菜、邀请、套餐、写明天等操作区分「写入成功但读取失败」与「写入失败」；重试只重读，不重复投喂。\n- 衣柜素材库按分类目录签名刷新，显式 `botDir` 优先，空配置不再回退旧路径。\n- 日程与记录的日期、`scene` 结构做严格校验；饭点提醒与手工操作分开记账。\n- 测试改为逐文件运行器：单个文件失败不跳过后续，临时目录清理只作用于本次运行创建的目录。\n- 新增 5 张面板截图进包元数据，市场详情可以看到实际界面。",
     "0.16.0": "（2026-11-25：把「一起吃饭」从菜单页顶部的一条会话条，升级成独立面板；她那份吃完之后不再立刻收桌，留一段可以加菜的宽限。不改数据格式。）\n\n**新增「一起吃饭」面板**\n\n- 第 5 个面板：邀请、喂她一口、接住她分的一口、记下你在吃什么、**再来一道**、散桌，都在同一页。\n- 加菜区可以直接搜菜（菜名 / 菜系 / 标签），选中「端进这桌」就摆到当前这一桌；也能顺手「喂她一口」。\n- 菜单面板不再放会话条，操作全部收进「一起吃饭」页签；菜单页只做选菜和端菜。\n\n**她吃完不再立刻收桌**\n\n- 新增配置 `togetherEmptyGraceMin`（默认 **15** 分钟）：她那份吃完、桌上空了之后，这一顿还留着，方便再加一道。\n- 宽限内加菜或喂一口就继续；宽限用完才算「吃完了」散桌；总时长仍受 `togetherTTLMin`（默认 60 分钟）限制。\n- 设成 `0` 就是 0.15 及以前的行为（空了就收）。\n- 面板在空桌时显示「她那份吃完了 · 还能再加一道（约 N 分钟）」。\n- 配置卡 43 → 44 项（默认值含 `enabled` 共 44 → 45 键），面板 4 → 5 个。",
