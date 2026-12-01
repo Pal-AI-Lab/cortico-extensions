@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "name": "cortico-world-coo-home",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "describe": {
     "tools": [
       {
         "name": "coo_home",
         "strict": true,
-        "description": "查询和控制独立的 coo 家园。先用 catalog 找物件、动作和作物。不适用的字段填 null。command/walk 安排单项活动；gardenPlan 用 plotIds 和 cropId 一次安排最多8块田的播种及首次浇水，自动跳过已种同作物或被其他作物占用的田，不会铲除现有作物。批量种田必须用 gardenPlan，不能逐条发送互相覆盖的播种指令。回执 accepted/queued 仅表示安排，只有 recent 或 plans 的 completed 才表示完成。status 的 moments 提供近两天已完成的生活片段，回答今天的活动时按 localDay 筛选，只转述记录中的事实。不会操作桌面角色或衣装。 commerce 用 kind=buy/sell/tea/consume 和 lines[{itemId,quantity}] 安排购物、卖菜、茶房品茶或食用背包食品。目录 economy 包含合法商品与固定价格；先查金币、库存和预留量。只有用户明确要求才可消费或卖菜。买卖须走到便利店柜台，茶饮须走到茶房坐垫，完成才结算。付费种子每包种一畦，小葱种子无限免费。不要直接 command buy/sell/orderTea/consume。",
+        "description": "查询和控制独立的 coo 家园。先用 catalog 找物件、动作和作物。不适用的字段填 null。command/walk 安排单项活动；gardenPlan 用 plotIds 和 cropId 一次安排最多8块田的播种及首次浇水，自动跳过已种同作物或被其他作物占用的田，不会铲除现有作物。批量种田必须用 gardenPlan，不能逐条发送互相覆盖的播种指令。回执 accepted/queued 仅表示安排，只有 recent 或 plans 的 completed 才表示完成。status 的 schedule 表示当前作息和待完成步骤，current 为正在执行的活动；moments 提供近两天已完成的生活片段，回答今天的活动时按 localDay 筛选，只转述记录中的事实。不会操作桌面角色或衣装。 commerce 用 kind=buy/sell/tea/consume 和 lines[{itemId,quantity}] 安排购物、卖菜、茶房品茶或食用背包食品。目录 economy 包含合法商品与固定价格；先查金币、库存和预留量。只有用户明确要求才可消费或卖菜。买卖须走到便利店柜台，茶饮须走到茶房坐垫，完成才结算。付费种子每包种一畦，小葱种子无限免费。不要直接 command buy/sell/orderTea/consume。",
         "tags": [
           "read",
           "act",
@@ -168,6 +168,7 @@
     ]
   },
   "changelog": {
+    "0.7.0": "- Coo follows local-time routines for breakfast, study, lunch, afternoon tea, dinner and bedtime. Each step uses the scene's furniture and saved activity clock, including when the panel is closed.\n- Night sleep lasts until 07:00 local time. Manual instructions take priority. The desktop companion can share completed routine activities through the existing home news setting.",
     "0.6.0": "- Share crop news and completed home activities with the desktop companion even when Home is closed and AI planning is off.\n- Batch ripening crops, respect local quiet hours and the daily wake budget, and keep two days of compact activity records for questions.",
     "0.5.1": "- Expand the Chinese and English marketplace descriptions with a guide to home life, gardening, shopping, tea and chat.",
     "0.5.0": "- Add a one-time 100-coin welcome balance, unlimited free spring-onion seeds and progressively priced seed packets for seven other crops.\n- Buy ten foods and drinks or seeds, sell harvested crops, and complete transactions by physically entering the existing convenience store and reaching its counter.\n- Enter the existing teahouse, use either cushion, and enjoy sencha, hojicha or matcha with sweets; retain free basic household meals and tea.\n- Extend the backpack with seeds and food, and consume one purchased item at the home dining table.\n- Reserve funds and inventory for tasks; settle only on completion, release on cancellation and retain idempotent receipts across retries and restarts. Autonomous behavior cannot spend, sell or consume paid supplies.\n- Migrate recorded crop quantities once into mutable save-format-5 inventory, preserving planting progress and lifetime harvest totals.\n- Reuse the existing zebra crossing, entrances, interiors and art; add automatic doors and building-aware cutaway without extra animation loops or camera jumps.\n- Expose commerce through strict Responses-compatible tools and add a native home.wallet environment variable.",
