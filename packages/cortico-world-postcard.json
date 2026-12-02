@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-postcard",
-  "version": "0.8.14",
+  "version": "0.8.15",
   "describe": {
     "tools": [
       {
@@ -295,7 +295,7 @@
       },
       {
         "name": "postcard_retry",
-        "description": "Manually retry a failed trip only after the user requests it. Prefer localOnly first: it re-reads only saved work, spends no budget and makes no network call. A paid retry of an exhausted stage needs a separately confirmed grant; this tool cannot grant one. For an uncertain image outcome, set confirmUnknownOutcome only after the user has explicitly confirmed checking the previous result and possible charge.",
+        "description": "Manually retry a failed trip only after the user requests it. Prefer localOnly first: it only re-reads and revalidates saved local results, does not rerun story generation or review through a model, spends no budget and makes no network call; if saved work is insufficient the result must say what explicit next action is needed. A paid retry of an exhausted stage needs a separately confirmed grant; this tool cannot grant one. When every story candidate was rejected, ordinary retry reuses the same candidates; set regenerateStory only after the user explicitly asks for a new story batch. That new batch preserves old candidates, may cost several text requests, and never generates images or starts another trip by itself. For an uncertain image outcome, set confirmUnknownOutcome only after the user has explicitly confirmed checking the previous result and possible charge.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -310,7 +310,11 @@
             },
             "localOnly": {
               "type": "boolean",
-              "description": "True to only re-read saved results: no model call, no image request, no budget consumed. Use before asking for any paid retry."
+              "description": "True to only re-read and revalidate saved local results: no model call, no image request, no budget consumed, and no new story review. Use before asking for any paid retry."
+            },
+            "regenerateStory": {
+              "type": "boolean",
+              "description": "True only when the user explicitly asks to preserve the rejected batch and run one new bounded story-planning batch. May cost several text requests; never generates images or starts another trip by itself."
             }
           },
           "required": [
@@ -427,6 +431,12 @@
     ]
   },
   "changelog": {
+    "0.8.15": "- R2.1.2：九字段唯一白名单与程序生成 checkedFields，模型语义状态、逐字证据与理由责任保持；原始失败输出离线回放与历史语义样本复核保留。\n- 首选无效评审持久化，备用 transient 跨 Coopanion 完整重启真实恢复成功；持久化验收预算系统通过 FakeUpstream 验证，验收工具不随产品发布。\n- StoryCheckpoint 新增措辞兼容范围收窄到 v3 review；方向/筛选/展开不冻结，DATA 变化阻断，旧 plan/short 规则保留。不修改历史失败标记、哈希或次数。\n- 更新实际宿主版本、安装、升级与完整备份回滚说明；完整回归与最终生产包安装证据见发布候选报告。未新增付费调用、生图或实等两小时。",
+    "0.8.15-issue7.2.1.2": "- 九项故事叙事字段改为唯一导出白名单，提示词、结构校验和测试共用同一来源；`carryovers`、`nextInterest`、`dependencies` 明确不进入叙事字段清单。\n- `checkedFields` 确认为机械覆盖元数据，改由程序按当前节点实际结构生成；模型只负责 `status`、`evidence` 和 `reason`，不再同时承担字段清单机械任务。\n- 缺失、重复、乱序或包含非叙事字段的 `checkedFields` 不再导致语义评审结构失败；统一规范化后仍要求节点状态、逐字证据和理由完整。\n- v3 故事任务只改提示措辞且 DATA 完全相同时冻结原请求，旧检查点无需迁移；业务数据变化仍阻断。\n- R2.1.1 的真实备用评审两份原始提交重新回放后通过结构校验，语义门禁与 `PREREQUISITE_UNSATISFIED`、`INCOMPATIBLE_CONDITION_PRESENT`、`uncertain` 阻断保持不变。\n- 验收系统新增持久化授权账本：上游请求、输入/输出 token 与费用估算在发送前原子预留，支持 resume、进程重启、多 profile 共用总账、并发请求、HTTP 500/超时计数和账本故障 fail-closed。\n- 新增 12 项 `checkedFields` 契约测试与 B01–B16 预算/FakeUpstream 测试；全量 58 个测试文件、509 项测试通过。",
+    "0.8.15-issue7.2.1.1": "- HostModelBridge 为评审输出无效、没有可复用结果、真正预算耗尽、宿主临时故障、中断和任务损坏提供固定 `details.code`，StoryEngine 不再匹配错误消息关键词。\n- `REVIEW_OUTPUT_INVALID` 仅在七维评审契约已有真实提交、且所有提交均不能通过或本地恢复时产生；较早的有效提交仍按新到旧回放优先复用。\n- 评审结构无效结论写入对应检查点的 `reviewFailure`，绑定契约、请求哈希、阶段、时间和来源；重启后同一请求直接失败关闭，不调用宿主、不增加 attempts、不修改预算或原始提交。\n- 损坏或错配的失败标记保留原文件并阻断模型调用；其他候选、其他阶段和新批次使用各自的检查点，不继承旧标记。\n- 新增真实 `TravelService + StoryEngine + HostModelBridge + FakeHost` 三次执行闭环：首选两次无效提交后跨重试零事件跳过，备用候选两次 transient 后从已保存有效提交恢复，全程无图片调用。\n- R2.1 的节点级适用性、禁用条件矩阵、首选/备用结构失败统一和路径脱敏保持原有回归覆盖。",
+    "0.8.15-issue7.2.1": "- 素材适用性由素材级一次核查改为 `nodeIndex + motifId + prerequisite` 节点级完整矩阵；同一素材在三个节点使用时必须分别核查，未使用节点不生成多余前提记录。\n- `prerequisiteEvidence.nodeIndex` 必须等于当前 grounding 节点，不能借用其他节点、来源描述或模型补写的证据。\n- 禁用条件改为 `motifId + condition + nodeIndex`，每条条件覆盖全部故事节点；`present` 必须有当前节点逐字证据，`absent` 必须覆盖该节点全部叙事字段并说明理由，`uncertain` 硬阻断。\n- `reviewValid` 与适用性结构校验进入同一个 OutputContract；结构错误在响应被认定为成功缓存前识别，并转为 `REVIEW_OUTPUT_INVALID`。\n- 首选候选评审结构无效时记录独立失败和检查点，继续备用候选；两个候选都失败仍统一进入 `story_blocked/story_review`，失败详情含批次、候选、代码和安全摘要。\n- 旧 review 响应在当前契约下不合法时保留为 `invalidResponse`，不再作为有效成功响应返回；本地复核不新增调用，普通调用继续受既有 attempts/授权上限约束。\n- 路径脱敏补齐 `/mnt`、`/root`、`/opt`、`/workspace`、`/srv`，覆盖 Linux、Windows 盘符、UNC、带引号和含空格路径。\n- 新增 S01–S08 内容夹具、节点矩阵、结构错误首选/备用、双结构失败、语义/结构混合、网络异常、崩溃后本地复核和路径哨兵测试；全量 56 个测试文件、486 项测试通过。",
+    "0.8.15-issue7.2": "- R2：现有七维评审新增逐项 `applicabilityReview.prerequisites`，每项要求 `satisfied` / `unsatisfied` / `uncertain`、具体节点、逐字证据和语义理由；不满足、无法确认、缺项、跨节点证据和额外条件全部失败关闭。\n- 新批次读取上一批安全决策摘要，并在方向链和展开节点链处做确定性去重：完全相同的旧事件—行动—结果链不能冒充新候选；近似结构仍交给既有 S2 降级，不恢复 0.8 硬阻断。\n- 失败决策改为 `schema:2` 受控摘要，保存候选、素材、方向链哈希、节点链哈希、安全链摘要和固定失败代码；用户可见区不再转发任意模型原始诊断。\n- `story_review`、方向、筛选、展开恢复按 v2/v3、当前 `storyRevision` 和候选序号精确映射；旧批次、损坏 review、其他阶段和 R1 不完整 review 均不能直接解除当前阻塞。\n- `regenerateStory()` 改为同一 Snapshot 一次保存，并始终使用 Trip/Journey revision 最大值；启动时对历史双写不一致做单调提升，不删除检查点。\n- 面板和 `postcard_retry` 文档进一步明确：本地复核只重读并重新校验本地结果，不重新运行模型故事评审；换一组会保留旧候选、可能产生多次文字调用、不会生图或启动下一趟。\n- 新增 R2 语义、跨批次、恢复映射、批次事务和敏感哨兵测试；共 55 个测试文件、473 项测试通过。",
+    "0.8.15-issue7.1": "- 修复 Issue #7 的故事候选死锁：历史结构相似度达到 `0.8` 不再在七维评审前直接判死；无规则问题、评审可接受的候选只记录可交付 `S2` 瑕疵。完全相同的已交付节点链在存在指纹时仍阻断。\n- 长途、短途和旧协议复用同一个候选定级入口；旧 `delivery-tier-v1` 继续可读，新记录写为 `delivery-tier-v2`。\n- 新旅程升级为 `staged-v3`：素材 `applicability.prerequisites` 必须逐项给出节点中的逐字证据；七维评审逐项核对全部 `incompatibleConditions`。旧 `staged-v2` 检查点保持原协议，可通过零调用本地复核重新应用新的候选定级。\n- 两个故事候选均被拒时持久化脱敏决策摘要，并把候选编号、规则问题、测得相似度与历史系列带入失败回执和面板“查看原因”。\n- 普通重试不再伪装成“会换故事”：无可用候选时先做零调用本地复核；确实需要新候选时，用户可明确选择“换一组故事方向”，建立新批次并保留全部旧检查点。新批次最多执行一组方向、筛选、展开和评审，不会自动生图。\n- 本地复核确定故事后显示“继续已通过的故事”；本地步骤不会调用模型或生图。\n- 新增 Issue #7 专项、v2 兼容、v3 适用性、批次隔离与 UI 用例；共 463 项测试、两端类型、构建与官方 `describe/check` 通过。",
     "0.8.14": "- 修复故事结构输出偶发多一个 `}` 或 grounding 放错层导致整趟失败的问题：有界解析只接受根值之后恰好一个多余的闭合符，根级 grounding 只在严格条件满足时搬入 `plan`；无法确定时仍按原契约拒绝，不猜、不补齐。\n- 已保存的结果不再因一次解析失败作废：旧提交、旧 `rejectedResponse` 与宿主任务结果会按当前契约重新校验并复用，不新增提交、不调用模型。\n- 失败分型并阻断无意义重试：瞬时、额度耗尽、内容不合规、策略拦截、远端未知分别处理；额度耗尽时不再直接空转。\n- 新增一次性追加重试授权（文字与图片同一张表）：只在额度耗尽时开放，必须明确确认，授权持久化、可重启恢复、不可重复或跨旅行使用；图片额度按 tripId 隔离。\n- 新增零调用本地修复：失败卡可先“先试本地修复（不产生调用）”，只重读已保存结果，不出网、不生图、不增计数、不消费授权。\n- 有底线的降级交付：伪造来源、无依据知识、连续性不成立等结构硬错误仍阻断；只有评分偏低或三节点表现重复时按“普通成品”交付，并在卡面与返回字段逐项注明降级原因，不改写原审核记录。\n- 失败态界面改为“这次旅行没走完”，按类别解释原因，提供“重试本阶段 / 重新核查本地结果 / 结束本次旅行”；旧任务可只读核查本地可复用成品。\n- 456 项测试、两端类型、构建与官方扩展检查通过；真实失败任务与收费追加链路尚未复验，详见发布说明。",
     "0.8.13-issue5.4": "- 派发对账不再只看宿主任务目录：生成器的文字/生图请求记录、故事检查点都写入授权编号（`grant`），重启时按授权编号认领，而不是按时间猜。真实生成目录（含 `contentId` 续写映射）、`pendingImage`、请求/响应/诊断文件都纳入扫描。\n- 三种结论分开：有本授权的记录=已派发（按可能已计费处理，不重发）；目录可读且没有本授权的记录=确未派发（退回可复用的授权）；目录读不出来、记录无法归属、或遇旧版未打标的近期记录=无法确认（不退回、不重发）。「没有文件」不再单独作为「没有调用」的证明。\n- 只扫本次旅行自己的目录（`trips/<contentId \\|\\| id>`、`journey-tasks/<owner>`）并按阶段名归属，无关任务或其他阶段的近期文件既不能让授权作废，也不会保住一次未使用的授权。\n- 修 `tests/scenes.test.ts` 旧场景夹具的相对路径：此前默认路径少了一层，导致「旧版三场景收藏按原始字节读取」在本工作区被静默跳过；现在真实执行。\n- 新增 7 项用例（生图请求、`pendingImage`、独立文字请求、`contentId` 映射、读目录失败、无关近期文件、旧版未打标记录），共 456 项测试、两端类型、构建与官方检查通过。",
     "0.8.13-issue5.3": "- 零调用修复不再按共享的 owner 猜当前行程：故事引擎接收显式执行上下文（tripId + localOnly），并保留保守兜底——同一系列只有一趟标记本地修复才认定，多趟歧义或读不到状态时**阻断**而不是退化成收费调用；所有模型请求前统一过零调用闸门，缺 `cacheOnly` 的请求一律拦下。\n- 制作文字的本地修复会先尝试回放已保存的宿主任务：`label.json` 缺失时按原请求快照（`label-request.json` 的冻结提示）定位同一任务，`cacheOnly` 不新建任务、不增计数；确实没有任务才报「无法本地恢复」。外部文字接口仍然禁止请求。\n- 开始生成的记录先落盘、再标记授权为已派发：开始记录写不进去或授权派发记录写失败时都不派发、不静默继续，授权保持 `reserved` 可复用。重启时按磁盘痕迹对账：没有痕迹的 `running` 退回 `reserved`（不重复计费），有痕迹的按「可能已计费、不自动重发」处理，需要重新确认一次追加。\n- 新增 10 项用例（长途第二/三段零调用端到端、歧义与无状态阻断、宿主缓存回放、开始/派发写失败、崩溃后对账与结果不明），共 449 项测试、两端类型、构建与官方检查通过。",
