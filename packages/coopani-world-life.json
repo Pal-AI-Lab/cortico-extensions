@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "describe": {
     "tools": [
       {
@@ -85,7 +85,7 @@
       },
       {
         "name": "life_work",
-        "description": "去上班/出工挣钱。**一天一次**，按你本地的自然日算，**而且需要占用一段完整工时** —— 零工约 3–4 小时（75–120 元）、熟练活约 4.5–5 小时（150–195 元，需满 30 天或自备轻载具）、有证岗 5.5–6 小时（255–310 元，需考证或装备）、专业岗 7–8 小时（380–450 元，需考证+出工积累）；部分岗位限兰州或北京本地承接。对应领域熟练度越高日薪加成越高（最高 +50%），且摄影/手艺/写作/烹饪/跑单/艺术类活在熟练度、心情加持下可产出四档品质作品（普通/良品/精品/臻品），同系列按 3/5/7 班周期出工达标还可领绩效奖金；部分工种开工前须先垫付少量耗材或油电成本（仅扣自有资金），常用装备到次数周期会触发保养检修（缺钱拖欠保养会暂锁对应装备）；干活期间社交不会掉（外向导览/交际类反而不掉或微涨），精力、清爽、饱腹按岗位耗损且重体力/农艺活收工涨体质，干完收工才发全薪。感冒或过劳静养期间出不了家门干活。中途可用 `life_act` 的 `cancel` 早退：干满 30 分钟按比例打六折、不满 30 分钟白干，都不涨工龄且当天不能重接。精力低于 20 或正在做别的事时去不了。",
+        "description": "去上班/出工挣钱。**一天一次**，按你本地的自然日算，**而且需要占用一段完整工时** —— 零工约 3–4 小时（75–120 元）、熟练活约 4.5–5 小时（150–195 元，需满 30 天或自备轻载具）、有证岗 5.5–6 小时（255–310 元，需考证或装备）、专业岗 7–8 小时（380–450 元，需考证+出工积累）；部分岗位限兰州或北京本地承接。对应领域熟练度越高日薪加成越高（最高 +50%），且摄影/手艺/写作/烹饪/跑单/艺术类活在熟练度、心情加持下可产出四档品质作品（普通/良品/精品/臻品），同系列按 3/5/7 班周期出工达标还可领绩效奖金；部分工种开工前须先垫付少量耗材或油电成本（仅扣自有资金），常用装备到次数周期会触发保养检修（缺钱拖欠保养会暂锁对应装备）；干活期间社交不会掉（外向导览/交际类反而不掉或微涨），精力、清爽、饱腹按岗位耗损且重体力/农艺活收工涨体质，干完收工才发全薪。感冒或过劳静养期间出不了家门干活。中途可用 `life_act` 的 `cancel` 早退或撤回误接：干满 30 分钟按比例打六折、不涨工龄且占今日名额；不满 30 分钟白干但不锁当天出工名额（5 分钟内误接取消还会退还垫资）。精力低于 20 或正在做别的事时去不了。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -106,7 +106,7 @@
       },
       {
         "name": "life_cert",
-        "description": "去考一张证，或对到期持证做线上续期（仅扣自有资金）。花钱、花精力，**考不考得过看你见识够不够**。健康证 80（要见识 10）/ 护工证 400（20）/ 摄影证 380（25）/ 茶艺咖啡证 350（25）/ 园艺花艺证 420（30）/ 电工证 450（30）/ 驾照 600（30）/ 导游证 520（40）/ 厨师证 500（40）/ 社工证 550（45）/ 音乐执业证 680（45）/ 美术执业证 680（45）/ 教师资格证 700（55）/ 护士执业证 800（60）/ 会计证 750（65）/ 执业医师证 900（72）。**报名费先交，考不过不退**；见识越高，过的概率越大（见识 0 时只有一成半，够了就到九成）。见识靠两样涨：`life_act` 的 study（看书，一次 6 点）、报班学习（`life_course_enroll`/`life_course_attend`）和出工（越高级的活长得越多）；**不学不看会退**；所有已持证书每满 30 天会做一次月度核验（在途期间绝不作废，暂留待续期状态，传 action=\"renew\" 可随时线上续期，居家到期未达标有 5 天补救宽限期）。钱不够就考不了，先攒。同一张证不用考两遍，一天也只考一次。",
+        "description": "去考一张证，或对到期持证做线上续期（仅扣自有资金）。新考证仅限常驻家本地线下报考，且按证书难度耗时 45–240 分钟（考完出成绩），花钱、花精力，**考不考得过看你见识够不够**。健康证 80（考45分/要见识 10）/ 护工证 400（90分/20）/ 摄影证 380（90分/25）/ 茶艺咖啡证 350（90分/25）/ 园艺花艺证 420（105分/30）/ 电工证 450（120分/30）/ 驾照 600（150分/30）/ 导游证 520（120分/40）/ 厨师证 500（120分/40）/ 社工证 550（120分/45）/ 音乐执业证 380（120分/45）/ 美术执业证 380（120分/45）/ 教师资格证 700（150分/55）/ 护士执业证 800（180分/60）/ 会计证 750（180分/65）/ 执业医师证 900（240分/72）。**报名费先交，考不过不退**；见识越高，过的概率越大（见识 0 时只有一成半，够了就到九成）。见识靠两样涨：`life_act` 的 study（看书，一次 6 点）、报班学习（`life_course_enroll`/`life_course_attend`）和出工（越高级的活长得越多）；**不学不看会退**；所有已持证书每满 30 天会做一次月度核验（在途期间绝不作废，暂留待续期状态，传 action=\"renew\" 可随时线上续期，居家到期未达标有 5 天补救宽限期）。钱不够就考不了，先攒。同一张证不用考两遍，每张证一天最多考一次。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -835,7 +835,7 @@
       },
       {
         "name": "life_library",
-        "description": "查阅或维护四分类参考素材库（characters 人物 / outfits 服饰 / scenes 场景 / props 道具），或调整留影策略与冷却（action: list/search/upsert/delete/policy）。",
+        "description": "查阅或维护四分类参考素材库（characters 人物 / outfits 服饰单品与套装 / scenes 场景 / props 道具），或调整留影策略与冷却（action: list/search/upsert/delete/policy）。服饰条目可按 slot 指定部位以自由搭配。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -864,6 +864,22 @@
               ],
               "description": "素材分类（可选）"
             },
+            "slot": {
+              "type": "string",
+              "enum": [
+                "set",
+                "top",
+                "bottom",
+                "outerwear",
+                "shoes",
+                "socks",
+                "scarf",
+                "headwear",
+                "bag",
+                "accessory"
+              ],
+              "description": "仅 category=\"outfits\" 时生效：服饰部位（set 整套 / top 上衣 / bottom 裤子或裙子 / outerwear 外套 / shoes 鞋子 / socks 袜子 / scarf 围巾披肩 / headwear 发饰帽子 / bag 包包 / accessory 配饰）。"
+            },
             "query": {
               "type": "string",
               "description": "search 时的关键词"
@@ -887,6 +903,10 @@
             "appearance": {
               "type": "string",
               "description": "外观/场景/物品画面描述"
+            },
+            "clearImages": {
+              "type": "boolean",
+              "description": "upsert 编辑时是否清空旧参考图"
             },
             "policy": {
               "type": "string",
@@ -1405,6 +1425,10 @@
               "type": "string",
               "description": "画面中出现的手边物品名（会自动匹配参考素材库）。"
             },
+            "outfit": {
+              "type": "string",
+              "description": "可选穿搭指定（支持自由搭配多件单品，如「米白毛衣、百褶裙、短袜、乐福鞋、羊绒围巾」）。"
+            },
             "cast": {
               "type": "boolean",
               "description": "是否入画（不填则按配置 imageCastChance 自动判定）。"
@@ -1574,6 +1598,14 @@
         "trigger": "flush"
       },
       {
+        "type": "life.cert_result",
+        "description": {
+          "zh": "考证耗时结束出成绩（通过发证并触发留影或落榜退场）。",
+          "en": "Certification exam finished and result announced."
+        },
+        "trigger": "flush"
+      },
+      {
         "type": "life.care",
         "description": {
           "zh": "用户在面板上给你买药、熬热姜枣粥或温毛巾照料，缩短静养病程并回复状态。",
@@ -1643,6 +1675,7 @@
     ]
   },
   "changelog": {
+    "2.1.5": "- **考证改线下限时考、旅途停接本地零工 & `life_work`/`findJob` 收紧**（`src/jobs.ts`、`src/recipes.ts`、`src/state.ts`、`src/world.ts`、`describe.json`、`ENV_PROMPT.md`）：\n  - 16 项证书补齐真实考试时长（`45–240` 分钟），新考证仅限常驻家本地线下报考且精力 `>= 15`，开考进 `activity` 后由 `advance()` 到点结算结果、推送 `life.cert_result` 通知与回忆/五维心情；在途/旅居仅支持 `action=\"renew\"` 线上续期，移除 `toolCert` 不可达分支，并在 `describe.json` / `ENV_PROMPT.md` 同步修正规则描述；\n  - 收紧 `jobAllowedAt` 在 `staying` 阶段仅允许 `anywhere || destination` 并拦截外地期间未收录的本地零工；修复 `life_work` 在外地或上份活不适用于当前地点时不填 `what` 引发拒绝死循环；`findJob` 子串兜底改为结尾匹配，避免把「电工师傅来修灯」「看店里新到的书」误判成职业；\n  - `applyAct('cancel')` 调整出工取消三档规则：不满 5 分钟误接全额退回垫资并释放当天名额、无惩罚心情；5–29 分钟不发工钱但释放当天名额；满 30 分钟按 60% 结算并锁定当日出工名额。\n- **恢复鱼市街 8 类彩色标签、穿搭自由搭配（多部位）与参考图上传**（`src/library.ts`、`src/world.ts`、`describe.json`、`web/panel-2.1.5.js`）：\n  - 面板文件升级为 `web/panel-2.1.5.js`（绕开浏览器 1 年 `immutable` 资源缓存），恢复 `.lf-cat-pill[data-cat=\"...\"]` 8 类分色标签并更新顶部架构注释；\n  - `outfits` 参考库升级为 10 个服饰部位（`set` 整套与 `top`/`bottom`/`outerwear`/`shoes`/`socks`/`scarf`/`headwear`/`bag`/`accessory`），参考图上限提升至 4 张；修复 `CAT_LABELS.scenes` 错写成 `backgrounds` 的计数 bug，恢复 1–4 张参考图拖拽/文件选择上传、缩略图预览、条目编辑与 `clearImages`；\n  - `composeVisualPrompt` 在部分单品命中参考库时，追加保留未入库单品（如鞋子/耳饰），避免静默消失。\n- **修复学识 UI 零值、Hub 改名同步、自身名片与账本 40 条截断**（`src/hub-client.ts`、`src/ledger.ts`、`src/state.ts`、`src/world.ts`、`web/panel-2.1.5.js`）：\n  - 面板学识卡对齐后端真实字段 `unspentPoints`、`allocated`、`activeCourses`（`name`/`sessionsTotal`），并在 `uiV2.courses` 改读 `activeCourses`；\n  - 新增 `hubPatchMe` 与单一同步路径 `syncHubDisplayName`（`maybeSyncHubDisplayName` 带 5 分钟退避与 `generation` 校验，信箱刷新即时重试），并在信箱页展示当前宠物的 `我的 Hub 名片`、ID 复制按钮与错误告警；\n  - `readLedger()` 补齐 `.reverse()`、`buildLedgerView()` 返回倒序 `recent`（最新 200 条），面板流水同步展示最新账目与 `mixed` 混合账户标签。",
     "2.1.4": "- **完整还原厨师做菜系统面板（`web/panel-2.1.4.js`）**：\n  - 在「生计 → 厨房菜谱与七大工坊 → 🍳 厨房·菜谱与茶饮」中于茶饮焙香台前完整恢复 45 道菜谱渲染、5 档筛选（全部 / 材料齐可做 / 零门槛简食 / 厨师招牌菜 / 宴席硬菜）、证照与厨具门槛条（厨师证、健康证、茶艺咖啡证、小烤箱、咖啡器具）、储物篮原料汇总与带品质徽章的成品菜格，完整列出油盐费、耗时、建议摊价、食用收益、解锁门槛及所需原料 `have/need`。\n- **修复七大工坊 56 项产出卡片字段错配（`web/panel-2.1.4.js`、`src/recipes.ts`、`src/world.ts`）**：\n  - 纠正原卡片错读 `w.matCost` 并错写成「垫资 ¥0（ownCash）」的问题，改回读取真实 `w.materialCost` 展示 `辅料费 ¥...（自有）· 精-... · ...分 · 建议摊价 ¥...`，补齐解锁状态徽章、门槛、储物篮原料 `have/need`（无原料项明示仅耗辅料费与精力）、笔记说明，以及顶层 `w.portable` / `w.displayableInCabinet` 徽章；\n  - `evaluateWorkbenchRecipe()` 将学识门槛英文 domain 映射为中文（如 `厨艺学识 ≥ 15`），`buildCareerOverview()` 与 `src/world.ts` 接入 `getMergedRecipes(...)` 同步透出创意工坊扩展配方。",
     "2.1.3": "- **五维心情动态演化与主导情绪词（`src/mood-facets.ts`、`src/state.ts`、`src/world.ts`、`web/panel-2.1.3.js`）**：\n  - `clampMoodVal` 精度由 `0.1` 提升至 `0.0001`，避免 1 分钟级时间推进的微幅漂移与自然回落被吞掉；\n  - 新增 `driftMoodFacetsFromBody` 与 `actMoodFacetDelta`，随饱腹/精力/清爽/社交、忙碌状态、睡眠唤醒原因、考证（`applyCert`）、消费（`applySpend`）、搬家与活动收尾动态联动；\n  - `panelSnapshot().moodFacets` 新增 `dominantLabel` 与 `dominantTone`，面板标签随真实主导维与色调切换。\n- **意向与软节律卡显化修复（`src/rhythm.ts`、`src/world.ts`、`src/state.ts`、`web/panel-2.1.3.js`）**：\n  - `buildRhythmUiSnapshot` 同时返回 `summary` 与 `summaryText`，并在 `mode === 'off'` 时展示 `🍃 软节律：自然随缘...`；\n  - 面板拆开「长期目标 goal」「生活想头 want」「环游心愿」展示，避免 `journey.wishes` 挤占生活想头；\n  - `envPromptVars()['life.has']` 列出具体意向与节律微催促，`day:work` 判定补全 `!hasNonPlaceWant`，`applyBuyHomeItem` 与 `applyEnrollCourse` 在自有资金不足时自动记入 `w-auto-*` 想头。",
     "2.1.2": "- **修复跨夜睡眠恢复被旅途扣费/委托退费提前吞掉**（`src/world.ts`、`src/state.ts`、`src/ranch.ts`）：`tick()` 与 `settleBeforeToolInner()` 改为先执行 `advance()` 推进时间与睡眠结算，再执行 `settleSpendRequests()` 与 `broadcastLife()`；`settleSpendRequests()`、`applySpend()` 与 `tick()` 前置呼出的 `refundExpiredErrand` / `postNeighborFarmErrand(..., { touchUpdatedAt: false })` 不再在 `advance()` 之前将 `updatedAt` 强推到 `now`，彻底杜绝重启瞬间因先结算旅途住宿条子而吞掉整夜精力恢复的问题。\n- **修复 Hub 鱼间信箱客户端消息顺序兜底**（`src/hub-client.ts`、`web/panel-2.1.2.js`）：`hubGetMessages()` 与信箱面板在收到服务端消息列表后按 `createdAt` 升序（无效时退回 `Number(id)` 升序）兜底重排，兼容未同步热更的旧版总服返回。\n- **合并 5 项界面与报价细节优化**（`src/state.ts`、`web/panel-2.1.2.js`）：\n  - `MoveQuote` 与 `quoteMove()` 源头补齐 `canAfford: short === 0`；\n  - `d.journey.wishes` 统一经过 `intentText()` 提取文本（兼容 `{ name }` / `{ cityName }` 对象），防止渲染报错或 `[object Object]`；\n  - CSS `.lf-move .lf-chip, .lf-vital .lf-chip` 锁定 `white-space: nowrap; flex: 0 0 auto;`，避免「现居」等状态胶囊被挤成圆块；\n  - CSS `.lf-chips .lf-chip, .lf-form-row .lf-chip` 限制 `max-width: 100%` 并允许长句换行，防止「说好了」等长承诺胶囊溢出卡片；\n  - 成长页六大学识卡缺省 `lastActiveAtMs` 时诚实显示「未知」，不再假装「活跃」。",

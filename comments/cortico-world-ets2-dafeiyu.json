@@ -2,8 +2,82 @@
   "schema": 1,
   "name": "cortico-world-ets2-dafeiyu",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/485",
-  "total": 10,
+  "total": 20,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BMmfZ",
+      "author": "ForgottenLH",
+      "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+      "body": "1.3.3和1.3.4两个更新都验证过了，正常了。罚款和重启游戏都报了。",
+      "createdAt": "2026-12-02T12:56:51Z"
+    },
+    {
+      "id": "DC_kwDOVLPtGM4BMmFv",
+      "author": "ForgottenLH",
+      "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+      "body": "既然作者你在就在说一个把\n> 「进入城市/国家」事件里的「首次到达」标记在应用重启后会重置：已经去过的城市/国家会被重新标成首次（我这台机器 11-24 波兰→德国、11-27 保加利亚、11-27 塞尔维亚都复现过；1.3.1 / 1.3.2 / 1.3.3 一致）。\n>\n> **定位**：`src/world.ts` 的 `introducedCities` / `introducedCountries` 是 `new Set<string>()`，只在内存里；`applyGame` 还会 clear。所以每次 Coopanion 启动（含插件更新后重启），判定都从「没到过」开始。\n>\n> **建议**：把这两份集合落到 `dataDir`（例如 `ets2-explored.json` / `ats-explored.json`，和 `ets2-radar-points.json` 同目录），启动时读取、有新城市/国家时写回（原子写、去重）；数量很小，城市几百个、国家几十个，一个 JSON 就够。\n>\n> 如果暂时不想持久化，至少把「首次到达」这个措辞改成「本次会话首次」或去掉，别让播报把老地方说成头一回。",
+      "createdAt": "2026-12-02T11:53:16Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMmIU",
+          "author": "ForgottenLH",
+          "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+          "body": "这个不是很急，影响也不大，忽略就行，就是有时候我容易上头去纠正，而且我们有打卡记录之后就好很多了，只是每次都要提醒去看。",
+          "createdAt": "2026-12-02T11:59:35Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BMmLs",
+          "author": "minekooooo",
+          "avatar": "https://avatars.githubusercontent.com/u/101426930?s=64&u=28cd279a613cb8c11961b7f3a2dc45f3ca05e4c6&v=4",
+          "body": "@ForgottenLH 说实话我觉得首次不首次都无所谓，这个功能没啥用，反而多此一举了，当初是怕桌宠太话痨所以弄的，现在发现完全没必要，跟桌宠说一下，他自己后续就会精简。这个功能感觉删掉算了",
+          "createdAt": "2026-12-02T12:08:29Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BMmM2",
+          "author": "ForgottenLH",
+          "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+          "body": "@minekooooo 也行，反正我现在是国家城市和景点打卡两个本地笔记。\n想打卡自己本地记录就行。",
+          "createdAt": "2026-12-02T12:12:15Z"
+        }
+      ]
+    },
+    {
+      "id": "DC_kwDOVLPtGM4BMlzx",
+      "author": "ForgottenLH",
+      "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+      "body": "> **版本**：`cortico-world-ets2-dafeiyu` **1.3.2**（Windows，Coopanion，ETS2 Steam 版，遥测走自带的合并版 `scs_direct_telemetry.dll`，连接正常，导航/城市/超速/电子狗都在报）\n>\n> 报一个**重启游戏读档继续任务**时的问题：\n>\n> **现象**：接着跑一单没跑完的货 → 退出游戏 → 重新进入游戏读档继续同一单：\n> - 游戏 HUD 里任务正常（剩余里程、目的地都在）；\n> - 但 `ets2_status` 一直报「任务：无」；\n> - 路网不显示任务、本地路线不加载（插件卡片上路网那行没有任务路线）；\n> - 任务跑完后的**送达结算也收不到**（这个和 Issue #2 的 dump 路径是两个叠加的问题，见下）。\n>\n> 只要不重启游戏、正常接单跑，任务读得出来；一读档继续就空，每次都能复现。\n>\n> **dump 里的证据**（`D:\\html\\Overlay\\scs_sdk_dump.log`，假 D 盘已经映射好，DLL 写得进去）：\n>\n> 每次游戏启动，DLL 都会先写一个**空的** `[CONFIG] ID='job'`，大约 1 分钟后补成**完整块**（货物、起终点城市、公司、计划里程、运费、cargo.loaded 全有）。这台机器上 18 次游戏启动全是这个规律，例如：\n>\n> - 11-29：`01:47:59` 空块 → `01:48:52` 完整块（豪华游艇，Utena → Выборг，762 km）\n> - 12-02：`07:49:31` 空块 → `07:50:27` 完整块（压路机，Битола → Faro，3955 km）\n>\n> **也就是说 DLL 侧是能重新拿到读档继续的任务的，问题出在插件读任务的那条路。**\n>\n> **源码定位**（1.3.2）：\n>\n> 1. `src/telemetry.ts` 的 `parseJsonTelemetry()` 里，`jobActive` 只认 JSON 的 `cfg.job` / `cfg.destination.city` / `cfg.hasJob` 这几个字段；JSON 里任务块没刷新时，`jobActive` 恒为 false。\n> 2. `src/coach/dump.ts` 的 `DumpReader` 只从 dump 里挑 `bus_job`（客运），**不读** `[CONFIG] ID='job'`（货车任务）块。\n> 3. 所以读档继续时：JSON 里没有任务 → 插件任务为空 → 路网没有目的地就不加载路线。而 DLL 已经在 dump 里把任务写好了，插件没用上。\n>\n> **建议**：\n>\n> 1. **JSON 任务为空时，回退读 dump 的 `[CONFIG] ID='job'` 块**：把最新一个 job 块解析成货物/起终点/公司/计划里程/运费/是否挂货，`active=true`；空块（无 attr）就保持无任务。剩余里程、货损继续用 JSON 的实时值。这个办法我本地已经打过补丁验证：读档继续后约 1 分钟，任务、路网、导航都能接上，客运不受影响。\n> 2. 或者从 DLL/JSON 那侧修：读档完成后重新发布一次 `cfg.job` / `cfg.destination` / `cfg.source`，而不是只在新接单时写。\n> 3. 顺带一个性能点：`DumpReader.read()` 每次 tick 都 `readFileSync` 整个 dump 文件再逐行解析（这份文件已经 650 KB / 13000 行，会一直涨），建议改成记录偏移量增量读。\n>\n> **补充**：罚款/收费站/送达这几类不报，是 Issue #2 的 dump 路径问题（我这台机器没有 D 盘，用 `subst` 造了假 D 盘后恢复）；而 **读档继续后的「任务：无」是另一条**——假 D 盘已经建好、dump 里 job 块也写好了，插件照样读不到。两份可以分开修。\n\n---",
+      "createdAt": "2026-12-02T11:05:32Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMl3S",
+          "author": "minekooooo",
+          "avatar": "https://avatars.githubusercontent.com/u/101426930?s=64&u=28cd279a613cb8c11961b7f3a2dc45f3ca05e4c6&v=4",
+          "body": "谢谢反馈，路网这个功能目前非常不完善，只是解决一些有无问题，精度很差。1.3.3修复了之前反馈的问题和电车动能回收的问题，现在这个我在尝试复现bug，尽快修复",
+          "createdAt": "2026-12-02T11:17:38Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BMl-Z",
+          "author": "ForgottenLH",
+          "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+          "body": "@minekooooo > 补充一些复现材料和定位，供参考\n>\n> **复现步骤**（每次必现）：\n> 1. 正常接一单货运，跑到已挂货、有剩余里程的状态；\n> 2. 退出游戏（回桌面）；\n> 3. 重新启动游戏，读档继续同一单；\n> 4. 约 1 分钟内，插件 `ets2_status` 一直报「任务：无」，路网不显示任务、本地路线不加载；游戏 HUD 里任务正常（剩余里程、目的地都在）；\n> 5. 一直不恢复，直到重新接单。\n>\n> **dump 里的直接证据**：每次游戏启动，DLL 会先写一个**空**的 `[CONFIG] ID='job'`，约 1 分钟后补成**完整块**（18 次启动全部符合）。两例：\n>\n> - 11-29 读档继续（豪华游艇，Utena → Выборг，762 km）：\n>   `01:47:59.039 [CONFIG] ID='job'`（空）→ `01:48:52.568` 完整块（lux_yacht、762 km、cargo.loaded=true）\n> - 12-02 读档继续（压路机，Битола → Faro，3955 km）：\n>   `07:49:31.786`（空）→ `07:50:27.532` 完整块（19 个 attr：货物/起终点城市/公司/计划里程/运费/挂货状态）\n>\n> **也就是说：DLL 侧能重新拿到读档继续的任务，问题在插件读任务的那条路。**\n>\n`> **修复参考**（我在 1.3.2 上本地打过、验证过）：\n>\n> 1. `src/coach/dump.ts`：`DumpSnapshot` 加 `job: DumpJob | null`；`DumpReader.read()` 里取最新一个 `[CONFIG] ID='job'` 块——无 attr 的空块视为无任务，有 attr 就解析成 `{ cargo, cargoLoaded, sourceCity(Id), sourceCompany(Id), destinationCity(Id), destinationCompany(Id), plannedDistanceKm, income }`。\n> 2. `src/telemetry.ts` 的 `parseJsonTelemetry()`：在 `const job = busActive ? emptyJob() : {...}` 之后，若 `!busActive && !job.active && dump.job`，把 dump 的字段填进 `job` 并设 `job.active = true`，再把 `events.special.onJob = job.active`；剩余里程和货损继续用 JSON 的实时值（`remainingDistanceKm` / `cargoDamage`）。\n> 3. 客运不受影响（`busActive` 时不做这个兜底）；1.3.3 的 dump 路径解析（`CORTICO_ETS2_DUMP` → `%LOCALAPPDATA%\\cortico-ets2` → DLL 目录）照旧用。\n>\n> 本地验证效果：读档继续后约 1 分钟，任务、路网、导航都能接上，`Local route ready` 正常出现。\n>\n> **更根治的方向**（供选择）：读档完成时，DLL 或 JSON 重新发布一次 `cfg.job` / `cfg.destination` / `cfg.source`，而不是只在新接单时写——就像 1.3.3 把 gameplay 事件双写进 JSON 的 `evt` 数组那样，任务配置也可以双写一次。这样插件不依赖 dump 也没问题。\n>\n> **环境**：Windows，ETS2 Steam 版，Coopanion；遥测走 1.3.2 自带的合并版 scs_direct_telemetry.dll；这台机器没有 D 盘（1.3.3 前用 subst 假 D 盘，1.3.3 已不需要）。同一台机器 1.3.1 / 1.3.0 读档继续正常（任务走共享内存），1.3.2 起出问题。\n\n---\n\n## 我们手里的辅助材料（可随时补发）\n\n- dump 原件：`F:\\ets2dump\\html\\Overlay\\scs_sdk_dump.log`（13,216 行，含 18 次游戏启动的完整 job 块记录）——需要的话可以按时间段截取贴给作者。\n- 本地补丁：`F:\\Coopanion\\data\\extensions\\node_modules\\.pnpm\\cortico-world-ets2-dafeiyu@1.3.2\\node_modules\\cortico-world-ets2-dafeiyu\\src`（`coach/dump.ts` + `telemetry.ts`，原文件 `.orig-20261202`）。",
+          "createdAt": "2026-12-02T11:35:16Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BMmDF",
+          "author": "minekooooo",
+          "avatar": "https://avatars.githubusercontent.com/u/101426930?s=64&u=28cd279a613cb8c11961b7f3a2dc45f3ca05e4c6&v=4",
+          "body": "@ForgottenLH 1.3.4更新了dll，得手动去删除重新下载遥测插件，我这边实测读档任务是接上了，路线之类的可能还有些问题，暂时先忽略吧，影响不大",
+          "createdAt": "2026-12-02T11:46:18Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BMmG8",
+          "author": "ForgottenLH",
+          "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+          "body": "@minekooooo 路线确实会经常报偏离，慢慢来吧，作者辛苦了。",
+          "createdAt": "2026-12-02T11:56:28Z"
+        }
+      ]
+    },
     {
       "id": "DC_kwDOVLPtGM4BLkIX",
       "author": "ForgottenLH",

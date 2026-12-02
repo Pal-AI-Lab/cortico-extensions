@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-journey",
-  "version": "2.15.1",
+  "version": "2.15.2",
   "describe": {
     "tools": [
       {
@@ -179,6 +179,10 @@
             "prompt": {
               "type": "string",
               "description": "Optional complete scene prompt (<=300 chars) in the language set by `journey.imageLang`. When set, drives generation directly without rigid template rules. Must strictly match actual daylight/night, weather temperature outfit, indoor/outdoor setting and refs; never add absent flowers, snow or extra people."
+            },
+            "title": {
+              "type": "string",
+              "description": "Optional concise photo title (<=30 chars, e.g. \"新加坡竹脚中心吃叻沙\" or \"海上邮轮甲板吹风\"). Strongly encouraged when schedule was edited, dining, on a chartered car/cruise, or authoring a custom prompt so the album title matches the real scene."
             }
           }
         },
@@ -579,18 +583,22 @@
       },
       {
         "name": "journey_set_slot",
-        "description": "Update an upcoming non-sightseeing slot today (breakfast/lunch/dinner/wake/sleep/night). Use journey_plan_change for spots and journey_hotel_night for hotel facilities.",
+        "description": "Update an upcoming non-sightseeing or commute slot today (breakfast/lunch/dinner/wake/sleep/night/commute). Use journey_plan_change for scenic spots and journey_hotel_night for hotel facilities.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "time": {
               "type": "string",
-              "description": "Clock time (\"12:30\") or slot label (\"午饭\" / \"早饭\" / \"晚饭\" / \"起床\" / \"睡觉\" / \"夜里\")."
+              "description": "Clock time (\"12:30\") or slot label (\"午饭\" / \"早饭\" / \"晚饭\" / \"起床\" / \"睡觉\" / \"夜里\" / \"通勤\")."
             },
             "what": {
               "type": "string",
-              "description": "New slot line keeping the slot prefix, e.g. \"午饭，老火锅\"."
+              "description": "New slot line keeping the slot prefix, e.g. \"午饭，老火锅\" or \"坐包车极氪009去滨海湾\"."
+            },
+            "spot": {
+              "type": "string",
+              "description": "Optional venue/spot name if this edit moves your location at that time (e.g. \"竹脚中心\" or \"麦士威熟食中心\") so location tracking and photo titles follow."
             }
           },
           "required": [
@@ -602,8 +610,8 @@
           "write"
         ],
         "summary": {
-          "zh": "调整今天某段非景点的餐食或作息安排。",
-          "en": "Rewrite one non-sightseeing entry of today."
+          "zh": "调整今天某段非景点餐食、作息或出行方式安排。",
+          "en": "Rewrite one non-sightseeing or commute entry of today."
         }
       },
       {
@@ -1331,6 +1339,7 @@
     ]
   },
   "changelog": {
+    "2.15.2": "- **放开通勤方式改写并校验 `spot` 地点合法性**（`src/describe.ts`、`describe.json`、`src/world.ts`、`src/world-plan.ts`）：\n  - `journey_set_slot` 新增可选 `spot` 参数（经 `matchSpot(here.slots, ...)` 校验，仅命中本城真景点才挂为固定景点，未命中则按城里某处记并回执提醒），并支持直接修改通勤格（`commute`）及带交通语义的时间节点（如改写为包车出行）并持久化 `planPatches` / `fromSpot`。\n- **写真命名交由 coo 决定 + 统一住宿房型与海上/路上标题**（`src/describe.ts`、`src/world.ts`、`src/geo/spot-profile.ts`、`src/photo.ts`、`src/world-photo.ts`）：\n  - `journey_photo` 新增可选 `title` 参数由 `maybePhoto` 优先采用；\n  - `whereNowAt` 对外出吃食、通勤与改定节点不再残留早晨「酒店房间」；\n  - 扩展 `spotProfile` 的 `lodging` 房型规则（覆盖 `大床房`/`双床房`/`阳台房`/`海景房` 等常见房型）并统一供 `photoTitle()` 调用，消除白天「酒店房间的午饭」「大床房的街」及出海航行期间「陆城街景」错题。\n- **共享素材库支持服饰分部位自由搭配且保留未入库单品**（`src/world-photo.ts`）：\n  - 同步消费 `coopani-world-life` v2.1.5 的服饰 `slot` 字段，按部位拼搭多件单品外观并提升单次参考图收集上限；对 `pack.outfitHint` 中未入库的服饰片段（如鞋袜/耳饰）保留输出，不再部分命中后静默丢件。\n- **休息期文案补齐精确钟点 + 新增湖北城市「当阳」（全量 195 城）**（`src/world.ts`、`src/geo/cities.ts`、`site/pets.html`、`cloud/sight-cf/src/pets-page.js`）：\n  - `restDayLabel()` 由只显示 `MM-DD` 升级为 `MM-DD HH:mm`（如 `12-02 10:47`），同步覆盖面板 `restUntil`、`journey_go_to` 与邀约拒绝提示及 `nowSummary` 休息文案；\n  - 在「襄阳 → 宜昌」沿线补入湖北当阳（`dangyang`，`air: false, rail: true, port: false`），收录关陵、玉泉寺、长坂坡公园、百宝寨、沮河湿地公园等 7 处地标与郭场鸡/河溶早酒/关陵庙会/视觉锚点，并重跑城市表生成器同步站点映射。",
     "2.15.1": "- **修复夜间及跨零点在酒店时的拍照地点判定（`src/geo/spot-profile.ts`、`src/world-photo.ts`、`src/photo.ts`）**：\n  - `spotProfile` 新增 `'lodging'` 室内客房类型（仅匹配结尾/名称含 `房间/客房/套房`，`indoor: true`、`urban`）。\n  - `world-photo.ts` 新增 `lodgingRoomLabel()` 与 `whereNowAt(hour)`：`plan.beats` 识别 `hotel / sleep / wake` 及夜间回住处语义，计划为空在 `hour >= 21 || hour < 7` 且 `phase === 'staying'` 时兜底返回住处房间；跨过零点当日首个节点尚在将来（`!last && phase === 'staying'`）时也直接返回住处房间（不再退化成光秃城市名）。\n  - `photoTitle()` 对以 `房间/客房/套房` 结尾的地点直出 `{城市}{房间名}`（如 `成都门徒酒店房间`），不再拼出 `清晨的门徒酒店房间`。\n- **支持 OpenAI / GPT 图像模型（`gpt-image-*` / `chatgpt-image-*`）带参考图生图（`src/world-photo.ts`、`src/photo.ts`）**：\n  - `refsAllowedBackend` / `noWatermarkBackend` 新增 `openaiImageBackend` 放行 `gpt-image-*` / `chatgpt-image-*`（或 `openai` 预设非 `dall-e` 模型）；GPT 图像模型原生无水印，`auto` 下不再白裁底部 8%。\n  - `shootPhoto()` 对 OpenAI / GPT 参考图分支改为 `POST /images/edits` 发送 `FormData`（单图 `image` / 多图 `image[]`，不传不兼容的 `response_format` 与 `watermark`）；中转站不支持 `edits` 返回 400/404 时优雅退回 `/images/generations` 并标记 `refsDropped`。",
     "2.15.0": "- **整合模块化生图提示词编辑器 1.3.4（原作者：`frost77r`）**（`src/prompt-modules.ts`、`src/prompt-module-runtime.ts`、`src/world-webui.ts`、`dist/webui.js`、`describe.json`、`package.json`）：\n  - `describe.json` 新增 `journey_prompt_modules_read` 与 `journey_prompt_modules_stage` 2 个工具，并同步升级 `dist/webui.js`「提示词」页签，补齐模块化生图引导文案与资产版本 `2.15.0`（绕开浏览器 1 年 immutable 缓存）。\n- **统一生图季节口径**（`src/world-photo.ts`）：\n  - 移除内联 `(month + 5) % 12 + 1` 四季换算，统一复用 `seasonTagOf(month, city.lat)`（对齐 `world-purse.ts` 广播口径与南半球反转 / 晚秋归纳）。\n- **完善跨扩展桥接语义**（`src/bridge.ts`、`src/world-purse.ts`、`src/geo/cities.ts`）：\n  - 在 `journey-public.json` 稳定透出 `destinationCity`、`transportMode`、`cityArchetype`、`climateBand`、`seasonTag`、`weatherCode`、`upcomingTripDays` 等上下文语义供「模拟鱼生」直接消费。",
     "2.14.0": "- **出行、餐饮、住宿与景区体验经济再平衡**（`src/constants.ts`、`src/world-purse.ts`、`src/plan/lodging.ts`、`src/plan/leisure.ts`）：\n  - 下调长途与市内交通公里费率约 20%（含 `TRAIN_FAST=0.34`、`TRAIN_SLOW=0.17` 与飞机/轮船分段系数），`MEALS_PER_DAY` 由 `95` 调为 `65`。\n  - 国内外各档住宿价格下调约 20–25%，`abroadFactor` 整体乘 `0.75`，普通与宽裕档景观房抽中权重下调至 25%；下调景区高空热气球、滑竿、敞篷双层缆车与登山齿轨小火车票价。\n- **城镇出行倍率 Buff 联动与缓存**（`src/world.ts`、`src/world-purse.ts`）：\n  - `fareOf()` 读取并应用 `life-public.json.townBuffs.travelFareMult`（钳制 `[0.6, 1.5]`，24 小时心跳校验），并通过 `mtimeNs + size` 内存缓存消除选城/选载具循环中的高频同步读盘。\n- **总服地址完整展示与「一键填入总服」**（`src/world-webui.ts`、`dist/webui.js`、`package.json`）：\n  - 首页 `meetBox` 在未配置总服时展示完整 `https://hub.cooppetsjourney.top`，保留「复制地址」并新增「一键填入总服」按钮（调 `ctx.setConfig('journey.life', { 'worlds.journey.hubUrl': ... })` 热生效）。",
