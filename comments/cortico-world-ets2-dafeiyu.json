@@ -2,14 +2,30 @@
   "schema": 1,
   "name": "cortico-world-ets2-dafeiyu",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/485",
-  "total": 20,
+  "total": 22,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BMmfZ",
       "author": "ForgottenLH",
       "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
       "body": "1.3.3和1.3.4两个更新都验证过了，正常了。罚款和重启游戏都报了。",
-      "createdAt": "2026-12-02T12:56:51Z"
+      "createdAt": "2026-12-02T12:56:51Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMn_u",
+          "author": "ForgottenLH",
+          "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+          "body": "说早了，刚更新完1.3.4的时候撞了一次400确实报了，我以为正常了。就出门了，晚上回来继续发现了新问题。\n这是我让COOPANION和DSH两边合作跑出来的结论。可能会有一点打架，我让她们对过了，应该没有。\n报一个 1.3.4 的现象：**收钱类事件（疲劳罚款、过站收费、碰撞罚款）时好时坏**——大多数时候一条都收不到，偶尔又能报出来一次。\n>\n> 环境：Windows，ETS2，插件 1.3.4；桌宠这边只认 World 事件。\n>\n> 现象：2026-12-02 23:44 前后在游戏里吃了一笔 **€1,000 的疲劳驾驶罚款**，但我这边**没有收到任何罚款事件**。同一段路其他事件都正常：23:24 导航进度、23:34 进入国家、23:37 电子狗收费站，最后一条停在 23:37 那个收费站，之后就没有罚款了（收费站过杆的 €N 事件也没等到）。\n>\n> 对照：12-02 20:48 升级完 1.3.4、复测途中撞了一下，罚 €400，那条罚款事件**当场就出来了**——所以不是「这一类事件根本不支持」。但**同样一笔 €400 碰撞罚款，20:51 报了、00:57 那次没报**（两次分属前后两局游戏，见下）。超速、车损变动、电子狗、进入国家/城市这些一直正常。\n>\n> **进一步定位（2026-12-03 00:28 查的）**：日志文件本身没问题。`%LOCALAPPDATA%\\cortico-ets2\\scs_sdk_dump.log` 存在、35 KB、当时最后写入 00:10，末尾这几条 gameplay 全在：\n>\n> ```\n> [23:13:05.319] [GAMEPLAY] ID='player.tollgate.paid'      attr 'pay.amount'  -> 12\n> [23:44:36.213] [GAMEPLAY] ID='player.fined'              attr 'fine.offence' -> \"avoid_sleeping\"\n>                                                          attr 'fine.amount'  -> 1000\n> [23:52:29.227] [GAMEPLAY] ID='player.tollgate.paid'      attr 'pay.amount'  -> 43\n> [00:10:56.332] [GAMEPLAY] ID='player.tollgate.paid'      attr 'pay.amount'  -> 46\n> ```\n>\n> 也就是说 **DLL 一侧是好的，是插件读这一侧没把它们变成事件**。1.3.3 的更新日志写「DLL 把 gameplay 事件同时写进 JSON 的 `evt` 数组，插件优先读 JSON，读不到才回退到日志」——所以怀疑这条回退没走到：JSON 那条路拿到了内容（或拿到了空数组）就不再去看日志。\n>\n> 配置这边：版本 1.3.4（12-02 20:02 安装）、`eventsEnabled: true`、`telemetryDumpPath` 为空即自动发现，第一条候选就是 `%LOCALAPPDATA%\\cortico-ets2\\scs_sdk_dump.log`，路径没配错。\n>\n> **再补一层（2026-12-03 00:44 核实的）**：不只是「偶尔赶上」。1.3.4 的 `scs_direct_telemetry.dll` 里那个 JSON 格式串是固定的 `,\"evt\":[ {\"id\": ,\"attrs\":{ ]}`——**每次快照都带 `evt` 字段，空的时候就是 `\"evt\":[]`**。所以 `telemetry.ts` 里 `Array.isArray(raw.evt)` **恒为真**，插件几乎永远走 JSON 那条路、`dump.gameplay` 基本用不上。而 `evt` 按 DLL 注释是「自上次快照以来」的增量，下一次快照就清空；插件 200ms 一 poll，基本必然错过（20:51 那次能报出来，是极少见的时机）。\n>\n> 还有一处会放大这个问题：`world.ts` 每 200ms 都会 `this.dump.read()`，`DumpReader` 每次读都推进「已读到哪」，把新事件消费掉——这些增量因为走 JSON 路径被丢掉，之后也不会再补，事件就永久丢了。\n>\n> **实测抓包（2026-12-03 00:56，用只读监控直读共享内存，50ms 一次）**：\n>\n> ```\n> 00:56:50 采样 3000 次，evt 非空 0 次\n> 00:56:51 evt = 1 -> player.tollgate.paid:{\"pay.amount\":\"39\"}\n> 00:57:14 evt = 1 -> player.fined:{\"fine.offence\":\"crash\",\"fine.amount\":\"400\"}\n> 00:57:15 采样 3400 次，evt 非空 2 次\n> ```\n>\n> 也就是说：**到 00:57:15 为止，3400 次 50ms 采样里 `evt` 非空只有 2 次**（€39 过站一次、€400 撞车一次），窗口短到 50ms 采样都常常抓不到，插件 200ms 一 poll **常常错过（偶尔恰好撞上，见下面实测）**。而这两次**插件一条都没报**：€39 过站没报、€400 撞车罚款也没报。\n>\n> 汇总（**同一版 1.3.4、同一个 DLL、同一个任务，中途退出游戏重开过，一共两局**）：12-02 20:48 升级后那一局里 20:51 碰撞 €400 **报了** 1 次；**22:56 重开后的那一局，8 次收钱/罚款全丢**：23:44 疲劳 €1,000、23:52 过站 €43、00:10 过站 €46、00:56 过站 €39、00:57 碰撞 €400、01:06 过站 €12、01:08 碰撞 €400、01:17 疲劳 €1,000。\n>\n> 建议（三选一，越往后越根本）：\n> 1. `evt` 为空数组时也回退到 dump（别把 `[]` 当成「读到了」）；\n> 2. 或者两层合并，按 `id + attrs` 去重；\n> 3. 或者让 `dump.read()` 只在真的要回退时消费（DumpReader 支持 peek），别让 JSON 路径把 dump 增量白白吞掉。\n>\n> 期望：这条链路上任一处断了都别静默——疲劳罚款、过站收费、碰撞罚款各给一条事件，带上金额和前因。\n>\n> 需要 dump 或者事件日志的话，路径你说一声，我照着给你（`evt` 的原始 JSON 快照我这边也能提供）。",
+          "createdAt": "2026-12-02T17:42:30Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BMomu",
+          "author": "ForgottenLH",
+          "avatar": "https://avatars.githubusercontent.com/u/53442452?s=64&v=4",
+          "body": "@ForgottenLH \n后续玩发现剩余两小时休息提醒也没报，到 03:44 一共:收费站 4 次报了 1 次,疲劳罚款1 次全没报,碰撞罚款 2 次都报了,休息提醒 2 次全没报。",
+          "createdAt": "2026-12-02T19:47:51Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BMmFv",

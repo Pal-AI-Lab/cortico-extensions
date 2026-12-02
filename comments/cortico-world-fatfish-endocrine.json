@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "cortico-world-fatfish-endocrine",
+  "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1239",
+  "total": 1,
+  "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BMoJl",
+      "author": "Unnori",
+      "avatar": "https://avatars.githubusercontent.com/u/67238634?s=64&u=48067c8fc4b4966d959af6d308c76bebe081e5fc&v=4",
+      "body": "通读了 `cortico-world-fatfish-endocrine@0.1.1` 的源码，先说明这个移植版中一些相对克制的设计：\r\n\r\n- `injectPrompt` 默认关闭（`index.js:11`），未开启时 `envPromptVars()` 返回 `null`（`index.js:155-157`）；\r\n- 未设计定时主动推送事件（`events: []`，`index.js:222`），不会周期性向会话灌入状态提醒；\r\n- 未在代码或提示词中写死对用户的特定称呼，面板与 README 也注明了「虚构角色模拟」「0–100 为虚构刻度」（`panel.js:72`），并在注入文本末尾附带了安全边界声明（`engine.js:659, 690`）；\r\n- 上游来源与 MIT 许可归属交代清晰。\r\n\r\n不过从 `Cortico/PHILOSOPHY.md` 的设计边界与公共扩展市场的角度来看，仍有几个方面值得进一步商榷：\r\n\r\n1. **架构归属与 `internal-state` 标签缺失**\r\n   `PHILOSOPHY.md` 将 World 界定为 Bot 与外部环境交互的边界，而内部持久化状态由 Memory 承载。本扩展托管并可选注入的均为 Bot 自身的内分泌、周期、疾病、心情与精神状态，且全部存在进程内存中、重启即回到初始状态（`index.js:147`，`README.md:13`），在定位上较难与「Memory 即人格」的连续性对齐。按官方市场词表，此类扩展对应 `internal-state` 提示标签（官方说明亦建议将此类状态放入 Bot 扩展的 Persona 层），目前 `package.json:27` 仅声明了 `companion`，建议补充该标签以便安装者知情。\r\n\r\n2. **角色名硬编码与表达微操**\r\n   `index.js:53, 92` 在工具描述与摘要中写死了「鳍鳍 / Qiqi」，`engine.js:653, 683` 的提示词标题写死了「肥鱼身体状态」，对于非该设定的 Bot 容易造成上下文角色名混淆。另外，开启 `injectPrompt` 后，`engine.js:591-614`（例如 `engine.js:604`「生气：语气硬一点，但不攻击人、不翻旧账」）与 `diseases.js` 多处 `voice` 字段对模型如何表达情绪、停顿、打错字或离席作了较细的剧本化约束，与 `PHILOSOPHY.md` 中的「最小先验干预」「诚实的认知论」及「主动性优先」存在一定张力。\r\n\r\n3. **经期映射的刻板化与用药展示界线**\r\n   周期计算目前通过日期取余查表实现（`engine.js:225-229`），注入文案中将经期、黄体期分别概括为「身体不适，耐心低，只说必要」「容易烦，句子更短，别绕弯」（`engine.js:631-632`），并将经期与黄体期下全部 17 种模拟疾病的发作倍率统一上调至 1.5 与 1.35（`engine.js:238-241`）；面板同时内置了短效避孕药及优甲乐、二甲双胍、普萘洛尔、泼尼松等现实处方药的模拟服用与说明（`engine.js:100-125`）。这类把生理周期与负面情绪、多种非直接关联疾病作简化绑定的设计，在公开市场中可能引起围绕女性生理刻板化或用药界线的争议。\r\n\r\n4. **精神障碍模拟的敏感度与提示词缺口**\r\n   `engine.js:149-160` 引入了抑郁样、焦虑样、精神病样（`engine.js:37-39` 说明中提及精神分裂样状态）、躁狂样、创伤后样、强迫样、解离样等 7 类精神状态，面板支持手动切换（`panel.js:186, 202`）。源码虽然加注了「（示意）」并注明不当诊断用，但 `MENTAL_HINTS`（`engine.js:610-614`）仅覆盖了前 3 项，后 4 项（`manic`、`trauma`、`ocd`、`dissociative`）在开启注入后会直接把状态名拼进提示词（`engine.js:648`），暂未看到类似 `psychosis` 那样限制模型「不做诊断或症状描述」的约束。在陪伴型 AI 扩展中把精神障碍与多种痛苦疾病做成可手动触发的模拟项，在心理健康与公共舆论层面可能伴随较高争议风险。\r\n\r\n以上意见仅针对源码实现与公开分发边界，供移植作者参考。建议至少补齐 `internal-state` 标签、去除硬编码角色名与过细的情绪微操指令，并重新评估精神状态与疾病模拟模块是否适合保留在公开市场版本中。",
+      "createdAt": "2026-12-02T18:10:32Z"
+    }
+  ]
+}
