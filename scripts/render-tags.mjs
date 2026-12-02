@@ -48,6 +48,7 @@ An extension whose features or bundled content fall into any category below is b
 6. **Cheats for online multiplayer games**: reading or writing game memory, injecting code or tampering with traffic to gain an unfair edge over other players.
 7. **Spam and bulk automation**: mass messaging, fake likes, views or follows, or running batches of accounts.
 8. **Content illegal in China**: political content, gambling, fraud.
+9. **Other controversial topics**: extensions that the maintainers, after review, judge likely to stir up controversy and harm the community. Every extension blocked under this rule is listed with its reason in [DISCRETIONARY-BLOCKS.md](DISCRETIONARY-BLOCKS.md).
 
 ## How to choose
 
