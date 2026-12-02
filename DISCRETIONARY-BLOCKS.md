@@ -6,4 +6,4 @@ Rule 9 of "Not accepted" in the [README](README.md#不收录的扩展--not-accep
 | 包名 / Package | npm 账号 / npm account | 拉黑日期 / Blocked on | 原因 / Reason | 记录 / Record |
 |---|---|---|---|---|
 | `cortico-world-period` | `kimhaneulainari` | 2026-11-12 | 为保护社区免受性别争议话题影响 / Blocked to keep the community clear of gender-controversy topics | [#897](https://github.com/Pal-AI-Lab/cortico-extensions/pull/897);作者已于 2026-11-13 从 npm 撤下 / unpublished by the author on 2026-11-13 |
-| `cortico-world-fatfish-endocrine` | `mddl0314` | 2026-12-02 | 为保护社区免受性别争议话题影响；涉及精神类药品，可能牵涉相关争议话题 / Blocked to keep the community clear of gender-controversy topics; it also involves psychiatric drugs, which may draw related controversy | [#1245](https://github.com/Pal-AI-Lab/cortico-extensions/pull/1245) |
+| `cortico-world-fatfish-endocrine` | `mddl0314` | 2026-12-02 | 为保护社区免受性别争议话题影响；涉及精神疾病状态与药物，可能牵涉相关争议话题 / Blocked to keep the community clear of gender-controversy topics; it also involves mental-illness states and medication, which may draw related controversy | [#1245](https://github.com/Pal-AI-Lab/cortico-extensions/pull/1245) |
