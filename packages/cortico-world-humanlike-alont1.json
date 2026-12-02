@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-humanlike-alont1",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "describe": {
     "tools": [
       {
@@ -834,6 +834,388 @@
         "tags": [
           "write"
         ]
+      },
+      {
+        "name": "humanlike_affinity",
+        "description": "关系与群氛围管理工具（action=get/adjust/list/group_vibe_get/group_vibe_set/group_vibe_list）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "get",
+                "adjust",
+                "list",
+                "group_vibe_get",
+                "group_vibe_set",
+                "group_vibe_list"
+              ],
+              "description": "要执行的操作类型。"
+            },
+            "account": {
+              "type": "string",
+              "description": "对方的账号标识（支持各平台 ID、QQ 号等）。"
+            },
+            "qq": {
+              "type": "integer",
+              "description": "兼容旧参数：对方的 QQ 号（有 account 时可不填）。"
+            },
+            "groupId": {
+              "type": "string",
+              "description": "可选：当前所在群号或频道 ID，填了会一并带上该群的氛围卡，省一次工具调用。"
+            },
+            "delta": {
+              "type": "number",
+              "description": "变化量，正数涨、负数跌。一次不要超过 ±3；仅改印象标签时可填 0。"
+            },
+            "reason": {
+              "type": "string",
+              "description": "为什么变。一句话。他看不到，是给你自己以后看的。"
+            },
+            "addTag": {
+              "type": "string",
+              "description": "可选：给对方加一个简短印象/圈子标签（如：爱钓鱼、打瓦搭子、夜猫子，最多 12 字）。"
+            },
+            "removeTag": {
+              "type": "string",
+              "description": "可选：移除一个已有印象标签。"
+            },
+            "callAs": {
+              "type": "string",
+              "description": "可选：记住平时怎么称呼对方（如：哥、老王，最多 12 字；传空串可清除）。"
+            },
+            "avoid": {
+              "type": "string",
+              "description": "可选：记住对方的雷点或别提的事（如：讨厌香菜，最多 24 字；传空串可清除）。"
+            },
+            "name": {
+              "type": "string",
+              "description": "set 可选：群名或备注（最多 24 字；传空串清除）。"
+            },
+            "vibe": {
+              "type": "string",
+              "description": "set 可选：群画风/气氛（如：摸鱼游戏群、爱阴阳反串，最多 40 字；传空串清除）。"
+            },
+            "notes": {
+              "type": "string",
+              "description": "set 可选：常玩梗、活跃习惯或雷区（最多 60 字；传空串清除）。"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "humanlike_life",
+        "description": "生活作息与状态管理工具（action=now/set/event/tick/reach）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "now",
+                "set",
+                "event",
+                "tick",
+                "reach"
+              ],
+              "description": "要执行的操作类型。"
+            },
+            "activity": {
+              "type": "string",
+              "description": "一句话，例如「在煮东西，快好了」。"
+            },
+            "text": {
+              "type": "string",
+              "description": "一句话，例如「今天做菜失手了」。"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "humanlike_together",
+        "description": "共同经历与待续话题管理工具（action=recall/note/thread/resolve）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "recall",
+                "note",
+                "thread",
+                "resolve"
+              ],
+              "description": "要执行的操作类型。"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "每类最多返回几条，默认 10。"
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "这件事本身，一句话。写清楚是什么，别写评价。"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "session",
+                "said",
+                "first",
+                "open"
+              ],
+              "description": "session=一起做了点什么；said=他跟你说了件要紧的；first=第一次发生的事；open=为某个话头留的（要配 threadId）。缺省 session。"
+            },
+            "threadId": {
+              "type": "string",
+              "description": "这条属于哪个话头（`humanlike_together_thread` 给回来的 id）。没有就别填。"
+            },
+            "followAfterHours": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1440,
+              "description": "过多少小时后，在下次前缀重建时标记到点。缺省不设时间。比如「他说明天交作业」就填 24。"
+            },
+            "id": {
+              "type": "string",
+              "description": "话头 id（`humanlike_together_thread` 给的那个，形如 t3）。不填就只列出来。"
+            },
+            "outcome": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "后来怎么了。一句话，留着以后翻。"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "humanlike_mind",
+        "description": "惦记事项与提醒管理工具（action=want/list/done/drop）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "want",
+                "list",
+                "done",
+                "drop"
+              ],
+              "description": "要执行的操作类型。"
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "一句话：你想做什么（上限 200 字）。"
+            },
+            "why": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "为什么想做——没有理由的事不值得记（上限 200 字）。"
+            },
+            "about": {
+              "type": "string",
+              "maxLength": 40,
+              "description": "可选：这事关于谁，或者要发给谁（如「主人」）。到点会原样提醒你。"
+            },
+            "afterMinutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20160,
+              "description": "多少分钟之后提醒我（1 分钟 ~ 14 天）。"
+            },
+            "atTime": {
+              "type": "string",
+              "description": "或者直接给钟点，形如 \"21:30\"；已经过了就是明天这个点。"
+            },
+            "id": {
+              "type": "string",
+              "description": "条目编号，如 m1（humanlike_mind_list 里的那个）。"
+            },
+            "outcome": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "可选：后来怎么了。"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "humanlike_learn",
+        "description": "联网学梗与口语笔记管理工具（action=search/note/recall/forget）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "search",
+                "note",
+                "recall",
+                "forget"
+              ],
+              "description": "要执行的操作类型。"
+            },
+            "query": {
+              "type": "string",
+              "description": "要查的词或短句，例如「破防」「绝绝子」。"
+            },
+            "why": {
+              "type": "string",
+              "description": "可选。你为什么查它（谁在什么场合说的），帮你待会儿写准用法。"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "term",
+                "person",
+                "game"
+              ],
+              "description": "term=词/梗，person=群友，game=群里在玩的游戏（key 写游戏名）。"
+            },
+            "key": {
+              "type": "string",
+              "description": "词条本身、对方的账号标识，或游戏名。"
+            },
+            "meaning": {
+              "type": "string",
+              "description": "它是什么意思／他是谁／这游戏是什么。一句话。"
+            },
+            "usage": {
+              "type": "string",
+              "description": "**在你们这儿怎么用**：什么时候用、什么语气、有没有坑；记游戏时写「这群人怎么玩它」。比如「他们群说『抽象』是指事情离谱到没法评价，带点看戏」。这句比释义重要。"
+            },
+            "from": {
+              "type": "string",
+              "description": "从哪学的，比如「B站+贴吧」「群里截图」或「群里听来的」。"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "humanlike_doctor",
+        "description": "读取人味子模块启用状态、数据文件健康度、统一节律闸门、跨 World 事件流状态及当前前缀字节/token 统计；不修改数据。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "humanlike_agency",
+        "description": "管理自己的念头孵化器与待分享口袋（防 6 小时同话题复读）。action=\"status\" 查看；action=\"idea\" 攒一个平时好奇、留到空闲时自己去查的念头；action=\"resolve_idea\" 标为已探索；action=\"pocket\" 把查到的好玩内容或想找时机说的话放进口袋（不打扰时先攒着，等合适时机再聊）；action=\"shared\" 标为已聊完（自动记入 6 小时防复读）；action=\"drop\" 删掉某条；action=\"tidy\" 整理过期/重复念头并汇总近期热聊话题与记忆堆积情况。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "status",
+                "idea",
+                "resolve_idea",
+                "pocket",
+                "shared",
+                "drop",
+                "tidy"
+              ],
+              "description": "操作类型。"
+            },
+            "id": {
+              "type": "string",
+              "description": "条目 id（resolve_idea / shared / drop 可选或必填）。"
+            },
+            "topic": {
+              "type": "string",
+              "description": "[idea/pocket] 简短主题（如「新番」「显卡降价」）。"
+            },
+            "why": {
+              "type": "string",
+              "description": "[idea] 为什么好奇。"
+            },
+            "content": {
+              "type": "string",
+              "description": "[pocket] 想分享的一句话或发现。"
+            },
+            "target": {
+              "type": "string",
+              "description": "[pocket] 想分享给谁（可选）。"
+            },
+            "ttlHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720,
+              "description": "有效小时数（idea 默认 168，pocket 默认 24）。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "humanlike_voice",
+        "description": "维护「说话口风卡」（从真实聊天或随笔里提炼断句节奏、标点与口语虚词，按 scene 区分场合）。action=\"feed\" 收录几句真实发言（多条用换行隔开）；action=\"pack\" 查看某场合提炼出的口风卡；action=\"scenes\" 列出已有场合；action=\"forget\" 清除指定场合或全部口风卡。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "feed",
+                "pack",
+                "scenes",
+                "forget"
+              ],
+              "description": "操作类型。"
+            },
+            "scene": {
+              "type": "string",
+              "description": "场合名（如 default、group、private，最多 20 字）。"
+            },
+            "text": {
+              "type": "string",
+              "description": "[feed] 真实发言片段（支持多行，一次可录入多条）。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "write"
+        ]
       }
     ],
     "events": [
@@ -892,6 +1274,7 @@
     ]
   },
   "changelog": {
+    "0.5.0": "- **Humanizer 正向化去 AI 味升级 & `OutputTap` 多维弱信号纠偏**：\n  - 结合中文语料实测与 Humanizer 正向化元规则重写 `RP_BOOST_TEXT`：优先「先给第一反应再顺嘴说理由」、避免「不是 A 而是 B / 不仅…更…」平衡句和末尾大道理升华，同时显式保留人类高频使用的单字口语虚词（`就 / 很 / 了 / 还 / 其实`），不误伤活人感。\n  - `OutputTap.styleFatigueHint()` 升级为多维零成本动态检测（平时 0 token）：覆盖判词/账本腔、网感豆味、AI 对称套路/大词/客服腔、单句多破折号（`>= 2` 次 `——`）或括号动作弱信号、意外换行、连续反问/撞开头，以及连续纯文字超过 6 轮的表情包节律轻推。\n- **自主性引擎 `AgencyEngine` 与每周记忆蒸馏**：\n  - 新增 `humanlike_agency` 工具（`status / idea / resolve_idea / pocket / shared / drop / tidy`）：支持平时积攒好奇念头、整理待分享口袋、6 小时同话题防复读，以及根据对方回话热络度自动微调话题默契权重（`topicWeights`）。\n  - 联动 `mind.freetime` 实现每 7 天一次的静默内务整理与热聊话题蒸馏（`tidy`），自动清理过期念头与归档 `together` 陈旧话头，并在存在堆积或热聊话题时温和提示沉淀记忆。\n- **节律调度、感受模块深度联动、跨世界聚合与自检医生**：\n  - **感受模块打通（`affinity ↔ pulse ↔ life`）**：当 `affinity` 发生明显加减分波动（`|delta| >= 1.2`）时自动联动 `pulse` 产生心境余韵；`life` 的实时状态摘要优先对齐 `pulse` 未消退的真实心境（避免两边心情打架），余韵散去后自动恢复日常轮转。\n  - 新增 `RhythmScheduler`（`src/rhythm.ts`）：统一约束夜间静默时段、唤醒冷却与精力曲线间隔。\n  - 新增 `CrossWorldAggregator`（`src/cross-world.ts`）与 `humanlike_doctor` 只读自检工具：在不泄露私聊原文的前提下汇总各模块健康度与堆积状态。\n- **全模块 `compactTools` 工具精简**：\n  - `compactTools: true`（默认开启）现将 `affinity`、`life`、`together`、`mind`、`learn` 5 个模块各自的多工具统一合并为单一多动作入口（`humanlike_affinity`、`humanlike_life`、`humanlike_together`、`humanlike_mind`、`humanlike_learn`），大幅减少工具数量与 Schema 占用，降低轻量模型工具幻觉。\n- **新增可选子模块 `voice`（口风参照，默认关闭）**：\n  - 纯本地零依赖提炼真实聊天或随笔的说话呼吸感：支持通过 `humanlike_voice(action=\"feed\" | \"pack\" | \"scenes\" | \"forget\")` 按场合收录真实发言片段，自动汇总均长、短句占比、无句号比例、口语虚词与停顿示例；当 `OutputTap` 检测到回复过于贴近参考原句时，轻推用自己的话重新接。",
     "0.4.3": "- **数据防丢与备份导入即时生效（高危修复 H1 / M2 / M3 / L5）**：\n  - 新增统一安全读写层 `src/store-util.ts`：`readJsonSafe` 在 JSON 损坏时自动备份原文件为 `.corrupt-<时间戳>` 并打印告警，避免静默清空整本交情/笔记；`writeJsonAtomic` 统一使用临时文件 + 原子 `rename`（遇 Windows `EPERM/EBUSY/EACCES` 自动退避重试），补齐 `learn.json` 原子写。\n  - 修复养成台「导入备份」后内存旧状态覆盖磁盘的问题：导入前先取消待写定时器、自动创建 `.bak-<时间戳>` 快照，写盘后对 `affinity` / `pulse` / `custom` 即时 `reload()` 生效；同时修复迁移清单漏掉 `pulse.json` / `custom.json` 与 `CustomStore` 初始化早于迁移的问题。\n- **提醒时区与送达可靠性修复（高危修复 H2 / M1 / M8 / L6 / L7 / L8）**：\n  - 修复 `mind` 定时提醒 `atTime` 依赖服务器本地时区的问题，改为按配置 `timezone` 反推墙钟时间并在回执中注明时区；`together` 的 `followAfter` 同步统一为本地时区 ISO。\n  - `mind` 改为先推送成功再标记已提醒，推送失败自动重试（超过 3 次标为「未送达」）；当天回顾素材查询补齐 `fromTs` 起始时间；`life` 搭话推送失败不再误扣冷却；`clock` 同一次采样复用同一时间戳并修正时段一致性；`affinity`/`life` 写盘定时器补齐 `unref()`。\n- **跨平台桌面感知与花销统计修复（M4 / M5 / M6 / M7 / M9 / L3 / L4）**：\n  - `humanlike_real_desk` 在 macOS 改用 `/usr/bin/osascript -l JavaScript`（JXA）输出 JSON，修复标题含逗号/无窗口报错，识别 `-1743` / `-25211` 权限错误并通过 `NSWorkspace` 兜底返回前台应用名及中文授权指引；Linux 区分 Wayland / 无 `DISPLAY` / 缺 `xdotool` 并返回清晰原因；并发调用复用同一 inflight 请求且结束即清理超时定时器。\n  - `humanlike_real_cost` 改为按配置时区的本地自然日计算「今天」并展示统计区间，高峰时段固定按北京时间计算，遇到非法时间戳行不再抛 `RangeError`。\n  - `pulse` 重要日子本新增公历日期合法性校验（拒绝 `02-30`、`04-31`，每年循环的 `02-29` 在平年自动回退 `02-28`）。\n  - 同步更新 `README.md` 跨平台说明、macOS 隐私权限引导及版本示例。",
     "0.4.2": "- **弱 RP 模型（DeepSeek / ds4.1flash 等）架构级「去鱼香 / 去判词腔」重排**：\n  - **全面洗净前缀与工具回执语域**：清理了 `affinity` / `life` / `together` / `mind` / `pulse` 默认文案及工具回执中易诱发初代“鱼八股”与“系统说明书腔”的表述（不再在回执里喂“记下了”等判词词汇，移除傲娇/平铺直叙等隐性语气偏见，隐去 `life.block` 百分比与冗余查状态提示），改为温暖松弛的普通朋友聊天口吻。\n  - **消除负向暗示 + 末尾近因锚点**：从 `rpBoost` 移除「这条我认/记下了」等反面词列表以防反向暗示，改为地道日常口语示范，并将 `rpBoost` 移至 `ENV_PROMPT.md` 末尾贴脸兜底；后台由 **`OutputTap` 零 token 静默抓捕**，仅在滑出判词腔、括号内心戏或意外换行时下一轮精准纠偏。\n  - **群聊/私聊双轨不降温**：明确水群轻快短接（8~24 字），**私聊对最亲近的人长短随心、放心撒娇粘人，不刻意装冷或硬截短**；26 场景实测 `ds4.1flash` 兼顾零鱼八股与粘人陪伴度。\n- **修复「安装后无法停用/卸载」卡死问题**：`HumanlikeWorld.stop()` 增加单模块 3 秒超时保护与异常兜底，不再因异步存储等待或模块异常阻塞宿主停用与卸载流程；在扩展教程补充标准卸载步骤说明。\n- **跨平台群氛围一石二鸟 & 实时 Token 分布**：`humanlike_affinity_get` 新增可选 `groupId` 参数，在群里查单人交情时可一次性带出该群氛围卡；养成台「实时前缀预览」新增各模块估算 Token 分布标签。",
     "0.4.1": "- **修复部分配置未深合并默认值的隐患**：当宿主 `config.json` 仅填写部分子字段（如仅配置 `affinity.favoredId` 或 `life.reachOut`）时，`HumanlikeWorld` 自动与 `HUMANLIKE_DEFAULTS` 深合并，彻底消除前缀中出现 `undefined` 的问题；若仅在 `affinity` 配置了 `favoredId` 而 `life` 未单独设置，自动继承以免主动搭话漏掉优待对象。\n- **修复 `favoredId` 久别体感误报与 `private:<id>` 前缀识别**：启动及每轮结束时静默同步 `favoredId` 的最新外部消息时间戳（兼容 `qqbot` 的 `private:<id>` 与 `meta.user_id`），避免因从未查询 `humanlike_affinity_get` 导致近期活跃对象被误判为「超过一周没聊」。\n- **WebUI「人味养成台」交互再打磨**：群氛围卡新增一键「编辑」回填并聚焦；人物列表点击「编辑」自动滚屏聚焦；「状态与快捷」页新增「内心小纸条」一键划掉按钮。",
