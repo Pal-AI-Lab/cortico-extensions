@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-humanlike-alont1",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "describe": {
     "tools": [
       {
@@ -836,6 +836,45 @@
         ]
       },
       {
+        "name": "humanlike_feeling_now",
+        "description": "看自己此刻的状态：哪几条情绪还没退、各有多满、最近一次是因为什么。想确认「我现在到底什么心情」时用。同一轮里看过一次就不用反复看——它会自己变，但不会变得那么快。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "humanlike_feeling_feel",
+        "description": "改一改此刻的情绪。发生了让你动一下的事，就把动的那几条往上或往下拨一点，why 里写一句为什么。什么时候该拨：被夸得心里一热、被逗笑、被一句话戳到、等着什么等到发慌、听说谁出了事、累到不想接话。键：joy 喜悦、trust 信任、fear 不安、surprise 惊讶、sadness 难过、disgust 厌恶、anger 愤怒、anticipation 期待。一条最多拨 ±0.6，太多就假了。一天真正动心的时候没几次，三五回就到顶，没动就别动。why 写不写都行——情绪不欠谁一个解释；但写了，心里一动的那些会留很久，难受的过几天自己就淡了。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "changes": {
+              "type": "object",
+              "description": "要动的轴和幅度。例：{\"joy\": 0.4, \"sadness\": -0.2}。正数往上、负数往下。",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "why": {
+              "type": "string",
+              "description": "一句话，为什么动。只留给你自己以后看，不会自动出现在你每轮的开头。"
+            }
+          },
+          "required": [
+            "changes"
+          ]
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
         "name": "humanlike_affinity",
         "description": "关系与群氛围管理工具（action=get/adjust/list/group_vibe_get/group_vibe_set/group_vibe_list）。",
         "parameters": {
@@ -902,7 +941,10 @@
               "type": "string",
               "description": "set 可选：常玩梗、活跃习惯或雷区（最多 60 字；传空串清除）。"
             }
-          }
+          },
+          "required": [
+            "action"
+          ]
         },
         "tags": [
           "write"
@@ -934,7 +976,10 @@
               "type": "string",
               "description": "一句话，例如「今天做菜失手了」。"
             }
-          }
+          },
+          "required": [
+            "action"
+          ]
         },
         "tags": [
           "write"
@@ -997,7 +1042,10 @@
               "maxLength": 200,
               "description": "后来怎么了。一句话，留着以后翻。"
             }
-          }
+          },
+          "required": [
+            "action"
+          ]
         },
         "tags": [
           "write"
@@ -1054,7 +1102,10 @@
               "maxLength": 200,
               "description": "可选：后来怎么了。"
             }
-          }
+          },
+          "required": [
+            "action"
+          ]
         },
         "tags": [
           "write"
@@ -1110,7 +1161,45 @@
               "type": "string",
               "description": "从哪学的，比如「B站+贴吧」「群里截图」或「群里听来的」。"
             }
-          }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "humanlike_feeling",
+        "description": "她自己的情绪：action=\"now\" 看此刻哪几条还没退，action=\"feel\" 拨一下（changes 对象，可带 why）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "now",
+                "feel"
+              ],
+              "description": "要执行的操作类型。"
+            },
+            "changes": {
+              "type": "object",
+              "description": "要动的轴和幅度。例：{\"joy\": 0.4, \"sadness\": -0.2}。正数往上、负数往下。",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "why": {
+              "type": "string",
+              "description": "一句话，为什么动。只留给你自己以后看，不会自动出现在你每轮的开头。"
+            }
+          },
+          "required": [
+            "action"
+          ]
         },
         "tags": [
           "write"
@@ -1262,6 +1351,14 @@
         "type": "mind.material",
         "description": "事项及回顾原始材料，保留来源的外部事件",
         "trigger": "piggyback"
+      },
+      {
+        "type": "feeling.nudge",
+        "description": {
+          "zh": "情绪账本空了几小时后的内部轻提醒；正文自带「插件自动生成」标注，不能当成用户关心她的证据。",
+          "en": "An internal nudge after the feeling ledger has been idle for hours; the text marks itself as extension-generated and must not be read as the user caring about her."
+        },
+        "trigger": "flush"
       }
     ],
     "prompts": [
@@ -1274,6 +1371,8 @@
     ]
   },
   "changelog": {
+    "0.7.0": "- **养成台前端重写**（`src/console/client.ts`）：语义化页签与键盘导航、全控件标签、按钮忙碌态、破坏性操作两段式确认（含导入备份覆盖）、可关闭提示、骨架屏与失败重试、焦点与选区还原、人物列表分页与搜索计数、预览缓存与复制全文、窄屏单列；内在情绪卡新增走势（含 `< 3` 点采样中占位）、联动状态、手动拨轴与联动日志。\n- **内在情绪深度联动**：语气词直接改写 life 的说话语气行；按唤醒度与效价修正精力条（`-12~+8`）；情绪放大/收敛 affinity 加减分（`0.8~1.25`，只作用于模型主动调分，同账号 10 分钟防抖防正反馈自激）；面板手动记的情绪余波也拨轴（最亲近的人权重 `×1.5`）；难过或反刍时把主动推送间隔拉长（最多 `×2.9`，到点提醒不受影响）。七项桥接均可单独关闭。\n- **联动日志**：`humanlike/feeling-links.json` 记录谁在什么时候因为什么影响了谁（最多 120 条），养成台可看可清空，备份导入导出已覆盖。\n- **提示词与稳定性优化**：\n  - 优化 `feeling` 前缀段落引导语（暗线底色、绝不照念情绪词或百分比）；`lifeTone()` 新增 5 分钟同极性节流，大幅减少 Google 隐式前缀缓存失效；`FeelingModule` 新增 60 秒轻量后台刷新定时器并在 `stop()` 清理。\n  - 修复 `AffinityWorld` 备份导入前的 `flushPending()` 真正落盘；修正 `affinity`/`mind` 悬空 `ENV_PROMPT.md` 路径声明；新增 `TONE_TO_PULSE` / `TONE_TO_LIFE` 与 `life/content.ts` `TONE_OF` 键对齐守护测试。\n- **Credits**：内置 `feeling`（内在情绪）八轴核心引擎源自 `cortico-world-feeling@0.3.12`（作者：**szhiyu**，MIT License）。",
+    "0.6.0": "- **新增可选子模块 `feeling`（内在情绪，默认关闭）**：\n  - 八轴引擎内置在 `src/modules/feeling/inner/`（基于 `cortico-world-feeling@0.3.12`，MIT，作者 szhiyu/素素，保留上游 LICENSE）；适配层只做工具改名、提示词词化、pulse 桥接与备份重建。包没有运行时依赖，不引入 World 间依赖。\n  - 工具：`humanlike_feeling_now` / `humanlike_feeling_feel`；`compactTools` 开启时合并为 `humanlike_feeling`（`action=now|feel`）。\n  - 落盘 `<dataDir>/humanlike/feeling.json`；不自动读取独立包的根目录 `feeling.json`。\n  - 提示词段补一句影响边界：只改语气与话量，事实、数字、承诺照旧。\n- **三套情绪仲裁**：`promptMode=axes`（默认）下隐藏 pulse 的心情行与 affinity 的情绪余波块，只保留 feeling 段与 life 语气行；`coexist` 保留 0.5.0 的三段并存。`affinity_get` 仍能查到余波原因。\n- **桥接**：`bridgePulse` 把当前语气写进 pulse 单槽，精力条、life 语气与主动搭话由头继续复用；`affinityBridge` 在明显加减分（|delta| ≥ 1.2）时拨 joy/trust 或 anger/sadness，不替她写原因。\n- **提醒**：`feeling.nudge` 走 `RhythmScheduler` 的静默时段与每日额度；默认从上游的 1 小时/12 次改为 4 小时/3 次，避免吃掉 mind 的推送配额。\n- **工程与修复**：\n  - 补 `tsconfig.json`（strict、NodeNext、`noImplicitReturns`），`npm run typecheck` 从必失败变为 0 错误；新增 `test`、`build:console` 与 `describe:local` 脚本，29 条测试（模块、控制台 bundle、干装载、官方网关）覆盖夹取、键顺序、桥接、备份、仲裁、关闭态、面板挂载与养成台编辑能力。\n  - `pulse.load()` 校验 `mood` 字段，损坏数据不再算出 `NaN` 精力。\n  - compact 工具声明补 `required: ['action']`；`renderModuleSection()` 补 default，新增模块漏分支不再让 doctor / 预览抛 TypeError。\n  - doctor 的模块与文件清单补 feeling。\n  - 备份导出/导入补齐 11 份状态（affinity / pulse / feeling / custom / learn / life / together / mind / voice / agency / rhythm）；life、together、mind、learn、agency、rhythm 增加 `flushPending()` 与 `reload()`，导入前先把旧状态落盘，避免防抖写覆盖新文件。\n  - 养成台状态页新增「内在情绪」卡：语气词、八轴条（含基线刻度）、最近一次原因；`dist/console.js` 补 esbuild 构建链，可从 `src/console/client.ts` 复现。\n  - 面板 `invoke` 与 `stream` 分开判断，没有流式面板的模块不再让宿主误开 WebSocket。\n  - `feeling.nudge` 正文里的工具名按 `compactTools` 分支产出（`humanlike_feeling(action=\"feel\")` 或 `humanlike_feeling_feel`）；快照降级路径不再带百分比；60 秒首提醒存句柄，`stop()` 能清掉。\n  - 默认提示词模板只保留 `humanlike.sections` / `humanlike.rpBoost` 两个聚合变量；feeling、learn、real 的段落在 sections 内只出现一次，不再重复或留下空占位符。新增测试守护模板只引用这两个变量，且 feeling 段只出现一次。\n  - 养成台：心境可按 1~5 档写入/覆盖并清除；心头好与碎碎念拆成两张卡，各自可选保留时长，列表显示剩余时间并支持编辑/删除；人物档案区分「新增」与「编辑」模式（账号只读、可取消、可删除），支持直接设分、手动增删/…",
     "0.5.0": "- **Humanizer 正向化去 AI 味升级 & `OutputTap` 多维弱信号纠偏**：\n  - 结合中文语料实测与 Humanizer 正向化元规则重写 `RP_BOOST_TEXT`：优先「先给第一反应再顺嘴说理由」、避免「不是 A 而是 B / 不仅…更…」平衡句和末尾大道理升华，同时显式保留人类高频使用的单字口语虚词（`就 / 很 / 了 / 还 / 其实`），不误伤活人感。\n  - `OutputTap.styleFatigueHint()` 升级为多维零成本动态检测（平时 0 token）：覆盖判词/账本腔、网感豆味、AI 对称套路/大词/客服腔、单句多破折号（`>= 2` 次 `——`）或括号动作弱信号、意外换行、连续反问/撞开头，以及连续纯文字超过 6 轮的表情包节律轻推。\n- **自主性引擎 `AgencyEngine` 与每周记忆蒸馏**：\n  - 新增 `humanlike_agency` 工具（`status / idea / resolve_idea / pocket / shared / drop / tidy`）：支持平时积攒好奇念头、整理待分享口袋、6 小时同话题防复读，以及根据对方回话热络度自动微调话题默契权重（`topicWeights`）。\n  - 联动 `mind.freetime` 实现每 7 天一次的静默内务整理与热聊话题蒸馏（`tidy`），自动清理过期念头与归档 `together` 陈旧话头，并在存在堆积或热聊话题时温和提示沉淀记忆。\n- **节律调度、感受模块深度联动、跨世界聚合与自检医生**：\n  - **感受模块打通（`affinity ↔ pulse ↔ life`）**：当 `affinity` 发生明显加减分波动（`|delta| >= 1.2`）时自动联动 `pulse` 产生心境余韵；`life` 的实时状态摘要优先对齐 `pulse` 未消退的真实心境（避免两边心情打架），余韵散去后自动恢复日常轮转。\n  - 新增 `RhythmScheduler`（`src/rhythm.ts`）：统一约束夜间静默时段、唤醒冷却与精力曲线间隔。\n  - 新增 `CrossWorldAggregator`（`src/cross-world.ts`）与 `humanlike_doctor` 只读自检工具：在不泄露私聊原文的前提下汇总各模块健康度与堆积状态。\n- **全模块 `compactTools` 工具精简**：\n  - `compactTools: true`（默认开启）现将 `affinity`、`life`、`together`、`mind`、`learn` 5 个模块各自的多工具统一合并为单一多动作入口（`humanlike_affinity`、`humanlike_life`、`humanlike_together`、`humanlike_mind`、`humanlike_learn`），大幅减少工具数量与 Schema 占用，降低轻量模型工具幻觉。\n- **新增可选子模块 `voice`（口风参照，默认关闭）**：\n  - 纯本地零依赖提炼真实聊天或随笔的说话呼吸感：支持通过 `humanlike_voice(action=\"feed\" | \"pack\" | \"scenes\" | \"forget\")` 按场合收录真实发言片段，自动汇总均长、短句占比、无句号比例、口语虚词与停顿示例；当 `OutputTap` 检测到回复过于贴近参考原句时，轻推用自己的话重新接。",
     "0.4.3": "- **数据防丢与备份导入即时生效（高危修复 H1 / M2 / M3 / L5）**：\n  - 新增统一安全读写层 `src/store-util.ts`：`readJsonSafe` 在 JSON 损坏时自动备份原文件为 `.corrupt-<时间戳>` 并打印告警，避免静默清空整本交情/笔记；`writeJsonAtomic` 统一使用临时文件 + 原子 `rename`（遇 Windows `EPERM/EBUSY/EACCES` 自动退避重试），补齐 `learn.json` 原子写。\n  - 修复养成台「导入备份」后内存旧状态覆盖磁盘的问题：导入前先取消待写定时器、自动创建 `.bak-<时间戳>` 快照，写盘后对 `affinity` / `pulse` / `custom` 即时 `reload()` 生效；同时修复迁移清单漏掉 `pulse.json` / `custom.json` 与 `CustomStore` 初始化早于迁移的问题。\n- **提醒时区与送达可靠性修复（高危修复 H2 / M1 / M8 / L6 / L7 / L8）**：\n  - 修复 `mind` 定时提醒 `atTime` 依赖服务器本地时区的问题，改为按配置 `timezone` 反推墙钟时间并在回执中注明时区；`together` 的 `followAfter` 同步统一为本地时区 ISO。\n  - `mind` 改为先推送成功再标记已提醒，推送失败自动重试（超过 3 次标为「未送达」）；当天回顾素材查询补齐 `fromTs` 起始时间；`life` 搭话推送失败不再误扣冷却；`clock` 同一次采样复用同一时间戳并修正时段一致性；`affinity`/`life` 写盘定时器补齐 `unref()`。\n- **跨平台桌面感知与花销统计修复（M4 / M5 / M6 / M7 / M9 / L3 / L4）**：\n  - `humanlike_real_desk` 在 macOS 改用 `/usr/bin/osascript -l JavaScript`（JXA）输出 JSON，修复标题含逗号/无窗口报错，识别 `-1743` / `-25211` 权限错误并通过 `NSWorkspace` 兜底返回前台应用名及中文授权指引；Linux 区分 Wayland / 无 `DISPLAY` / 缺 `xdotool` 并返回清晰原因；并发调用复用同一 inflight 请求且结束即清理超时定时器。\n  - `humanlike_real_cost` 改为按配置时区的本地自然日计算「今天」并展示统计区间，高峰时段固定按北京时间计算，遇到非法时间戳行不再抛 `RangeError`。\n  - `pulse` 重要日子本新增公历日期合法性校验（拒绝 `02-30`、`04-31`，每年循环的 `02-29` 在平年自动回退 `02-28`）。\n  - 同步更新 `README.md` 跨平台说明、macOS 隐私权限引导及版本示例。",
     "0.4.2": "- **弱 RP 模型（DeepSeek / ds4.1flash 等）架构级「去鱼香 / 去判词腔」重排**：\n  - **全面洗净前缀与工具回执语域**：清理了 `affinity` / `life` / `together` / `mind` / `pulse` 默认文案及工具回执中易诱发初代“鱼八股”与“系统说明书腔”的表述（不再在回执里喂“记下了”等判词词汇，移除傲娇/平铺直叙等隐性语气偏见，隐去 `life.block` 百分比与冗余查状态提示），改为温暖松弛的普通朋友聊天口吻。\n  - **消除负向暗示 + 末尾近因锚点**：从 `rpBoost` 移除「这条我认/记下了」等反面词列表以防反向暗示，改为地道日常口语示范，并将 `rpBoost` 移至 `ENV_PROMPT.md` 末尾贴脸兜底；后台由 **`OutputTap` 零 token 静默抓捕**，仅在滑出判词腔、括号内心戏或意外换行时下一轮精准纠偏。\n  - **群聊/私聊双轨不降温**：明确水群轻快短接（8~24 字），**私聊对最亲近的人长短随心、放心撒娇粘人，不刻意装冷或硬截短**；26 场景实测 `ds4.1flash` 兼顾零鱼八股与粘人陪伴度。\n- **修复「安装后无法停用/卸载」卡死问题**：`HumanlikeWorld.stop()` 增加单模块 3 秒超时保护与异常兜底，不再因异步存储等待或模块异常阻塞宿主停用与卸载流程；在扩展教程补充标准卸载步骤说明。\n- **跨平台群氛围一石二鸟 & 实时 Token 分布**：`humanlike_affinity_get` 新增可选 `groupId` 参数，在群里查单人交情时可一次性带出该群氛围卡；养成台「实时前缀预览」新增各模块估算 Token 分布标签。",

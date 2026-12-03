@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "name": "cortico-world-bigfish-reminder",
+  "version": "1.0.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "reminder_list",
+        "description": "列出大肥鱼提醒事项里的所有提醒：每条的名字、类型（间隔/每天/一次性）、是否启用、下一次什么时候触发。想看看有哪些提醒、或确认某条提醒还在不在，就调这个。只读，不增删改任何事项。",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      },
+      {
+        "name": "reminder_status",
+        "description": "查提醒事项引擎的运行状态：计时器是否在跑、一共有几条、已经提醒过几次、下一次提醒什么时候。想确认提醒系统是不是还正常走时，就调这个。只读，不改变任何设置。",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "reminder.due",
+        "description": {
+          "zh": "某条提醒事项到点了，提醒用户处理这件事。",
+          "en": "A reminder is due: remind the user about this item."
+        },
+        "trigger": "flush"
+      }
+    ]
+  },
+  "changelog": {
+    "1.0.0": "首个版本，由 `cortico-world-walk-reminder`（久坐提醒）升级而来。\n\n### 新增\n\n- 通用提醒事项引擎：三种类型 `interval`（间隔）/ `daily`（每天）/ `once`（一次性）。\n- 内置久坐提醒（每 40 分钟），首次启动自动注入，可删除、可恢复。\n- 统一低频率 ticker 调度，系统休眠唤醒后补触发、不堆积。\n- 每条事项可选「重启后保留」（`persist`），保留项落盘到 `dataDir/reminder/reminders.json`。\n- 只读工具 `reminder_list`（列出事项）与 `reminder_status`（运行状态）。\n- 控制台「运行状态」与「事项管理」两个面板，支持新建、编辑、开关、删除、恢复默认。\n- 事件 `reminder.due`：到点唤醒桌宠，正文只给事项与角度，措辞交给模型。\n- 中英文双语显示名与描述。\n\n[1.0.0]: https://github.com/BokiYBB/cortico-world-bigfish-reminder/releases/tag/v1.0.0"
+  }
+}
