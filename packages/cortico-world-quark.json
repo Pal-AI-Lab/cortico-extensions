@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-quark",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "describe": {
     "tools": [
       {
@@ -276,6 +276,7 @@
     "0.3.2": "重新发布 0.3.1 修复版本（因 npm 版本发布冲突重新打包）。",
     "0.3.3": "修复：`qk_search` / `qk_browse` 回执中缺少 FID，AI 无法拿到文件 FID 去下载。现在每条结果都带 `[fid: xxx]`。",
     "0.4.0": "新增记忆备份：\n- 面板「备份记忆」按钮会让 AI 根据上下文与工作区写一份 Markdown 记忆快照，经 `qk_backup_upload` 传到网盘 `cortico-backup/backup.md`；同名旧备份自动归档到 `_history`，本地临时文件上传后即删。\n- 面板「导入记忆」按钮会让 AI 调 `qk_backup_download` 取回 `backup.md` 正文并据此更新记忆。\n- 网盘无删除接口，覆盖靠「旧备份移入 _history 再上传」，目录里始终只有一份 `backup.md`。",
-    "0.4.1": "导入记忆保留下载到本地的 `backup.md`，回执里报出文件路径；回执正文过长时只截断回执，本地文件仍是完整内容。"
+    "0.4.1": "导入记忆保留下载到本地的 `backup.md`，回执里报出文件路径；回执正文过长时只截断回执，本地文件仍是完整内容。",
+    "0.4.2": "移除误提交进包的命令行工具运行时数据（`skill/deepseek/`：登录态、账号 token、搜索缓存）与查询产物（`browse/`）。新增 `.gitignore` 与 `.npmignore` 规则，这类数据今后不会再进仓库或 npm 包。"
   }
 }

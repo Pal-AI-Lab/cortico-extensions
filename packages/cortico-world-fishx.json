@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-fishx",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "describe": {
     "tools": [
       {
@@ -126,6 +126,7 @@
     ]
   },
   "changelog": {
+    "0.7.3": "- 在 `package.json` 的 `cortico` 字段补充 `\"screenshots\": [\"assets/cover.jpg\"]`，使商店详情页正确索引并展示商店封面截图。",
     "0.7.2": "- 配置与出图设置去重：移除设置页无效占位项 `fishxImageSource`（配置项精简为 9 项），移除「🎨 出图设置」弹窗内重复的 `delegateTool` 输入框；委派模式统一沿用设置页 `fishxDrawTool`，并在说明中明确引导至面板「出图设置」配置 API / 本地 ComfyUI。\n- 新增高质量商店封面 `assets/cover.jpg`，并同步更新 `package.json` 中英文商店介绍。",
     "0.7.1": "- 上下文与 Token 瘦身：将常驻系统提示词 `src/ENV_PROMPT.md` 从 2,100+ 字压缩至 549 字（节省约 74% 常驻 Token），同时完整保留触发词、条件出图与诚实文字兜底契约。\n- 精简 `TOOL_DECLS` 工具声明与摘要、`fishxGo` `noteParts` 及 `fishx.play` 事件文本；`api`/`local` 直出图成功时不再附带冗长绘画提示词，仅告知已直出文件名。",
     "0.7.0": "- 统一多模态出图引擎（`src/draw.js`）：支持四种出图模式自由切换——`delegate`（委派其他插件）、`api`（直连 OpenAI `/v1/images/generations`、OpenAI `/v1/chat/completions`、Gemini 原生生图）、`local`（本地 ComfyUI，支持内置默认工作流及「占位符优先 + `KSampler` 图谱自动识别兜底」注入自定义 API 工作流）、`none`（纯文字不出图）。\n- 隐私隔离与「出图设置」弹窗：API Key 等敏感配置独立保存在本机 `fish-x/draw-config.json`（不放 Coopanion 明码配置页），WebUI 面板新增「🎨 出图设置」弹窗（密码框输入、掩码提示、清除 Key、测试连通性与保存），`state` 与回执绝不泄露明文 Key。\n- 直出图与优雅降级：`api` / `local` 模式生成图片直接落盘 `fish-x/images/` 并立即显示在回执与明信片中，失败时温和提示并自动保留文字手账。",
