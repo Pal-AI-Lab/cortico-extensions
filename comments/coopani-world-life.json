@@ -2,8 +2,24 @@
   "schema": 1,
   "name": "coopani-world-life",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/940",
-  "total": 5,
+  "total": 7,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BMuXr",
+      "author": "WAB2851",
+      "avatar": "https://avatars.githubusercontent.com/u/349448297?s=64&v=4",
+      "body": "「模块化生图提示词」里的「实时预览」和「实拍验证样张」两个按钮用不了：预览点出来永远空白，实拍永远提示「请先实时预览提示词」。\n原因是前端读错字段层级。后端 takeLifePhoto 在 previewing 时返回的是 { ok, preview: { prompt, captureKey, ... } }，modulePreview 也只是 return { ...prev } 原样透传；但 web/panel-2.1.9.js 约 4447 行写的是 res.prompt / res.captureKey，从顶层取，永远是 undefined。于是预览框被赋空串、modCaptureKey 也是空串，紧接着 4453 行的 if (!modCaptureKey) → '请先实时预览提示词' 必然命中，实拍按钮彻底卡死。\n改两行就行，不用动后端：\n|  |  |  |  |  |\n| --- | --- | --- | --- | --- |\nmodCaptureKey = res.preview?.captureKey || res.captureKey || '';\nmodPre.textContent = res.preview?.prompt || res.prompt || '';\n2.1.5 实测复现，2.1.9 源码里同样三行还在（2.1.6～2.1.9 四版日志都没提）。顺带说一句，失败提示写的是「请先实时预览提示词」，会让人以为是自己操作顺序错了，实际是程序读错字段——这个比功能失效更耗时间。",
+      "createdAt": "2026-12-03T15:46:49Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BMuY9",
+          "author": "fateSSD",
+          "avatar": "https://avatars.githubusercontent.com/u/120785478?s=64&v=4",
+          "body": "OKOK，我看看，谢谢反馈",
+          "createdAt": "2026-12-03T15:49:54Z"
+        }
+      ]
+    },
     {
       "id": "DC_kwDOVLPtGM4BLxik",
       "author": "Chenkevin0492",
