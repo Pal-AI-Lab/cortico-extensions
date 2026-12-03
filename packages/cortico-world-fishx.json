@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "name": "cortico-world-fishx",
+  "version": "0.7.2",
+  "describe": {
+    "tools": [
+      {
+        "name": "fishx_go",
+        "description": "随机或指定游玩并返回动态回执，可预览。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sport": {
+              "type": "string",
+              "description": "指定运动；省略则随机。"
+            },
+            "excludeRecent": {
+              "type": "number",
+              "description": "随机时跳过最近游玩的运动数。"
+            },
+            "dryRun": {
+              "type": "boolean",
+              "description": "仅预览，不保存进度。"
+            },
+            "weather": {
+              "type": "string",
+              "description": "指定天气时段 id；省略则随机。"
+            },
+            "gear": {
+              "type": "string",
+              "description": "指定已解锁装备 id；省略则随机。"
+            },
+            "locationId": {
+              "type": "string",
+              "description": "指定地点 id；省略则随机。"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read",
+          "write"
+        ],
+        "summary": {
+          "zh": "随机或指定游玩并返回动态回执，支持预览。",
+          "en": "Play a random or specified sport and return a story receipt, with preview support."
+        }
+      },
+      {
+        "name": "fishx_attach_image",
+        "description": "关联已生成的本地图片以供面板显示，不生成或发送图片。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "已生成图片的本地绝对路径。"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read",
+          "write"
+        ],
+        "summary": {
+          "zh": "关联已生成的本地图片供面板显示。",
+          "en": "Attach a generated local image for panel display."
+        }
+      },
+      {
+        "name": "fishx_list",
+        "description": "查看运动清单、详情、历史或成长图鉴。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "view": {
+              "type": "string",
+              "enum": [
+                "all",
+                "sport",
+                "history",
+                "album"
+              ],
+              "description": "视图类型，默认 all。"
+            },
+            "id": {
+              "type": "string",
+              "description": "sport 视图的运动 id。"
+            },
+            "all": {
+              "type": "boolean",
+              "description": "history 视图是否返回全部记录。"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read",
+          "snapshot"
+        ],
+        "summary": {
+          "zh": "查看运动清单、详情、历史或成长图鉴。",
+          "en": "Browse sports, details, history, or the progression album."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "fishx.play",
+        "description": "A play started from the Fishx World web panel or an optional automatic outing (auto: true), including its caption, dynamic story context, daily completion, streak, new achievements, personality, and optional drawing instructions."
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.fishx.env",
+        "title": "大肥鱼极限运动运行提示",
+        "role": "envPrompt",
+        "content": "1. 「让鱼去玩极限运动」「出去野一次」「去疯一下」时调用 `fishx_go`（可传 `sport`）；查询用 `fishx_list`。\n2. 回执含 `caption`、`storyContext`、`draw.prompt`；回执不代表图已生成。据实写吐槽，不编造，聊天交付。\n3. 回执带 `draw` 且当前会话确有 `draw.tool` 时按声明调用；工具名仅作选择，余参照传，`send` 遵从回执。`imggen_draw`；不兼容则说明。\n4. 没有 `draw.tool` 时只发 `caption`，可附 `prompt`。回执不带 `draw` 时用纯文字模式，不自行委派；`fishxDrawTool` 留空即纯文字模式。\n5. 实际成功生成图片后，图和 `caption` 按真实回执交付。仅有 `meta.paths` 本地绝对路径时，原样调用 `fishx_attach_image({ path })`，供面板缩略图。\n6. 失败则说明；附件失败不影响图或发送。绝不假装画过、不伪报已安装、不称委派成功。\n7. 数据存本机 `fish-x/`。`fishx.play` 已完成，无需重调 `fishx_go`；按事件交付，`draw: null` 只发文字。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.7.2": "- 配置与出图设置去重：移除设置页无效占位项 `fishxImageSource`（配置项精简为 9 项），移除「🎨 出图设置」弹窗内重复的 `delegateTool` 输入框；委派模式统一沿用设置页 `fishxDrawTool`，并在说明中明确引导至面板「出图设置」配置 API / 本地 ComfyUI。\n- 新增高质量商店封面 `assets/cover.jpg`，并同步更新 `package.json` 中英文商店介绍。",
+    "0.7.1": "- 上下文与 Token 瘦身：将常驻系统提示词 `src/ENV_PROMPT.md` 从 2,100+ 字压缩至 549 字（节省约 74% 常驻 Token），同时完整保留触发词、条件出图与诚实文字兜底契约。\n- 精简 `TOOL_DECLS` 工具声明与摘要、`fishxGo` `noteParts` 及 `fishx.play` 事件文本；`api`/`local` 直出图成功时不再附带冗长绘画提示词，仅告知已直出文件名。",
+    "0.7.0": "- 统一多模态出图引擎（`src/draw.js`）：支持四种出图模式自由切换——`delegate`（委派其他插件）、`api`（直连 OpenAI `/v1/images/generations`、OpenAI `/v1/chat/completions`、Gemini 原生生图）、`local`（本地 ComfyUI，支持内置默认工作流及「占位符优先 + `KSampler` 图谱自动识别兜底」注入自定义 API 工作流）、`none`（纯文字不出图）。\n- 隐私隔离与「出图设置」弹窗：API Key 等敏感配置独立保存在本机 `fish-x/draw-config.json`（不放 Coopanion 明码配置页），WebUI 面板新增「🎨 出图设置」弹窗（密码框输入、掩码提示、清除 Key、测试连通性与保存），`state` 与回执绝不泄露明文 Key。\n- 直出图与优雅降级：`api` / `local` 模式生成图片直接落盘 `fish-x/images/` 并立即显示在回执与明信片中，失败时温和提示并自动保留文字手账。",
+    "0.6.0": "- 世界知名地点与风景描述：18 项内置运动每项配齐 3 个世界知名地标及风景描述，支持面板自定义添加/编辑/删除地点与风景；游玩与生图提示词融入地点与风景，右侧回执与明信片 PNG 同步展示地标名与一句话风景简介。\n- 季节限定活动与节日彩蛋：支持四季轮换（春·樱风晴空、夏·碧海逐浪、秋·枫谷穿行、冬·极光雪原）与短周期节日彩蛋（跨年、新春、仲夏星夜、中秋、冬至），新增季节限定纪念品与「四季旅人」「地标探索者」里程碑成就；面板与状态提供「季节开关」（自动 / 关闭 / 手动切换四季）。\n- 自建运动包导入与导出：支持将自建运动与自定义地点打包导出为标准 JSON 文件，并在导入弹窗内选择冲突处理策略（跳过或覆盖同名/同 ID 项）。",
+    "0.5.0": "- 内置运动扩充至 18 项，新增悬挂滑翔、风筝冲浪、激流皮划艇、单板自由式滑雪、悬崖飞拉达与 BMX 小轮车，覆盖空中、水上、雪地、岩壁、场地五域。\n- 面板支持「+ 添加运动」轻量表单与自建运动删除；自动补全安全场景、动作、装备、吐槽与纪念品，校验名称、运动域与重复项。\n- schemaVersion 保持 3，平滑补全 customSports；增删复用写入锁与原子落盘，保留已有游玩、图片与成长记录。\n- 自建运动合并进入随机池、聊天指定游玩、每日挑战、分类筛选与图鉴；印章总数随有效运动池动态更新，自建卡片显示角标。\n- 新增 addSport / removeSport POST RPC；GET 方法仍仅为 state、history、image。青空制霸条件同步为全部 18 项内置运动。\n- 增加自建运动持久化、并发、非法输入和前端交互回归测试。",
+    "0.4.0": "- 后端每日青空挑战：按本地日期稳定推荐运动与可选天气，每日首次完成获得双倍域 XP 和必掉纪念品；无纪念品池的自定义运动使用专属挑战纪念章。\n- 连续打卡：同日不重复累加，连续自然日递增、断签重置，保留历史最佳；日期切换按本地日历计算。\n- 新增 8 项里程碑成就，游玩后自动判定并永久保存首次解锁时间；青空制霸要求全部 12 项内置运动图鉴。\n- 按五域累计 XP 实时计算运动性格；无游玩或全域持平为元气探索者，部分最高分并列按 air、water、snow、rock、park 固定顺序选择。\n- `storyContext` 新增 `dailyCompleted`、`streak`、`newAchievements`、`personality`；`state` 与 `album` 返回今日挑战、打卡、成就及目录、性格，`fishx.play` 事件携带成长提示。\n- 保持 schemaVersion 3，补全旧数据缺失字段，图片挂接保留成长状态；预览不领奖、不打卡、不解锁成就。更新运行提示和生成契约，WebUI 与 PNG 合成下载留待后续工单。",
+    "0.3.0": "- 天气与动作检定：随机天气时段和安全动作结果融入动态手账与绘图提示词。\n- 熟练度成长：五类运动领域积累经验、提升等级，并记录游玩次数与最佳表现。\n- 装备与纪念品：解锁装备视角、获得运动纪念品，支持成长图鉴查询。\n- 手账明信片墙：展示成长、收藏和游玩记录；补全历史与最近记录的天气、检定、装备和纪念品字段，重新打开面板仍可展示。\n- 可选自主出行：默认关闭，设置页可开启并配置整数小时间隔（默认 8、至少 1）；复用随机游玩流程，向主对话推送明信片，防止重叠执行并在停止时清理调度。",
+    "0.2.0": "- 显示名称更新为「青空极限运动」（`Azure Sky Extreme Sports`），底层包名 `cortico-world-fishx`、World ID `fishx` 与数据目录 `fish-x/` 保持不变，支持从 0.1.1 原地无损升级。\n- 角色锚全面升级为「人型角色卡」：新增 `fishxCard` 多行配置项（默认留空即采用内置三视图小蓝鲸人型少女设定：完整人类双手双腿、深海蓝渐变冰蓝长卷发、小鲸鳍耳、腰后蓝白小鲸尾及深蓝白专业运动服），`fishxRef` 保持默认留空；移除旧版强制圆胖鱼形/禁画手脚限制，并同步重写内置 12 项极限运动的人型姿态与提示词安全负向约束。\n- 新增 Web UI 面板（id `play`，标题「玩一次」），用于查看运动、当前状态、历史记录与已关联图片；面板内调用失败时显示错误。面板不自行生图；聊天图片发送独立遵循 `imggen_draw` 自身的 `send` 语义，与面板无关。\n- `fishx_attach_image` 只将主对话从回执取得的已生成图片复制到插件自有 `fish-x/images/`，供面板显示缩略图；它不生成、不发送图片。挂接失败只影响面板缩略图，不代表图片未生成，也不影响聊天发送。面板 `image` 是浏览器 RPC，不是主对话可调用工具。\n- 新增 `fishx_attach_image` 工具，参数为 `{ path }`；`path` 必须是主对话从 `imggen_draw` 回执取得的本地绝对路径。校验文件存在、确为文件、扩展名为图片且大小 ≤12MB；超限或非法输入返回 `ok:false`，不复制文件、不写状态。\n- 校验成功后按 SHA-256 复制到 `<dataDir>/fish-x/images/<sha前16位>.<ext>`，在状态中关联最近一次 `play`。成功工具回执为 `{ text: JSON.stringify({ok:true, image:\"<文件名>\", bytes}) }`；挂接成功只表示图片已保存并关联。\n- `image` 方法只接受这个文件名，在插件自有的 `<dataDir>/fish-x/images/` 下解析并校验解析结果仍在目录内；状态有记录但文件缺失时返回明确错误，不扫描其他插件目录。\n- 包版本升至 0.2.0，声明 `cortico.webUiClient: \"dist/webui.js\"`，将 `dist/` 加入发布白名单并保留原有条目；安装脚本的同一 `$payload` 让存在性预检与复制循环都覆盖 `dist`，其余逻辑保持原样。\n\n- 增加交付 ZIP 核对要求：0.2.0 ZIP 条目名全部使用正斜杠 `/`，直接以真实 ZIP 的原始条目名与 manifest 的 `files[].path` 集合逐字比较（含分隔符、区分大小写）。反斜杠、重复、缺项、多项均报错并以非零退出码失败；不得规范化后冒充通过。独立集成需在最终交付报告中贴出实际检查命令、实测输出和退出码。",
+    "0.1.1": "修复 Coopanion 0.2.25 / World API 6 的五项宿主契约：\n\n- World 实例提供与定义一致的 `id: 'fishx'`，供宿主装配及工具归属使用；构造仍不读写状态、不建目录、不启定时器。\n- 新增 `envPromptVars()`，返回 `{}` 以保留无占位符的环境提示全文。\n- 新增中英文 `webUi()` 声明：`world:fishx` 配置组的 id/owner 与七个 `worlds.fishx.*` 可写路径对齐 defaults；以包内真实绝对路径声明 `worlds.fishx.env` 环境提示文档。\n- 两个宿主 handler 将完整业务回执包装为 `{ text: JSON.stringify(receipt) }`，业务失败另加 `failed: true`；回执原字段与语义保持。\n- 工具 tags 合法化：`fishx_go` 为 `['read', 'write']`，`fishx_list` 为 `['read', 'snapshot']`，并重生成 `describe.json`；包元数据的 `cortico.tags` 保持原样。\n\n回执包装与工具 tags 都是可观察的行为变更，因此升到 0.1.1，便于区分修复包、追溯与回滚。同步版本断言和 README 顶部版本行，保留原 `scripts.test` 调用方式。\n\n升级真实 handler 的集成回归与 smoke 断言，保留业务语义检查。新增只依赖 Node 内置模块及实际包入口的 `tools/contract-check.mjs`，以系统临时目录中的唯一夹具检查契约并在 finally 清理；verify 在 check-isolation 之后、smoke 之前运行该检查器，硬缺口以非零退出。\n\n本次为离线源码修复交付，未执行安装，未在真实 Coo 中装载验证。",
+    "0.1.0": "`cortico-world-fishx`「大肥鱼极限运动」本地首版交付记录。\n\n### 首版行为\n\n- 提供 `fishx_go` 随机选择运动、生成提示词和第一人称吐槽；可传 `sport`、`excludeRecent`、`dryRun`。\n- 提供 `fishx_list`，支持 `{ view: \"all\" | \"sport\" | \"history\", id?, all? }`；`all` 视图通过 `sports` 数组容纳运动条目，`history` 默认返回最近 10 条，`all: true` 返回最多 50 条历史记录。\n- 内置运动来自 `src/data/sports.json`，共 12 项，实际 `id`、名称和标签见 README。有效 `fishxSports` 配置整体覆盖内置数组，不与内置列表合并；无效配置回退内置列表并附警告。列表验证要求非空、ID 唯一、必需字段与类型正确，并为每项提供 3–5 条互不重复的吐槽。\n- `fishxDrawTool` 默认 `imggen_draw`，可配置任意工具名；留空不返回 `draw`，即纯文字模式。名字配置不代表工具已安装或协议兼容。\n- 出图参数是主对话的委派回执，不是生成或发送成功回执。主对话只有在工具真实可用、调用成功且有图片结果后才能报告出图；缺工具、协议不兼容或调用失败时只回复吐槽，可附提示词，不伪报成功。\n- 配置位于 `worlds.fishx`。七项功能配置为 `fishxRef`、`fishxStyle`、`fishxNoRepeat`、`fishxSend`、`fishxSports`、`fishxDrawTool`、`fishxImageSource`；最后一项仅预留。安装脚本另行设置 `enabled`。\n- 吐槽轮转按运动保存已用文案状态，避免一轮内重复；`dryRun` 不推进轮转状态。历史记录仍以运动 ID 和时间为主，不将 caption 塞入历史条目。\n- 参考图、直连出图路径 B、集邮、QQ 空间渠道未纳入首版；纯文字形象锚接受形象漂移。文案与画面保持虚构、安全方向，不写成真实生活经历。\n- 本地安装入口为 `install.ps1`；此更新记录不表示本机执行过安装或外部出图验证。\n\n### 外部工具对接边界\n\n外部出图工具的名称、参数、`send` 行为、图片结果格式、计费和限流均取决于主人选定的实际工具与版本。可选核对项见 [生图能力确认清单](docs/生图能力-确认清单.md)；该清单不是依赖，也不构成已经完成外部兼容验证的声明。\n\n本交付目录未检查或改动其他仓库、旧安装及其数据；不对旧仓库清理、替换或迁移作完成声明。"
+  }
+}
