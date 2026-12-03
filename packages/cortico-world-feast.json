@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-feast",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "describe": {
     "tools": [
       {
@@ -409,7 +409,7 @@
       },
       {
         "name": "feast_life_adjust",
-        "description": "覆盖指定时段；activity留空取消。禁改已过时段，改完直接说决定。",
+        "description": "覆盖指定时段；activity留空取消。禁改已过时段，改完直接说决定。开启或切换当下活动时，若当前会话存在 fun_home_room 工具，可顺手同步对应姿势与简短备注；同一活动延续不重复调，无该工具则跳过。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -559,7 +559,7 @@
       },
       {
         "name": "feast_life_start",
-        "description": "主动开始活动，获取例子与记账法（跳过后可用）。",
+        "description": "主动开始活动，获取例子与记账法（跳过后可用）。开启或切换当下活动时，若当前会话存在 fun_home_room 工具，可顺手同步对应姿势与简短备注；同一活动延续不重复调，无该工具则跳过。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -694,8 +694,8 @@
       {
         "type": "feast.life.moment",
         "description": {
-          "zh": "她换了一件事做（时段切换）：一句很轻的「这会儿在…」，用来补上系统前缀没法实时刷新的「此刻」。debounce 搭车投递，不打断、睡觉时段不推；origin 是 internal。在配置里可以关掉。",
-          "en": "She moved on to something else: one light line about what she is doing now, covering what the system prefix cannot refresh live. Debounced, never interrupts, never sent while asleep. Internal origin; can be switched off in config."
+          "zh": "她换了一件事做（时段切换）：一句很轻的「这会儿在…」，用来补上系统前缀没法实时刷新的「此刻」。debounce 搭车投递，不打断、睡觉时段不推；origin 是 internal。在配置里可以关掉。收到 feast.life.moment 切换事件并回应时，若当前会话存在 fun_home_room 工具，可顺手同步对应 activity 姿势与简短备注（只同步开启或切换，同一活动延续不重复调；无该工具则自然跳过）。",
+          "en": "She moved on to something else: one light line about what she is doing now, covering what the system prefix cannot refresh live. Debounced, never interrupts, never sent while asleep. Internal origin; can be switched off in config. When replying to a feast.life.moment transition event, if the current session has a fun_home_room tool, you may casually sync the matching activity pose and a brief note (only on start or change, not during the same activity; naturally skip if the tool is unavailable)."
         },
         "trigger": "debounce"
       },
@@ -713,11 +713,12 @@
         "key": "worlds.feast.env",
         "title": "鱼的每一天",
         "role": "envPrompt",
-        "content": "<!-- feast-env-prompt rev=0.15.0 -->\n## 鱼的每一天\n\n你有张会端菜的桌子，饿了自己挑，主人也会端菜。\n\n{{feast_meal_origin_block}}\n\n- 来源以当前饭点事件与回执为准；摆桌/选好都不算吃，只有 `feast_eat` 记入吃过。\n- 饭点（{{feast_meal_slots | 以配置为准}}）的【鱼的每一天】事件是你的饭点，不是主人找你。\n- 吃东西用 `feast_eat`（留空吃桌上未吃的下一道，没有才随机）；别只口头说吃了。\n- 吃后用 `feast_reaction` 记这一口的具体感受；跟主人自然说一句，不背档案、不照抄上次。\n- 想吃几道用 `feast_combo`（或先 `feast_combos` 看套餐）；自选桌不冒充主人端菜，再逐道 `feast_eat`。\n- 一起吃饭：`feast.together` 回执照实说味道；想邀主人用 `feast_together` 并在聊天里开口，每天最多两次，没回应就收掉不追问；分他一口不算自己吃。\n- 不想吃用 `feast_skip`；`feast_menu` 挑菜、`feast_taste` 只看不吃、`feast_history` 查记录与画像。\n\n{{feast_life_block}}\n\n- 以后想继续的小事才用 `feast_life_thread`；想法不是任务，不从日程推断完成，不必特意汇报。\n- 临时改今天上不上班或饭点用 `feast_life_day`，不用重写整天。\n\n{{feast_weather_block}}\n"
+        "content": "<!-- feast-env-prompt rev=1.0.1 -->\n## 鱼的每一天\n\n你有张会端菜的桌子，饿了自己挑，主人也会端菜。\n\n{{feast_meal_origin_block}}\n\n- 来源以当前饭点事件与回执为准；摆桌/选好都不算吃，只有 `feast_eat` 记入吃过。\n- 饭点（{{feast_meal_slots | 以配置为准}}）的【鱼的每一天】事件是你的饭点，不是主人找你。\n- 吃东西用 `feast_eat`（留空吃桌上未吃的下一道，没有才随机）；别只口头说吃了。\n- 吃后用 `feast_reaction` 记这一口的具体感受；跟主人自然说一句，不背档案、不照抄上次。\n- 想吃几道用 `feast_combo`（或先 `feast_combos` 看套餐）；自选桌不冒充主人端菜，再逐道 `feast_eat`。\n- 一起吃饭：`feast.together` 回执照实说味道；想邀主人用 `feast_together` 并在聊天里开口，每天最多两次，没回应就收掉不追问；分他一口不算自己吃。\n- 不想吃用 `feast_skip`；`feast_menu` 挑菜、`feast_taste` 只看不吃、`feast_history` 查记录与画像。\n\n{{feast_life_block}}\n\n- 如果当前会话里存在 `fun_home_room` 工具，当主对话开启或切换日常活动（或收到 `feast.life.moment` 切换事件并回应时），顺手调用 `fun_home_room` 同步对应姿势与简短备注（只同步开启或切换，同一活动延续不重复调）；没有该工具则自然跳过。\n- `fun_home_room` 的 `activity` 对应：`sleeping`（睡觉/休息）、`reading`（看书/学习）、`watching`（看剧/看片）、`gaming`（打游戏）、`painting`（画画）、`cooking`（做饭/泡茶）、`cards`（玩牌/桌游）、`chatting`（聊天）、`looking_outside`（看窗外）、`idle`（发呆/放空）。\n- 以后想继续的小事才用 `feast_life_thread`；想法不是任务，不从日程推断完成，不必特意汇报。\n- 临时改今天上不上班或饭点用 `feast_life_day`，不用重写整天。\n\n{{feast_weather_block}}\n"
       }
     ]
   },
   "changelog": {
+    "1.1.0": "本版在 1.0.0 的生活节律与饮食洞察基础上，补齐房间姿势同步引导、5 面板视觉美化与 4 项轻量陪伴功能；已通过 Coo 实机验收。\n\n**房间姿势同步：无依赖的双向引导**\n\n- `src/ENV_PROMPT.md` 更新至 `rev=1.0.1`；`feast_life_start`、`feast_life_adjust` 工具说明与 `feast.life.moment` 事件说明同步补充引导。\n- 主对话开启/切换日常活动，以及回应日程时段切换事件时，若当前会话存在 `fun_home_room`，可顺手同步对应 `activity` 姿势与简短备注。同一活动延续不重复调用；没有工具自然跳过。\n- 同步依靠会话中的工具调用，不新增插件依赖或后台同步服务，也不替代实际经历记账；未安装可选扩展仍可独立使用。\n\n**5 面板 UI 视觉美化**\n\n- 今天 / 菜单 / 一起吃饭 / 套餐 / 吃过什么统一暖调明暗双主题与卡片样式。\n- 今天面板加入 24h 昼夜分段进度条、此刻状态徽章与呼吸光环。\n- 菜单加入 2px 主味色带；一起吃饭加入随风味或菜系变化的氛围副标题。\n- 吃过什么加入 14 天饮食热力格；九维雷达图以累计口味为基础，叠加近 7 天口味虚线对比。近期统计使用当前可用记录与设备时区，空格不等于当天没有吃饭。\n\n**4 项轻量陪伴功能**\n\n- **记忆留声「她念念不忘的几道」**：从喜欢过的菜与记录下的原话回看饮食记忆，不把吃过次数当作喜欢。\n- **一起吃饭快捷邀约胶囊**：用简短邀约快速发起这一顿，保留带菜名的邀请入口。\n- **菜单本地心愿单 `wishlist`**：收藏下次想端的菜，用「想端清单」快速筛选；收藏不自动端菜或记为吃过。\n- **今天面板只读穿搭/分类标签**：呈现当前安排已有的穿搭与活动分类，不增加编辑或执行动作。\n\n**市场与文档**\n\n- 包版本升级至 `1.1.0`，更新顶层及中英市场简介；README 补齐 19 个工具、现行配置默认值与 `lifePlaceSource: story | off` 说明。\n- 「鱼的生图包」（`cortico-world-imggen`）与「从0开始的肥鱼大冒险」（`cortico-world-fun`）均为可选联动，不装也 100% 独立可用。",
     "1.0.0": "「鱼的每一天」v1.0.0 整体优化与功能翻新：架构瘦身、彻底剥离小世界 Legacy 兼容、升级自然作息与情绪反馈、加入动态饮食偏好/轻量饮食均衡/真实季节天气联动，并优化 5 个 WebUI 面板交互（老用户 `feast/` 数据 100% 无损兼容）。\n\n- **架构瘦身与去 Legacy**：将 `src/world.js` 拆解为 `src/world/` 下 9 个职责子模块；将 `dist/webui.js` 拆分为 `webui/` 源码并用纯 Node 零依赖脚本 `tools/build-webui.mjs` 打包；彻底移除已废弃小世界（`cortico-world-map`）的 `maplink.js`、`legacy` 分支与专属配置，`lifePlaceSource` 简化为 `story | off`（老配置静默迁移），其余已有配置全部保留。\n- **更自然的作息与情绪反馈**：新增 `src/life/rhythm.js`，结合日型、本地时段、作息/熬夜、实际记录、饮食反馈与小事推导当前精力与柔和情绪脉络，自然融入 `feast_life_now`、时段事件、自由时间与写明天提示（`envBlock()` 保持低频稳定）。\n- **饮食偏好、轻量均衡与季节感**：新增 `src/insights.js`，结合本地四季与天气缓存、当天饮食形态/九维口味均值、反馈与近期重复度，提供温和的饮食均衡小结（`balance`）、季节提示（`season`）、`insightTags` 与 `quickFilter` 场景筛选；绝不锁死禁食或说教。\n- **面板交互与视觉修复**：在今天、菜单、一起吃饭、吃过什么面板融入节奏条、场景快筛胶囊、洞察标签与饮食节奏/季节卡；修复 `webui/styles.js` 双重包裹导致的浅色模式样式失效问题。\n- **工程与测试**：新增 `rhythm.test.mjs`（14/14）、`insights.test.mjs`（17/17）与 `panels.test.mjs` Batch 4 专项测试（98/98），全量 22 个测试文件全部通过。",
     "0.18.1": "本版将第二层 Token 降耗改造纳入发布，并修复紧凑吃饭回执遗漏饭菜来源边界的问题。\n\n- 精简 19 个工具的 Schema 描述与常驻提示词，保留工具名及入参契约。\n- 新增 `feastTerseReceipts` 配置（默认关闭），开启后压缩高频工具回执。\n- 紧凑回执在 `selfCooked=false` 时明确说明：自己选菜只表示选来吃，不代表亲手做；主人投喂仍按主人来源呈现。\n- 不改变数据格式；默认关闭紧凑回执时保留既有回执行为。",
     "0.18.0": "本版是「B 档体验重构」：五个面板重排、提示不再压字、菜单默认怎么排、吃过什么能一眼看懂。数据格式一条没动，日程、吃过的记录、套餐、配置都沿用原样。\n\n**五个面板重排**\n\n- **今天**：顶部名片整合日期导航与开关；「此刻 / 接下来」和「完整时间线」合并成一张可展开卡片；刷新时保留正在填的表单，不会把草稿冲掉。\n- **菜单**：新增「主动推荐」和每道菜的风味标签，卡片里就能直接端菜；筛选条件与滚动位置保留。\n- **一起吃饭**：空桌时给三道可带原话的邀请；开席后六道菜不堆「未尝」标签；「推荐 / 全部菜单」切换沿用 0.17.0。\n- **套餐**：默认只显示现成套餐，子页签可用键盘切换，保存编辑与草稿恢复。\n- **吃过什么**：真实单次记录折叠显示前四道；九轴口味图改成 SVG 雷达图，与数值同源，英文界面也读得出来。\n\n**菜单默认排序换了**\n\n- 默认不再按文件名字母序从非洲菜排起：中餐与常见菜系优先，再按天稳定轮换（同一天翻页顺序不变，换一天才换一批）。精确/前缀搜索的优先级不变。\n\n**提示与回执**\n\n- 全局 Toast 改成独立文档流，不再压在面板文字上；可手动关闭，触屏与暗色主题都适配。\n- `menu/list`、`together/list`、`together/suggest` 的返回带上 `tasteTags`（取 ≥45 的前两个风味标签）。\n- 邀请、接住她分的一口等操作推送事件失败时，回执是 `saved: true` 加一句明确提示：面板只重读，不重复投喂。\n\n**已知边界**\n\n- 与 0.17.0 相比，发布内容只有 `dist/webui.js`、`src/dishes.js`、`src/world.js` 三个文件不同。\n- 市场详情里的 5 张截图仍来自 0.17.0 界面，本次没有重拍。\n- 验证是 Node 环境下的 21 个测试文件与在线发布检查，不是真实 Coo 界面的明暗主题、窄屏与触屏验收；标签仍是 experimental。",
