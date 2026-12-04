@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-self-evolution",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "describe": {
     "tools": [
       {
@@ -29,7 +29,11 @@
         },
         "tags": [
           "read"
-        ]
+        ],
+        "summary": {
+          "zh": "按 64 KiB 分页读取 UTF-8 文件或列出目录内容。",
+          "en": "Read a UTF-8 file in 64 KiB pages or list a directory."
+        }
       },
       {
         "name": "workspace_write",
@@ -55,7 +59,11 @@
         },
         "tags": [
           "write"
-        ]
+        ],
+        "summary": {
+          "zh": "独占新建 UTF-8 文件（自动建父目录）或凭 version 原子覆盖整文件。",
+          "en": "Create a new UTF-8 file or atomically replace an existing file with version."
+        }
       },
       {
         "name": "workspace_edit",
@@ -100,7 +108,11 @@
         },
         "tags": [
           "write"
-        ]
+        ],
+        "summary": {
+          "zh": "凭已读 version 对文件做单处或多处原子精确替换。",
+          "en": "Atomically replace exact text in a file checked against its read version."
+        }
       },
       {
         "name": "workspace_run",
@@ -137,7 +149,11 @@
         },
         "tags": [
           "act"
-        ]
+        ],
+        "summary": {
+          "zh": "以宿主账户权限执行本机命令或脚本，超时或 waitMs=0 自动转后台作业并完工唤醒。",
+          "en": "Run a host command or script; backgrounds on waitMs/timeout and wakes on completion."
+        }
       },
       {
         "name": "workspace_job",
@@ -164,7 +180,11 @@
         },
         "tags": [
           "act"
-        ]
+        ],
+        "summary": {
+          "zh": "列出、读取实时输出尾部或取消后台命令作业。",
+          "en": "List, read live output, or cancel background command jobs."
+        }
       }
     ],
     "events": [
@@ -176,6 +196,19 @@
           "en": "A background command ended. Read its result by job ID."
         }
       }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.workspace.envPrompt",
+        "title": "自我进化 · 环境提示词",
+        "role": "envPrompt",
+        "content": "你已挂载本机「自我进化」（Self Evolution，World ID：`workspace`）工作区底座（模式：`{{workspace.mode}}`，访问范围：{{workspace.scope}}，默认工作目录：`{{workspace.root}}`，宿主 Shell：`{{workspace.shell}}`）。\n当用户提及「自我进化」「Self Evolution」，或需要读写本机真实文件、运行终端命令与后台任务时，使用以下已启用的 `workspace_*` 工具（注意与操作 Persona 记忆文件的工具区分）：\n\n{{workspace.tools}}\n\n{{workspace.skillNote}}\n"
+      }
     ]
+  },
+  "changelog": {
+    "2.0.2": "### Added\n- **Cortina-aligned declarative WebUI (`webUi().config` & `webUi().lamps`)**: Added two JSON Schema configuration groups (`world:workspace` and `world:workspace:runtime`) with native directory pickers (`x-path`), warning indicators (`x-warning`), scaled wait seconds (`x-scale: 1000`), and toggle switches (`allowRead`, `allowWrite`, `allowExecute`, `unconfinedExecute`, `loginShell`) so operators can configure `mode`, permissions, `root`, and `jobsDir` directly in WebUI without hand-editing `config.json` or adding a frontend bundle.\n- **Live status lamps & extension icon**: Added 4-state `webUi().lamps` (`online` / `loading` / `error` / `offline`), `promptDocs[].vars` metadata for the WebUI template editor, bilingual `summary` descriptions on all 5 tools in `describe.json`, `assets/icon.svg`, `author` metadata, and `CHANGELOG.md` in published `files`.\n\n### Fixed\n- **Self-description parity (`check:extension` & Market index)**: Updated `scripts/describe.mjs` to export `prompts` (`ENV_PROMPT.md`) into `describe.json`, and aligned default `tools()` descriptions with `describe.tools` (0 `checkDescribe` warnings / failures).\n- **Dynamic pre-activation config & resilient `create()`**: `create(ctx)` now reads `ctx.cfg` dynamically before activation and keeps the WebUI configuration page accessible instead of dropping the World into `missing` when an incomplete draft (such as `workspace-write` before setting `unconfinedExecute` or disabling `allowExecute`) is saved; `preflight()` and `start()` continue enforcing all safety checks strictly.\n- **Accurate `ENV_PROMPT.md` tool & `SKILL.md` projection**: `envPromptVars()` now lists only currently enabled tools, omits the section (`null`) when no tools are enabled, and suppresses external `SKILL.md` path hints in `workspace-write` mode when `SKILL.md` lies outside `root`.",
+    "2.0.1": "### Fixed\n- Added `ENV_PROMPT.md`, `envPromptVars()`, and `webUi().promptDocs` (`role: \"envPrompt\"`) so mounted bots immediately see the `workspace_*` toolset in their `ENVIRONMENT` system prefix upon activation.",
+    "2.0.0": "### Breaking\n- **Pure zero-dependency runtime**: Removed all `@deepseek-ai/*`, `koffi`, and `zod` dependencies and `npm-shrinkwrap.json`; runtime now relies exclusively on Node.js `>= 24` built-in modules.\n- **Tool surface converged from 7 to 5**:\n  - Renamed and upgraded `workspace_create` to `workspace_write` (creates file and parent directories when `version` is omitted; atomically replaces file when `version` is provided).\n  - Removed `workspace_search` and `workspace_download` (legacy `search`, `download`, and `permissions: [\"network\"]` config keys remain accepted with a startup warning).\n  - Simplified `workspace_edit` schema to accept `edits[]` without top-level `oneOf`/`not`/`anyOf` combinators for cross-provider strict function-calling compatibility (handler retains backward compatibility with top-level `oldString`/`newString`).\n  - Removed `sinceOutputBytes` from `workspace_job` schema (`read` on a running job now returns live `outputTail` and `outputBytes`).\n- **Honest security boundaries**:\n  - `workspace-write` mode now requires explicit `unconfinedExecute: true` when `\"execute\"` is included in `permissions`, preventing silent sandbox regression on `workspace_run`.\n  - `permissions` filtering now applies in both `danger-full-access` and `workspace-write` modes.\n\n### Fixed\n- **Head + tail ring output capture**: Replaced the 64 KiB head-only buffer and double-truncation pipeline with a single stream-time head (4 KB) + tail (12 KB) ring buffer reporting exact omitted byte counts, preserving build/test failure tails.\n- **Atomic replace preserves file permissions & fsyncs**: `atomicReplace` now preserves POSIX mode bits (such as `+x` and `0600`) and flushes to disk before rename.\n- **Windows transient lock retry**: Added exponential-backoff retry for `EPERM` / `EACCES` / `EBUSY` on `rename` in both async file writes and sync job persistence.\n- **CRLF-tolerant edits**: `workspace_edit` falls back to CRLF matching and normalizes replacement newlines when an LF…"
   }
 }

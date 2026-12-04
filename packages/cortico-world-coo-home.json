@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "name": "cortico-world-coo-home",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "describe": {
     "tools": [
       {
         "name": "coo_home",
         "strict": true,
-        "description": "查询和控制独立的 coo 家园。先用 catalog 找物件、动作和作物。不适用的字段填 null。command/walk 安排单项活动；gardenPlan 用 plotIds 和 cropId 一次安排最多8块田的播种及首次浇水，自动跳过已种同作物或被其他作物占用的田，不会铲除现有作物。批量种田必须用 gardenPlan，不能逐条发送互相覆盖的播种指令。回执 accepted/queued 仅表示安排，只有 recent 或 plans 的 completed 才表示完成。status 的 schedule 表示当前作息和待完成步骤，current 为正在执行的活动；moments 提供近两天已完成的生活片段，回答今天的活动时按 localDay 筛选，只转述记录中的事实。不会操作桌面角色或衣装。 commerce 用 kind=buy/sell/tea/consume 和 lines[{itemId,quantity}] 安排购物、卖菜、茶房品茶或食用背包食品。目录 economy 包含合法商品与固定价格；先查金币、库存和预留量。只有用户明确要求才可消费或卖菜。买卖须走到便利店柜台，茶饮须走到茶房坐垫，完成才结算。付费种子每包种一畦，小葱种子无限免费。不要直接 command buy/sell/orderTea/consume。",
+        "description": "查询和控制独立的 coo 家园。先用 catalog 找物件、动作和作物。不适用的字段填 null。command/walk 安排单项活动；gardenPlan 用 plotIds 和 cropId 一次安排最多8块田的播种及首次浇水，自动跳过已种同作物或被其他作物占用的田，不会铲除现有作物。批量种田必须用 gardenPlan，不能逐条发送互相覆盖的播种指令。回执 accepted/queued 仅表示安排，只有 recent 或 plans 的 completed 才表示完成。status 的 schedule 表示当前作息和待完成步骤，current 为正在执行的活动；moments 提供近两天已完成的生活片段，回答今天的活动时按 localDay 筛选，只转述记录中的事实。不会操作桌面角色或衣装。 commerce 用 kind=buy/sell/tea/consume 和 lines[{itemId,quantity}] 安排购物、卖菜、茶房品茶或食用背包食品。目录 economy 包含合法商品与固定价格；先查金币、库存和预留量。只有用户明确要求才可消费或卖菜。买卖须走到便利店柜台，茶饮须走到茶房坐垫，完成才结算。付费种子每包种一畦，小葱种子无限免费。不要直接 command buy/sell/orderTea/consume。 同一条桌面指令先收再卖或先买种再播时，从第二步起给后续操作传 enqueue=true。已安排采收的成熟作物可用于后续订单，按实际采收结算。gardenPlan 返回 already-planned 表示前面的任务已覆盖该畦。 用户可以在可阅读的家具安排 command read，并使用 catalog.books 中的 bookId 指定书籍；一本书按章记录，只有完成的章节可当作实际读过的内容。 用户指定用收成做菜时，commerce kind=cook，每次一份，lines 选择 economy 目录中有 recipe 的菜品。eatAfter=true 会做好后去餐桌吃；否则存入背包。 只有当前对话中主人明确答应刚才的采收邀请（例如“去吧”）时才使用 acceptHarvest 和该邀请的 offerId；仅采收原先提醒的成熟作物。status 返回 life.harvestOffer。 桌面角色可以邀请主人一起看电视。仅在桌面对话中主人明确答应或拒绝刚才那次看电视邀请时，用 acceptTV 或 declineTV 和同一 offerId；收到邀请事件本身不要代主人答应。status 的 life.tvOffer 为当前有效的邀请。拒绝只结束邀请；主人未答、话题不明或已过期时不要派工。",
         "tags": [
           "read",
           "act",
@@ -24,6 +24,9 @@
             "plotIds",
             "position",
             "enqueue",
+            "bookId",
+            "eatAfter",
+            "offerId",
             "kind",
             "lines",
             "seatId"
@@ -36,6 +39,9 @@
                 "catalog",
                 "command",
                 "gardenPlan",
+                "acceptHarvest",
+                "acceptTV",
+                "declineTV",
                 "commerce",
                 "walk",
                 "cancel",
@@ -100,6 +106,30 @@
                 "null"
               ]
             },
+            "bookId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "last-tram",
+                "tea-notes",
+                "balcony-seeds",
+                null
+              ]
+            },
+            "eatAfter": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "offerId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "kind": {
               "type": [
                 "string",
@@ -110,6 +140,7 @@
                 "sell",
                 "tea",
                 "consume",
+                "cook",
                 null
               ]
             },
@@ -162,12 +193,13 @@
       },
       {
         "type": "coo-home.life",
-        "description": "从家园已完成的真实活动中选取日常片段与桌面主人分享。",
+        "description": "从已完成的家园活动中选取日常片段。晚间空闲时，Coo 也可以邀请主人一起看电视。",
         "trigger": "debounce"
       }
     ]
   },
   "changelog": {
+    "0.8.0": "- Coo can invite you to watch TV from desktop chat on a quiet evening. Accepting sends Coo to the living-room sofa. Declining leaves the evening free.\n- Finishing a drawing at the study desk displays a postcard of the neighborhood in the hallway. The latest finished piece survives interruptions and restarts.\n\n- Chain harvests, sales, shopping, cooking and meals across real locations. The life panel shows upcoming steps. The plot detail window can send Coo to collect several ripe beds in one trip. Additional garden plans account for work Coo has already accepted.\n- Cook four dishes from all eight crops. The backpack shows the portions each recipe can make and any missing ingredients. Coo can eat at the table after cooking.\n- Pick a book from either shelf and continue from the last completed chapter. Check today's or yesterday's journal for household activities, crop yields and settled transactions.\n- Desktop harvest invitations refer to the original crop cycle. Queued news survives reconnects and respects quiet hours. Home chat keeps previous exchanges when tool responses are large.\n- Reuse the character's occlusion mask while the camera, character and surrounding geometry are still.",
     "0.7.0": "- Coo follows local-time routines for breakfast, study, lunch, afternoon tea, dinner and bedtime. Each step uses the scene's furniture and saved activity clock, including when the panel is closed.\n- Night sleep lasts until 07:00 local time. Manual instructions take priority. The desktop companion can share completed routine activities through the existing home news setting.",
     "0.6.0": "- Share crop news and completed home activities with the desktop companion even when Home is closed and AI planning is off.\n- Batch ripening crops, respect local quiet hours and the daily wake budget, and keep two days of compact activity records for questions.",
     "0.5.1": "- Expand the Chinese and English marketplace descriptions with a guide to home life, gardening, shopping, tea and chat.",

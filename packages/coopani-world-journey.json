@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-journey",
-  "version": "2.15.5",
+  "version": "2.15.6",
   "describe": {
     "tools": [
       {
@@ -1339,6 +1339,7 @@
     ]
   },
   "changelog": {
+    "2.15.6": "- **修复城内通勤「瞬移」并补齐实时通勤进度条（`src/plan/dayplan.ts`、`src/ui.ts`、`src/bridge.ts`、`src/world.ts`、`dist/webui.js`）**：\n  - 城内步行、骑行、公交、地铁、打车统一按真实分钟耗时建档，不再出现前一秒上车下一秒到达的瞬移；\n  - `onWay` 补齐 `from / to / mode / departAt / arriveAt / totalMin / leftMin / progress`，面板顶部实时渲染通勤进度条并向 `journey-public.json` 透出（仅在通勤起止或路段变更时落盘，避免每分钟无意义刷盘，由 `life` 端按流逝时间动态推演剩余分钟）。\n- **新增旅行日记热开关（`src/config.ts`、`src/world.ts`、`src/world-webui.ts`、`dist/webui.js`）**：\n  - 新增 `worlds.journey.diaryEnabled`（默认开启，热生效）及面板快速切换按钮，关闭后不再提醒或写入旅行日记，避免多插件日记重叠，既有日记照常可读。\n- **接入 Gemini 原生出图协议（`src/image-backend.ts`、`src/photo.ts`、`src/world-photo.ts`、`src/world-webui.ts`、`dist/webui.js`）**：\n  - 新增 `gemini` 协议与云端预设（默认 `https://generativelanguage.googleapis.com` / `gemini-2.5-flash-image`，支持港台/海外兼容中转站与直填 `:generateContent`），走 `v1beta/models/{model}:generateContent` + `x-goog-api-key`、`inlineData` 参考图、`aspectRatio` 映射、400 降级，放行参考图且默认不裁底边水印；\n  - `saveImageSettings` 协议白名单同步放行 `gemini`。",
     "2.15.5": "- **酒店夜间具体活动直通真实五维与心情（`src/plan/leisure.ts`、`src/plan/dayplan.ts`、`src/world-plan.ts`）**：\n  - 抽取单一真相源 `hotelNightLifeEffect()` 与文案兜底 `inferHotelActionFromText()`，`stayIn()` 写入 `hotelAction`/`hotelLabel`，自动排表与手动 `journey_hotel_night` 均按真实活动发条子：如经济型冲热水澡补 `clean +50` 与好评心情、高档泡澡 `clean +55, energy +6`、健身房按 `clean -8, energy -8, fun +10, fitnessDelta +2` 结算；纯回酒店落脚歇息保留轻度 `clean +10~18`。\n- **修复跨节拍与进睡点吞掉反哺 + 及时清理已结条子（`src/world-plan.ts`、`src/world.ts`）**：\n  - `advanceBeats()` 改为逐条结算 `newlyDue` 新近跨过的节拍并置于 `sleep`/`arrive` 提前返回之前，防止从晚饭/洗澡直接跨到睡觉点时丢掉整套状态反哺；\n  - `stayTick()` 在推进节拍后顺手调用 `cleanupSpendTickets()`，及时删掉 `life` 已结回执的 `life-spend/*.json`。",
     "2.15.4": "- **三峡/长程内河峡谷游轮航程时长校准（`src/geo/modes.ts`、`src/plan/journey.ts`、`test/seat.test.mjs`）**：\n  - `hoursFor(mode, km, grade?)` 对长程内河峡谷游轮（`mode.id === 'ship' && grade?.id === 'river-cruise' && km >= 300`）按慢游停靠与过闸折算为 `Math.max(66, 4 + km / 6.5)`（如重庆↔宜昌 `472.3 km` 算出约 `76.7h` ≈ **4 天 3 晚**），不再套用 28 km/h 直航客轮速度算出不到 1 天；`inside-cabin` 与短程河轮保持原速。\n- **扩展 `sight-cf` 鱼市街分类白名单（`cloud/sight-cf/src/worker.js`）**：\n  - `STALL_CATEGORIES` 补齐 `music_media` 与 `art_print`，与 `coopani-world-life` 7 大摆摊赛道全对齐。",
     "2.15.3": "- **修复内河游轮在途照片标题误报「海上」（`src/world-photo.ts`）**：\n  - `maybePhoto()` 识别 `内河|河轮|游船|江船|画舫`，在重庆等内河航段生成「`{城市}`一带的江上」而非「海上」，远洋邮轮保持「一带的海上」。\n- **修复服饰拆词撕裂复合词与 `matchOutfitEntries` 单字误匹配（`src/world-photo.ts`）**：\n  - `splitOutfitTokens()` 保护 `和服`/`加绒`/`加厚`/`百搭`/`配饰` 等固定服饰复合词并限定汉字连接词上下文；`matchOutfitEntries()` 补齐 `tl.length >= 2` 守卫，彻底消除「和服」拆出 `\"服\"` 误配「运动服套装」及「加绒卫衣」被腰斩的问题。\n- **对齐 `journey_set_slot` schema、`commute` 补丁清理、去品牌硬编码与 `photo-e2e.mjs`（`src/describe.ts`、`describe.json`、`src/world-plan.ts`、`test/photo-e2e.mjs`）**：\n  - `journey_set_slot.spot` 示例改为本城景点表真实地标（`\"牛车水\"` / `\"小印度\"`），并注明表外餐馆/集市留空改传 `journey_photo(title=...)`；去掉 `极氪` 硬编码改用通用交通词；`applyPlanPatches` 对通勤格同步覆写空 `spot`；\n  - `test/photo-e2e.mjs` 契约断言对齐 `title` 第 6 个可选参数。",
