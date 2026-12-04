@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-qq-final",
-  "version": "0.6.58",
+  "version": "0.6.59",
   "describe": {
     "tools": [
       {
@@ -418,13 +418,21 @@
       },
       {
         "name": "qq_sticker_stats",
-        "description": "查看已自动收藏的表情包统计：总数、按情感分布、最近若干条（含情感/用处/标签/文件名）。想给 QQ 回复发表情包图片时，先调本工具拿到真实文件名（返回里的 [表情包:xxx.jpg]），再把整段 [表情包:文件名] 写进回复文本即可自动发出；不要编造不存在的文件名。",
+        "description": "查看已自动收藏的表情包统计：总数、按情感分布、默认轮换展示全库候选（含情感/用处/标签/文件名），查最近收到的用 order=recent。想给 QQ 回复发表情包图片时，先调本工具拿到真实文件名（返回里的 [表情包:xxx.jpg]），再把整段 [表情包:文件名] 写进回复文本即可自动发出；不要编造不存在的文件名。",
         "parameters": {
           "type": "object",
           "properties": {
             "limit": {
               "type": "number",
-              "description": "返回最近几条，默认 10。"
+              "description": "返回几条，默认 10。"
+            },
+            "order": {
+              "type": "string",
+              "enum": [
+                "rotate",
+                "recent"
+              ],
+              "description": "rotate 从全库轮换选择（默认），recent 按最近出现排序。"
             }
           },
           "required": []
@@ -553,7 +561,7 @@
       },
       {
         "name": "qq_qzone",
-        "description": "QQ 空间动态系列（用一个 action 选子功能）：post=发一条动态（说说，content 必填，可附图 images / 权限 permission）；delete=删除一条动态（tid）；reply=对一条动态发表评论（NapCat/SnowLuma 仅支持对整个动态评论，tid+content，comment_id 可不填；回复某条评论时在 content 里 @对方昵称 即可）；detail=查看一条动态的详情与全部评论（tid，uin=动态作者的QQ号，来自 feeds 返回）；feeds=查看好友动态列表（num）；status=查看发布器状态（开关/配额/最近动态 tid）。空友爱看用 public_capabilities 查询账号入口，public_feeds 浏览推荐，public_detail 阅读动态和首批评论，public_comments 续读评论。用 public_like 点赞、public_upvote 推、public_forward 转发到自己空间。content 必须由你（主模型）显式给出：按\"最近聊天 + 真实看法\"以第一人称写，自然有梗，1-3 句；不要空泛、不要\"我帮你记下了\"这类托管语气。",
+        "description": "QQ 空间动态系列（用一个 action 选子功能）：post=发一条动态（说说，content 必填，可附图 images / 权限 permission）；delete=删除一条动态（tid）；reply=发表评论（tid、content，好友动态还须提供贴主 uin。支持楼中楼的协议端可加 comment_id 和 comment_uin 回复父评论）；detail=查看一条动态的详情与全部评论（tid，uin=动态作者的QQ号，来自 feeds 返回）；feeds=查看好友动态列表（num）；status=查看发布器状态（开关/配额/最近动态 tid）。空友爱看用 public_capabilities 查询账号入口，public_feeds 浏览推荐，public_detail 阅读动态和首批评论，public_comments 续读评论。用 public_like 点赞、public_upvote 推、public_forward 转发到自己空间。content 必须由你（主模型）显式给出：按\"最近聊天 + 真实看法\"以第一人称写，自然有梗，1-3 句；不要空泛、不要\"我帮你记下了\"这类托管语气。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -594,7 +602,7 @@
             },
             "content": {
               "type": "string",
-              "description": "【post】动态正文（必填）：以第一人称写，结合最近聊天与记忆发表真实看法/吐槽/简介/心情。"
+              "description": "【post/reply】动态或评论正文（必填）。"
             },
             "topic": {
               "type": "string",
@@ -617,11 +625,15 @@
             },
             "uin": {
               "type": "number",
-              "description": "【detail】动态作者（贴主）的 QQ 号，来自 feeds 返回的 uin；查好友动态详情时必填，自家动态可省略。"
+              "description": "【detail/reply】贴主的 QQ 号，取自 feeds 的 uin。好友动态必填，自己的动态可省略。"
+            },
+            "comment_uin": {
+              "type": "number",
+              "description": "【reply】父评论作者的 QQ 号（取自 detail）。"
             },
             "comment_id": {
               "type": "string",
-              "description": "【reply】评论 id（可选；NapCat/SnowLuma 仅支持对整个动态发表评论，comment_id 不会被使用）。"
+              "description": "【reply】父评论 id（取自 detail）。楼中楼须和 comment_uin 成对提供，一级评论省略。"
             },
             "num": {
               "type": "number",
@@ -897,6 +909,13 @@
         }
       },
       {
+        "type": "qq.mention",
+        "description": {
+          "zh": "仅点名群的只读提醒。",
+          "en": "Read-only alert from a mention-only group."
+        }
+      },
+      {
         "type": "qq.poke",
         "description": {
           "zh": "有人戳了戳机器人,或被机器人戳。",
@@ -963,6 +982,7 @@
     ]
   },
   "changelog": {
+    "0.6.59": "- QQ 空间评论会传入好友动态作者。支持楼中楼的协议端可以指定父评论及作者。结果不明确时提示核对，避免重复发布。\n- 引用在接收时绑定同账号、同会话的本地快照。原消息缺失、过期或编号冲突时明确提示。\n- 唤醒关键词改为明文多行输入。可按群开启名单外的只读点名提醒。群限速覆盖并发发送、按编号转发和 @全体。首次主动唤醒后切换到稳定期概率。\n- B 站卡片显示视频链接和分 P，缺少可用链接时提示按标题搜索。表情候选轮换全库，发送时标记为自定义表情。显式图片标记指向缺失、损坏或不支持的文件时停止发送并说明原因。\n- 语音转写和音频附件共用 SILK 解码及 FFmpeg 配置，支持协议端通过 file 提供下载地址。修复 Windows 配置 PYTHONPATH 后本地识别服务可能无法启动的问题。\n- 发布包附带 TypeScript 源码，继续从 dist 加载。自定义补丁建议通过 PR 提交，直接修改安装目录中的文件会在升级时被覆盖。",
     "0.6.58": "- 修复私聊中机器人自己的回戳回显可能再次唤醒模型或进入未读箱的问题。好友随后再次戳机器人时仍可正常接收。\n- 修复群内刚回复就触发主动冒泡的问题（#25）。机器人在群里成功发言后，默认等待 30 分钟再在同一群主动冒泡。等待期间跳过该群，不唤醒模型、不扣主动配额。间隔按群记录并跨重启保留，可在「主动说话」设置中调整，设为 0 可关闭。",
     "0.6.57": "- 支持给机器人更换 QQ 头像。用户可以引用聊天图片并指定第几张，也可以从配置的 image 或 emoji 目录列出文件、按文件名选择。动图取首帧。\n- 支持按用户指定的名字修改机器人自己的 QQ 昵称。协议端确认成功后，AI 的 QQ 身份信息同步显示新昵称。",
     "0.6.56": "- QQ 空间设置新增「允许 AI 浏览空友爱看」开关。默认开启，已有配置升级后沿用原有行为，保存后立即生效。\n- 关闭后，AI 无法浏览推荐、读取推荐评论，也无法对推荐动态点赞、推或转发。正在读取的推荐内容不会交给 AI。普通说说与好友动态仍可使用。",
