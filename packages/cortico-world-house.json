@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-house",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "describe": {
     "tools": [
       {
@@ -124,6 +124,7 @@
     ]
   },
   "changelog": {
+    "0.5.1": "- 修复「世界与房子 → 在线资源库」封面图在 Coopanion 内置窗口中被安全策略（CSP）拦截导致仅显示文字缩略块的问题：改为由插件后台自动拉取远程封面图（支持 GitHub 与 jsDelivr 双线路镜像回退、光栅图片魔数安全校验、1 MiB 上限与 30 分钟内存缓存）并转为内嵌 `data:` 图片返回，同时对已安装的本地包支持本地封面兜底。\n- 更新拓展市场封面图标为全新雨岸微缩町主题插画头像（`assets/icon.png`，512×512）。",
     "0.5.0": "- 将全新打磨的「雨岸微缩町（Rainshore Town）」设为唯一内置默认世界（不足 0.6 MB，自带双层和风主角住宅、露天桧木汤池、河畔长椅、双层黑胶书咖内楼梯、运河拱桥、商业街与 24 个生活点位，开箱即住且无需脚本弹窗）；移出旧版内置经纬四境与 6 栋离线房子，大幅精简安装包体积。\n- 升级室内体验与行进路线：支持「智能随伙伴剖切 / 完整外观 / 全镇剖视」三模式自由切换，修复多楼层剖切悬空与黑胶书咖室内连通；补齐桥面坡度插值与全部 552 对点位无穿模寻路；升级内嵌桌宠 2D 硬件深度轮廓遮挡与近平面保护，消除俯视漏洞与第一人称擦肩闪烁。\n- 打通桌面桌宠到 3D 世界的睡/坐/起身姿态同步：桌面桌宠入睡、在床/沙发/暖桌小憩、以及拖拽/拍醒/走动起身均会自然同步到 3D 画面，同时修复边走边睡与楼上落地时序冲突。\n- 全面打磨控制台与第一人称交互：合并为「3D 世界」与「世界与房子」两页入口，支持整页直接拖放 `.zip` 自动识别安装与一键切回宜居大世界；修复输入框内按 `H`/`V`/`M`/`Esc` 误触发快捷键、关闭第一人称对话后按键失灵、衣橱换装保存及换装实时热刷新等体验细节。\n- 新增 3D 画面 3 步新手引导小卡片与顶部「？」重看按钮，更新 7 张 16:9 商店展示截图与中英双语简介，并清理调试 `.map` 文件与测试残留。",
     "0.4.14": "- Allow `world.json` to declare optional `spots`, `defaultSpot`, and `sensory` (matching `scene.json` spot schema) and accept `plots: []` when `spots` is present, so all-in-one worlds support full companion residency (`house_go`, `house_look`, sit/lie/sleep poses, persistence, sandbox walking, and first-person visit).\n- Capture and render the 360° real-world `worldBackdrop` panorama when entering placed indoor scene packs from first-person visit mode (`web/js/visit/main.js`), and allow `backdrop.js` sky dome scaling down to tight indoor `camera.far` bounds.\n- Fix the standalone first-person visit Draco decoder URL in `web/js/scenes/generic-scene-adapter.js` (`houseModuleUrl`) so Draco-compressed indoor scene packs load under `/js/visit/index.html` without `/js/visit/vendor/...` 404s.",
     "0.4.13": "- Show the companion's Coopanion avatar in the world header, with a small house emblem when no avatar is available.\n- Display the companion's world name in the header and give longer titles more room.\n- Show the selected Desktop Pet figure portrait in both Coopanion and the standalone browser, with fallbacks to the default figure portrait and companion avatar.\n- Simplify the Configuration tab to six everyday settings while preserving existing configuration keys and weather service disclosures.\n- Harden third-party adapter compatibility across `world-shell.js`, `host.js`, and `generic-scene-adapter.js`: support flat `lighting` shorthands and partial keyframes with safe defaults, accept native `THREE.Fog`/`THREE.FogExp2` in `renderPreset.fog`, guard missing `camera`/`getRooms`/`onAttach`/`onDetach` hooks, and safely ignore nullish inputs in `disposeObject3D`.\n- Distill `creator-kit/AGENT-GUIDE.md`, `creator-kit/PROMPTS.md`, and `src/creator-kit.ts` into a compact 1-page interface contract plus short prompts (treating `docs/*` and `FIRST-PERSON-GUIDE.md` as on-demand references instead of required upfront reading).",
