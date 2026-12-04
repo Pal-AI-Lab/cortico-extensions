@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "name": "cortico-world-sdr",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "sdr_status",
+        "description": "读取当前 SDR 状态：信号源是真机还是演示、是否在收、中心/收听频率、采样率、解调模式、增益、音频、rtl_tcp 端口与连接数、最近的错误。无参数。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "当前信号源、频率、模式、增益与 rtl_tcp 状态。",
+          "en": "Current source, frequency, mode, gain and rtl_tcp state."
+        }
+      },
+      {
+        "name": "sdr_spectrum",
+        "description": "读取最新一帧频谱：底噪、最强频点及其 dB，并列出前若干个峰。一次调用只报当前帧，不等待新帧。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32,
+              "description": "列出多少个最强峰，默认 6。"
+            },
+            "minDb": {
+              "type": "number",
+              "minimum": -200,
+              "maximum": 20,
+              "description": "只列高于该 dB 的峰。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "最新一帧频谱里的底噪与最强峰。",
+          "en": "Noise floor and strongest peaks in the latest frame."
+        }
+      },
+      {
+        "name": "sdr_tune",
+        "description": "调谐 SDR：设置收听频率（Hz），可选同时改解调模式、增益和采样率。返回调整后的状态。频率超出当前跨度时后端会把中心频率一起搬过去。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "freqHz": {
+              "type": "integer",
+              "minimum": 24000000,
+              "maximum": 1766000000,
+              "description": "收听频率，单位 Hz。"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "nFM",
+                "wFM",
+                "aM",
+                "uSB",
+                "lSB",
+                "rAW"
+              ],
+              "description": "解调模式。"
+            },
+            "gainDb": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60,
+              "description": "手动增益（dB）；给 auto 或省略表示自动增益。"
+            },
+            "sampleRate": {
+              "type": "integer",
+              "enum": [
+                240000,
+                480000,
+                960000,
+                1200000,
+                1440000,
+                1920000,
+                2400000,
+                2880000
+              ],
+              "description": "采样率（SPS）。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "改收听频率，可同时改模式/增益/采样率。",
+          "en": "Retune the receiver; optionally change mode, gain and sample rate."
+        }
+      },
+      {
+        "name": "sdr_receiver",
+        "description": "控制接收机：start/stop 启停读流，restart 重启后端，demo 切到演示信号，rtl 切回真机（会让后端重开设备）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "status",
+                "start",
+                "stop",
+                "restart",
+                "demo",
+                "rtl"
+              ],
+              "description": "动作。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "启停、重启，或在真机与演示信号之间切换。",
+          "en": "Start, stop, restart, or switch between hardware and demo."
+        }
+      },
+      {
+        "name": "sdr_sdrpp",
+        "description": "报告给 SDR++ 用的 rtl_tcp 地址（它用 RTL-TCP 源连这里），或按配置启动本机 SDR++。不改变接收参数。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "endpoint",
+                "launch"
+              ],
+              "description": "endpoint 只报告地址；launch 启动 SDR++。"
+            }
+          }
+        },
+        "tags": [
+          "read",
+          "act"
+        ],
+        "summary": {
+          "zh": "给 SDR++ 的 rtl_tcp 地址，或启动 SDR++。",
+          "en": "rtl_tcp endpoint for SDR++, or launch SDR++."
+        }
+      }
+    ],
+    "events": []
+  }
+}

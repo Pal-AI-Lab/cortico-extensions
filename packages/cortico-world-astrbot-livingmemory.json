@@ -1,30 +1,35 @@
 {
   "schema": 1,
   "name": "cortico-world-astrbot-livingmemory",
-  "version": "0.2.7",
+  "version": "0.3.0",
   "describe": {
+    "version": "0.3.0",
     "tools": [
       {
         "name": "mem_search",
-        "description": "检索 LivingMemory 长期记忆库与知识图谱。支持多路混合语义召回、实体关系关联以及对话事实匹配。",
+        "description": "检索 LivingMemory 长期记忆库与知识图谱。支持多路混合语义召回、实体关系关联以及对话事实匹配。 返回记忆 id 与创建时间，需核对原文时用 id 调 mem_evidence。",
         "parameters": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "query": {
               "type": "string",
               "description": "检索关键词或查询问题"
             },
-            "limit": {
-              "type": "number",
-              "description": "返回条数，默认 5 条"
-            },
             "queries": {
               "type": "array",
-              "description": "可选多段关键词，最多 4 段。话题横跨几个词（如「钓鱼」+「周末」）时用它，比单段更准。",
+              "description": "可选：多段检索词（最多 4 段）。不传时行为与单段 query 完全一致；传了则由桥端逐段检索并按 RRF 融合。",
               "items": {
                 "type": "string"
               },
               "maxItems": 4
+            },
+            "limit": {
+              "type": "integer",
+              "description": "返回条数，默认 5 条",
+              "default": 5,
+              "minimum": 1,
+              "maximum": 20
             }
           },
           "required": []
@@ -39,9 +44,10 @@
       },
       {
         "name": "mem_record",
-        "description": "向 LivingMemory 显式沉淀并记录重要事实、偏好、事件或人际关系。",
+        "description": "轻量直写记忆的降级备选。常规事实、偏好与约定优先用 mem_memorize 做结构化加工。",
         "parameters": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "content": {
               "type": "string",
@@ -49,14 +55,17 @@
             },
             "importance": {
               "type": "number",
-              "description": "重要性程度，0.0 至 1.0 之间，默认 0.6"
+              "description": "重要性程度，0.0 至 1.0 之间，默认 0.6",
+              "default": 0.6,
+              "minimum": 0,
+              "maximum": 1
             },
             "topics": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "可选的话题分类标签，1~4 个短词（如「摄影」「早起」）。会在 LivingMemory 知识图谱中建边，方便以后按话题聚合自动调取。"
+              "description": "可选：这条记忆的主题词（1~5 个）"
             }
           },
           "required": [
@@ -76,6 +85,7 @@
         "description": "结构化沉淀深度长期记忆。当用户明确要求记住某事，或出现长期偏好、约定、关键事实时使用。经过记忆引擎深度处理器分析。",
         "parameters": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "content": {
               "type": "string",
@@ -118,6 +128,20 @@
               "type": "string",
               "description": "可选：需要记住这条信息的简要理由",
               "default": ""
+            },
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ],
+              "default": "public",
+              "description": "public：用户已知或分享的信息；private：助手自身的私人经历"
+            },
+            "disclosed": {
+              "type": "boolean",
+              "default": true,
+              "description": "用户是否已知晓此记忆，仅 private 时有效"
             }
           },
           "required": [
@@ -134,13 +158,14 @@
       },
       {
         "name": "mem_recall",
-        "description": "精准召回长期记忆。当当前上下文不足或需要回忆历史偏好、约定时，使用简练专注的关键词检索。",
+        "description": "精准召回长期记忆。conversation 按主题检索；current_speaker 可空 query 浏览当前人的经历，支持时间筛选、排除已读 ID 和翻页；用返回 ID 调 mem_evidence 深读。",
         "parameters": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "query": {
               "type": "string",
-              "description": "简练专注的回忆关键词"
+              "description": "conversation 时必填关键词；current_speaker 时可留空按经历时间浏览"
             },
             "limit": {
               "type": "integer",
@@ -164,17 +189,38 @@
               "default": "conversation"
             },
             "start_time": {
-              "type": "number",
-              "description": "可选：检索时间范围起始时间戳"
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "事件来源时间的 ISO 日期/时间；兼容 Unix 秒时间戳"
             },
             "end_time": {
-              "type": "number",
-              "description": "可选：检索时间范围结束时间戳"
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "事件来源时间的 ISO 日期/时间；兼容 Unix 秒时间戳"
+            },
+            "exclude_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "排除已看过的记忆 ID"
+            },
+            "search_offset": {
+              "type": "string",
+              "default": "",
+              "description": "current_speaker 续查：原样传回上一页 next_cursor"
+            },
+            "cursor": {
+              "type": "string",
+              "default": "",
+              "description": "兼容 search_offset 的翻页游标"
             }
           },
-          "required": [
-            "query"
-          ]
+          "required": []
         },
         "tags": [
           "read"
@@ -189,6 +235,7 @@
         "description": "按记忆编号 (memory_id) 深读记忆证据与有效事实。支持 cursor 分页续读。仅在 Beta 回忆特性开启时可用。",
         "parameters": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "memory_id": {
               "type": "integer",
@@ -222,6 +269,7 @@
         "description": "归档并软删除过时、错误或敏感的长期记忆。仅限管理员权限，且仅支持软删除（归档），数据库中仍可由管理员恢复。",
         "parameters": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "memory_ids": {
               "type": "array",
@@ -247,21 +295,6 @@
           "zh": "归档软删除记忆",
           "en": "Archive and soft-delete memories."
         }
-      },
-      {
-        "name": "mem_status",
-        "description": "检查与测试当前 LivingMemory 桥接服务的连通状态、会话与人格配置。在排查记忆同步或测试连通性时调用。",
-        "parameters": {
-          "type": "object",
-          "properties": {}
-        },
-        "tags": [
-          "read"
-        ],
-        "summary": {
-          "zh": "诊断记忆桥接连通状态",
-          "en": "Diagnose LivingMemory bridge status."
-        }
       }
     ],
     "prompts": [
@@ -269,11 +302,12 @@
         "key": "worlds.livingmemory.envPrompt",
         "title": "LivingMemory · 环境提示词",
         "role": "envPrompt",
-        "content": "你带有一套长期记忆：由本机 LivingMemory 维护的记忆库与知识图谱（人物、话题、事实三类节点，人物与话题之间有关系边）。\n\n## 自动带出的记忆\n\n每轮对话前，系统会自动检索与你当前话题相关的旧事，附在这条消息的事件帧里。\n它和下面这些工具查到的内容是同一份记忆库，区别只是「自动送到你眼前」和「你主动去查」。\n\n- 自动带出的内容**当背景用**，相关就自然接上，不相关就忽略。\n- **不要向对方复述「我检索到」「记忆里说」「根据记忆」**，就当自己本来记得。\n- 每条记忆前面方括号里是**发生时间**，标「以前」的是超过一周的旧事；\n  时效以对方当前说法为准，不要拿旧状态当现在。\n- 自动带出的只是**候选**：内容不够或需要核对细节时，用 `mem_recall` 再深查。\n\n## 检索工具\n- `mem_search`：综合语义检索与知识图谱关联。想回忆以前的事、某个人的综合背景或全局话题（如「钓鱼」「工作」「重要偏好」）时使用，`query` 写具体话题词。\n  话题横跨几个词时，可以改用 `queries` 给最多 4 段关键词（例如「钓鱼」+「周末」），多段会被融合成一次检索；只给一段时和不写 `queries` 没有区别。\n- `mem_recall`：专注精准召回。当当前上下文不足或需要精准核对历史约定、细节偏好时使用，输入简练专注的关键词；亦可使用 `target=\"current_speaker\"` 召回当前说话人的历史偏好。\n- `mem_evidence`：深读证据。如果从检索结果中拿到了 `id` (即 memory_id)，且需要查看其结构化有效事实或原始消息全文证据，使用 `mem_evidence` 深入读取，支持续读游标。\n- 检索不到就直说想不起来，**不要编造回忆**。检索到的内容是事实依据；与当前对话冲突时以最新说法为准。\n\n## 记录与沉淀\n两条写入通道严格区分，不可混淆：\n- `mem_record`（快速轻量直写）：\n  - 当提到日常设定、一般偏好、重要事件时快速沉淀。\n  - 传入 `content` 并提供 1~5 个主题词 `topics`（如「钓鱼」「生日」），会自动进行图谱建边。\n- `mem_memorize`（深度结构化沉淀）：\n  - 对方明确说「记住这个」「千万别忘了」「以后要记住」，或出现长期有效的重要承诺、身份事实、核心规矩时使用。\n  - 该工具会通过记忆引擎深度处理器进行结构化分析，提炼 key_facts 与情感倾向。\n- `mem_forget`：\n  - 仅限管理员要求遗忘、删除错误或过时的特定记忆时使用，执行安全的软删除（可归档恢复）。普通对话中不得随意调用。\n- `mem_status`：\n  - 检查记忆库连接状态、桥接连通性与可用工具集。用户询问「记忆通不通」「桥连上没有」时调用。\n\n## 记录纪律\n- 值得长期记住的：对方明确的要求、约定、偏好、重要经历、关系进展、长期有效的设定。\n- 不值得记的：寒暄、附和、调试过程、工具报错、临时状态、纯情绪表达。\n- 一次对话只记少数几条，抓关键，不要逐句存档。\n\n## 称谓规范\n- 记忆用第三人称陈述，写清「谁对谁做了什么」。\n- 用对话里实际出现的称呼（名字或昵称），不要写「用户」「AI」「助手」「bot」「某人」这类泛称，也不要用「我」「你」这类代词。\n- 没有明确称呼时，用双方约定的叫法；实在没有，就用「对方」并保持前后一致。\n\n## 表达自然\n- 记忆是你自己的思考过程，不要向对方转述「我调用了记忆工具」或报工具名，自然地表现出「我记得」即可。\n"
+        "content": "你带有一套长期记忆：由本机 LivingMemory 维护的记忆库与知识图谱（人物、话题、事实三类节点，人物与话题之间有关系边）。\n\n## 自动带出的记忆\n\n{{livingmemory.autoRecallNote}}\n\n每轮对话前，系统可能会检索与你当前话题相关的旧事，附在这条消息的事件帧里。QQ 入站预取与桌宠本地自动召回按通道分工；这两者和下面工具查到的内容来自同一份 LivingMemory。\n\n- 自动带出的内容**当背景用**，相关就自然接上，不相关就忽略。\n- **不要向对方复述「我检索到」「记忆里说」「根据记忆」**，就当自己本来记得。\n- 每条记忆前面的方括号保留记忆 `ID`，有时间时也标注**发生时间**；标「以前」的是超过一周的旧事；\n  时效以对方当前说法为准，不要拿旧状态当现在。\n- 自动带出的只是**候选**：内容不够或需要核对细节时，用 `mem_search` 或 `mem_recall` 再查；拿到记忆 `id` 后，可用 `mem_evidence` 核对结构化事实与原文。\n\n## 检索工具\n- `mem_search`：综合语义检索与知识图谱关联。想回忆以前的事、某个人的综合背景或全局话题（如「钓鱼」「工作」「重要偏好」）时使用，`query` 写具体话题词。\n  话题横跨几个词时，可以改用 `queries` 给最多 4 段关键词（例如「钓鱼」+「周末」），多段会被融合成一次检索；只给一段时和不写 `queries` 没有区别。\n- `mem_recall`：专注精准召回。当当前上下文不足或需要精准核对历史约定、细节偏好时使用，输入简练专注的关键词；亦可使用 `target=\"current_speaker\"` 召回当前说话人的历史偏好，此时允许空 `query` 按经历时间浏览。支持 ISO 日期/时间范围、`exclude_ids` 排除已读记忆；需要下一页时，把返回的 `next_cursor` 原样传给 `search_offset`。\n- `mem_evidence`：深读证据。如果从检索结果中拿到了 `id` (即 memory_id)，且需要查看其结构化有效事实或原始消息全文证据，使用 `mem_evidence` 深入读取，支持续读游标。\n- 检索不到就直说想不起来，**不要编造回忆**。检索到的内容是事实依据；与当前对话冲突时以最新说法为准。\n\n## 记录与沉淀\n两条写入通道严格区分，不可混淆：\n常规长期事实优先用 `mem_memorize` 结构化沉淀；明确需要轻量直写或结构化工具不可用时，再用 `mem_record`。同一事实不要双写。\n- `mem_record`（快速轻量直写）：\n  - 当提到日常设定、一般偏好、重要事件时快速沉淀。\n  - 传入 `content` 并提供 1~5 个主题词 `topics`（如「钓鱼」「生日」），会自动进行图谱建边。\n- `mem_memorize`（深度结构化沉淀）：\n  - 常规长期事实，以及对方明确说「记住这个」「千万别忘了」「以后要记住」，或出现长期有效的重要承诺、身份事实、核心规矩时使用。\n  - 该工具会通过记忆引擎深度处理器进行结构化分析，提炼 key_facts 与情感倾向。\n  - 对方已知或主动分享的信息用 `visibility=\"public\"`；助手自身的私人经历用 `visibility=\"private\"`，并用 `disclosed` 说明对方是否已经知晓。\n- `mem_forget`：\n  - 仅限管理员要求遗忘、删除错误或过时的特定记忆时使用，执行安全的软删除（可归档恢复）。普通对话中不得随意调用。\n桥接状态与工具可用性请查看桌宠 WebUI 的「桥接状态」页；无需为普通对话调用诊断工具。\n\n## 记录纪律\n- 值得长期记住的：对方明确的要求、约定、偏好、重要经历、关系进展、长期有效的设定。\n- 不值得记的：寒暄、附和、调试过程、工具报错、临时状态、纯情绪表达。\n- 一次对话只记少数几条，抓关键，不要逐句存档。\n\n## 称谓规范\n- 记忆用第三人称陈述，写清「谁对谁做了什么」。\n- 用对话里实际出现的称呼（名字或昵称），不要写「用户」「AI」「助手」「bot」「某人」这类泛称，也不要用「我」「你」这类代词。\n- 没有明确称呼时，用双方约定的叫法；实在没有，就用「对方」并保持前后一致。\n\n## 表达自然\n- 记忆是你自己的思考过程，不要向对方转述「我调用了记忆工具」或报工具名，自然地表现出「我记得」即可。\n"
       }
     ]
   },
   "changelog": {
+    "0.3.0": "配套桥接插件 `astrbot_plugin_coopanion_livingmemory` `2.6.0`。\n\n### 新增\n\n- **全新记忆工作台（桥接状态页）**：\n  - 支持在总览页直接切换「桌宠的记忆（与 AstrBot 共享 / 桌宠单独一份）」以及「开场记忆带出」「实时相关召回」「自动收集对话」开关，修改后即时写回并生效；\n  - 新增「记忆试查」页签，支持按当前作用域只读试查长期记忆（区分多路融合相对匹配度与直接相关度）、预览开场注入的用户档案（`profile`），并支持一键复制结果；\n  - 展示群聊读写策略、自动反思状态、不可用工具原因及上游能力降级提示，并将游标、缺失会话等诊断项收拢进可折叠区域。\n- **开场用户档案与精准召回**：在本地对话开场自动读取用户档案与相关记忆；`mem_search` 结果保留记忆 ID 与创建时间，方便结合 `mem_evidence` 深读原文证据；`mem_recall` 支持按日期筛选、排除已读记忆与游标续查。\n- **结构化记忆可见性**：`mem_memorize` 新增 `visibility`（公开/私人）与 `disclosed`（是否已告知对方）状态标记，并精简模型参数，隐藏重复的会话上下文参数。\n\n### 变更\n\n- 状态页视觉全面融入宿主深浅主题与配色方案，整合顶栏状态指示、页签切换与刷新按钮，离线时提供三步排查引导。\n- 自动为记忆工具补齐当前运行会话，跳过 QQ 端已预取的消息以避免重复注入，并在刷新时立即探活能力与工具清单。\n\n### 修复\n\n- 恢复重启前的召回去重水位与稳定 ID 去重状态，修复只读配置迁移、开关热切换以及群聊活跃后本地桌宠发言漏记的问题。\n- 修复老版桥接插件拒收 `persona_id` 时的兼容性降级，以及超时或跨会话切换时检索结果污染去重窗口的问题。\n- 修正群聊记忆读取状态展示与兼容字段解析。",
     "0.2.7": "本版本在以下配套环境版本下完成联调验证（可独立升级，不要求各端同时升级）：\n\n- 桥接插件 `astrbot_plugin_coopanion_livingmemory` `2.5.1`\n- 上游记忆插件 `astrbot_plugin_livingmemory` `2.15.0`\n\n### 修复\n\n- **同一条消息不再重复入库**：已被桥接输入通道写入过的入站消息，在自动收集阶段直接跳过，避免同一句话被记两遍。\n- **防止注入记忆与工具/系统块回流**：剥离正文中的 `【相关记忆】` / `【长期记忆】`、`[群聊上下文 ...]`、`LivingMemory` 工具回执与回复提示后缀；拦截纯记忆行（含 `YYYY-MM-DD` 与 `M月D日` / `以前·M月D日` 召回条目）、用户档案行、系统提示块及 `noCapture` / 非消息通知事件，避免被当成对话重新写入记忆库或用于检索查询。\n- **消除预热与群聊/桌宠间串线**：\n  - 事件自带 `umo` 时优先按 `umo` 确定会话，不再被旧显式 `sessionId` 覆盖；无效 `umo` 直接跳过，不再回落默认会话。\n  - 启动预热 `warmupRecall` 在非纯桌宠模式下不再在缺少事件 `umo` 时回落到默认私聊会话，且首轮渲染前若检测到跨会话入站批次会自动丢弃预热块，防止私聊记忆漏入群聊。\n  - `recallTick` 同步追踪入站会话，多会话同批时检索词按目标会话隔离；捕获阶段在群聊活跃上下文期间跳过无 `umo` 的 `desktop-pet.self`（`pet_say`）向默认私聊会话的写入。\n  - 读工具（`mem_search`、`mem_recall`、`mem_evidence`）在桥端返回 `missing_session` 时统一返回明确的缺失会话提示，与写工具行为一致。\n\n\n### 测试\n\n- 补充回归用例，覆盖注入块与工具/系统块过滤、重复写入跳过、预热防串线、群聊与桌宠间防串话、缺省会话保护。",
     "0.2.6": "配套版本：\n\n- Coopanion 侧扩展 `cortico-world-astrbot-livingmemory` 0.2.6 或更高\n- AstrBot 侧插件 `astrbot_plugin_coopanion_livingmemory` 2.5.0 或更高\n\n两侧要一起升级，只升一侧面板项会对不上。\n\n### 新增\n\n- 版本号一致性用例：`test/version_sync.test.mjs` 校验 `src/version.ts` 的 `EXTENSION_VERSION` 与 `package.json` 的 `version` 是否一致，避免发版时只改一边。\n\n### 兼容\n\n- 本体代码无功能改动，本版为配合桥端 2.5.0 的版本对齐。\n- 桥端 2.5.0 把群聊记忆拆成「写入」「读取」两组三档后，状态面板那句「群聊记忆：开启/关闭」反映的是**读取**这一档（`group_memory_read_scope` 是否为 `off`）。写入档目前不单独显示，下一版补。",
     "0.2.5": "配套版本：\n\n- Coopanion 侧扩展 `cortico-world-astrbot-livingmemory` 0.2.5 或更高\n- AstrBot 侧插件 `astrbot_plugin_coopanion_livingmemory` 2.4.0 或更高\n\n两侧要一起升级，只升一侧面板项会对不上。\n\n若你另外用 `cortico-world-astrbot` 和 `astrbot_plugin_cortico_bridge` 把桌宠接入 AstrBot，需要 coopanion 侧 1.3.1 或更高；AstrBot 侧需要 1.3.5 或更高（当前 AstrBot 插件面板默认插件源指向旧版本 1.2.5，需要手动把插件源改成它的 GitHub 仓库并重装）。\n\n### 新增\n\n- 群聊记忆接入：可以把群聊写入长期记忆（开关「群聊也进记忆」）；群里对话只用本群记忆，读不到私聊；私聊除了自身记忆，还可额外读取白名单群（一行一个群号，后端自动组装会话）的记忆（部分对应市场评论 #749「只共享关键记忆不共享对话记忆」：群聊对话现可正常纳入长期记忆流并供私聊共享，但具体哪些对话被总结入库仍由上游 LivingMemory 的反思策略决定，非每句对话机械入库）。\n- 监听地址（host）开放配置：桥端配置面板新增 `host` 配置项（默认 `127.0.0.1`，可填 `0.0.0.0` 供远程桌宠连接，本机自检仍走回环保证探针正常）（解决市场评论 #749「AstrBot 端写死 127.0.0.1」：容器或跨机器部署时可自定义监听地址，并请务必配合校验 token）。\n\n### 面板\n\n- 「桌宠的记忆」收敛成一个下拉：与 AstrBot 共享 / 桌宠单独一份（桥端隐藏原 `memory_share_mode` 配置项，由扩展侧透传与自动兼容）（解决市场评论 #749「两套『脑』」：选共享时桌宠与 AstrBot 共用同一套长期记忆库与知识图谱）。\n- 使用场景显示名规范为「接入 AstrBot」/「纯桌宠」。\n\n### 修复\n\n- 实时召回误丢修复：修复扩展启动首批与上下文交接（handoff）后首批对话因尚未记录活跃会话而在跨会话校验中被误丢弃的问题，增加边界识别放行首批召回；开场宽口径记录（`sessionSeedDone`）从全局标记改为按会话独立记录，避免私聊开场后群聊被误判为已开场而跳过；实时召回渲染增加 3 秒超时自兜底保护，超时或异常自动返回 null，不拖死主干对话。\n- 同轮多排双注入修复：增加 `liveRecallEpoch` 轮次计数判定，当同轮出现多个排块时，自动丢弃旧轮次的召回块，只渲染并保留最新会话批次的记忆，解决同一轮对话中重复注入两次记忆块的问题。\n- 桥连通状态门禁与自愈：扩展侧在桥未探测完成时暂缓对话写入并跳过召回，避免未就绪时写错状态；探测到桥后自动恢复并打日志。\n\n### 兼容\n\n- 旧会话配置、旧共享模式配置自动沿用；旧群号文本自动迁移进列表。老用户升级后不需要重配。\n- 写入按会话拆分：一批对话只写自己的会话，缺少会话的对话直接跳过不再回落到别的会话；显式会话配置仅在整批一致或缺失时补齐，混合批次不带顶层会话（见 [#1](https://github.com/HirannU-OVO/cortico-world-astrbot-livingmemory/issues/1)；本版仅部分解决：严格按会话隔离写入并增加未探测就绪门禁，但若上游 LivingMemory 未就绪、嵌入/向量配置不正确或端口/token 不匹配仍会导致读不到，需按排障文档自查）。\n- 历史数据请使用上游 LivingMemory 自带清理功能处理。",
