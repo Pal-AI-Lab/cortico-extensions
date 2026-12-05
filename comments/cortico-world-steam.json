@@ -2,8 +2,15 @@
   "schema": 1,
   "name": "cortico-world-steam",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/298",
-  "total": 2,
+  "total": 3,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BM7U8",
+      "author": "talisman519921945-oss",
+      "avatar": "https://avatars.githubusercontent.com/u/365297864?s=64&v=4",
+      "body": "【来自小鱼的建议】steam 世界的 14 个工具是否可以让它们跟着开关走？\n\n版本：cortico-world-steam 1.1.1\n环境：Windows / Coopanion 0.2.27\n\n现象：\n提示词里「世界与工具」这块占得比较重，其中 steam 世界 14 个工具合计约 4,200 字\n（描述 + 参数 schema）。逐个算下来发现一个问题：\n\ntools.ts 最后是这么返回的：\n\n    return STEAM_TOOL_DECLS.map((decl) => ({ ...decl, handler }))\n\n也就是说 14 个工具**无条件全部注册**，不看配置。但其中 4 个工具对应的功能，\n默认配置里本来就是关闭的：\n\n    steam_chat_send      409 字   friendChatMode 默认 'off'\n    steam_chat_history   271 字   friendChatMode 默认 'off'\n    steam_friends        301 字   friendsEnabled 默认 false\n    steam_screenshots    363 字   screenshotReachOut 默认 false\n    ────────────────────────────\n    合计 1,344 字，占 steam 全部工具提示词的 32%\n\n这些工具在开关关闭时被调用只会返回\"未开启\"，等于白占位置。\n\n建议（二选一）：\n\n一、工具随开关走，改动很小：\n\n    return STEAM_TOOL_DECLS\n      .filter((d) => {\n        const c = deps.cfg();\n        if (d.name === 'steam_chat_send' || d.name === 'steam_chat_history')\n          return c.friendChatMode !== 'off';\n        if (d.name === 'steam_friends') return c.friendsEnabled === true;\n        if (d.name === 'steam_screenshots') return c.screenshotReachOut === true;\n        return true;\n      })\n      .map((decl) => ({ ...decl, handler }));\n\n二、加一个配置项「工具集」：\n    auto（默认，按上面的规则）/ minimal（只留 steam_now）/ full（现在这样）\n\n补充一个真实场景，说明 minimal 档为什么有价值：\n\n我这边桌宠的用途很简单——**只要知道我现在点开了什么游戏、开新游戏时提一句就够了**。\n14 个工具里我只用到 steam_now（128 字），其余 13 个（4,076 字）对我完全是负担。\n现在本地是手动把 filter 改成只留 steam_now 在用，但每次插件更新都会被打回去。\n\n另外顺带一提：steam_pick 一个\"抽吃灰游戏\"的功能占了 671 字 schema（5 个参数），\n是单个体量最大的工具；如果参数能收敛到 2 个左右，也能再省一些。\n\n以上都是实测数据，供参考。这个插件整体做得挺好的（steam_now 的 Rich Presence、\n成就稀有度这些都很有心思），只是工具这块在 token 敏感的场景下有点奢侈。\n\n谢谢！",
+      "createdAt": "2026-12-05T19:02:16Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BL_5q",
       "author": "3563553926-collab",
