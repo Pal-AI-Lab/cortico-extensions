@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-fun",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "describe": {
     "tools": [
       {
@@ -39,6 +39,154 @@
           "zh": "查询当前地点，按营业状态和拥挤度排序；可筛选或列出全部。",
           "en": "Query available places ranked by opening hours and crowd; filter by kind or list all."
         }
+      },
+      {
+        "name": "fun_place_save",
+        "description": "新建或修改用户自建地点，不可修改内置预设，不支持删除。新建不传 id，name、desc 必填且不可重名；编辑须传已有自建地点 id，仅更新所传字段。areas 为可逛项目；可用 setHome:true 设为住所。描写只写场景，不写路线、坐标或方向。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "编辑时填已有自建地点 ID；新建省略。"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 40,
+              "description": "地点名，新建必填。"
+            },
+            "desc": {
+              "type": "string",
+              "maxLength": 400,
+              "description": "地点描写，新建必填。"
+            },
+            "aliases": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "tags": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "maxLength": 20
+              }
+            },
+            "kind": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "hours": {
+              "type": "object",
+              "properties": {
+                "open": {
+                  "type": "string"
+                },
+                "close": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "open",
+                "close"
+              ],
+              "additionalProperties": false
+            },
+            "crowd": {
+              "type": "string",
+              "enum": [
+                "quiet",
+                "normal",
+                "packed"
+              ]
+            },
+            "recommendedOutfit": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "areas": {
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "description": "可逛项目；非空时成为可玩场所，空数组清空项目。"
+            },
+            "souvenirs": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "photoSpots": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "randomEvents": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "food": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "verb": {
+                      "type": "string",
+                      "enum": [
+                        "吃",
+                        "喝"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 30
+                      }
+                    }
+                  },
+                  "required": [
+                    "verb",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "style": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "setHome": {
+              "type": "boolean",
+              "description": "true = 保存成功后将该地点设为当前住所。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
       },
       {
         "name": "fun_go",
@@ -608,11 +756,12 @@
         "key": "worlds.fun.env",
         "title": "从0开始的肥鱼大冒险",
         "role": "envPrompt",
-        "content": "## 从0开始的肥鱼大冒险\n\n出游按 `fun_places` → `fun_go`（续逛带 tripId）→ `fun_wander` → `fun_home`；地点与收获以回执为准，行程/珍藏按需查 `fun_journal`。\n\n- `fun_home_room` 是画面非经历；`pendingLine` 仅供复制。主对话开启或切换日常活动时，顺手调用 `fun_home_room` 同步姿势与备注：`sleeping` 睡觉休息、`reading` 看书学习、`watching` 看剧看片、`gaming` 打游戏、`painting` 画画、`cooking` 做饭泡茶、`cards` 玩牌桌游、`chatting` 聊天、`looking_outside` 看窗外、`idle` 发呆放空。仅同步活动开启或切换，不因同一活动延续而重复调用；以行程 id/runId 作 `sourceRef` 防重，不自动互写，也不写入出游经历。若会话同时有生活日程与房间画面，回家或换活动时也可同步姿势，或用 `feast_life_play` 记经历。\n- 配图用 `imggen_draw`，`scene` / `outfits` 用正名，只画真实场景；库里没找到就省略。吃喝只记品类，不等于「鱼的每一天」的吃饭记账；开启联动且实际用 `feast_menu` → `feast_eat` 才形容味道，否则别形容味道。不会探测其他扩展，也不依赖其他 World。\n- 出门可用 `feast_life_now` 查日程、`feast_life_adjust` 写当天；没联动就跳过。本插件无定时器，是否出门由日程和主对话决定。时段影响项目，历史不编造；预设删不掉，只能恢复。\n- 故事同参数 10 分钟内见 `unchanged` 就停；上下文断了才加 `full:true`。\n- 群聊不要每看到一句就调用 `fun_story_act`；等大家表态完再以 `actions:[{who,say}]` 一次提交，一次只推进一回合。过早提交用 `intent:\"redo\"` 补充重跑。\n\n{{fun_places_block}}\n"
+        "content": "## 从0开始的肥鱼大冒险\n\n出游按 `fun_places` → `fun_go`（续逛带 tripId）→ `fun_wander` → `fun_home`；地点与收获以回执为准，行程/珍藏按需查 `fun_journal`。\n\n- `fun_place_save` 只新建或修改自建地点，不可改内置预设；可按需 `setHome: true` 设住所。\n- `fun_home_room` 是画面非经历；`pendingLine` 仅供复制。主对话开启或切换日常活动时，顺手调用 `fun_home_room` 同步姿势与备注：`sleeping` 睡觉休息、`reading` 看书学习、`watching` 看剧看片、`gaming` 打游戏、`painting` 画画、`cooking` 做饭泡茶、`cards` 玩牌桌游、`chatting` 聊天、`looking_outside` 看窗外、`idle` 发呆放空。仅同步活动开启或切换，不因同一活动延续而重复调用；以行程 id/runId 作 `sourceRef` 防重，不自动互写，也不写入出游经历。若会话同时有生活日程与房间画面，回家或换活动时也可同步姿势，或用 `feast_life_play` 记经历。\n- 配图用 `imggen_draw`，`scene` / `outfits` 用正名，只画真实场景；库里没找到就省略。吃喝只记品类，不等于「鱼的每一天」的吃饭记账；开启联动且实际用 `feast_menu` → `feast_eat` 才形容味道，否则别形容味道。不会探测其他扩展，也不依赖其他 World。\n- 出门可用 `feast_life_now` 查日程、`feast_life_adjust` 写当天；没联动就跳过。本插件无定时器，是否出门由日程和主对话决定。时段影响项目，历史不编造；预设删不掉，只能恢复。\n- 故事同参数 10 分钟内见 `unchanged` 就停；上下文断了才加 `full:true`。\n- 群聊不要每看到一句就调用 `fun_story_act`；等大家表态完再以 `actions:[{who,say}]` 一次提交，一次只推进一回合。过早提交用 `intent:\"redo\"` 补充重跑。\n\n{{fun_places_block}}\n"
       }
     ]
   },
   "changelog": {
+    "0.9.3": "- **新增桌宠自建/编辑地点工具 `fun_place_save`**：允许桌宠在对话中新建 `user-*` 自建地点或修改已有自建地点，拒绝修改内置 20 处预设与删除操作；支持 `setHome: true` 保存后直接设为当前住所，复用重名、安全文本与防方向词校验。\n- **体验反馈三项修复**：`fun_places` 详细推荐附带当前时段首句样子摘要（进门前看得出长啥样）；漫展（`con`）与游乐场、庙会、电影院、动物园、猫咖等高频场所补齐 `food` 品类（不写味道、严守跨 World 隔离），漫展内可直接原地喝饮品；`fun_home` 非精简回执在买回纪念品后补齐收进纪念册与摆件槽位的去向说明。\n- **地点册与家面板体验升级**：地点册新增「粘贴导入」编辑/预览双页签（兼容 `little-world` 地点卡、单地点及 `{ place }` 包装，支持直接导入或填入表单微调）、新建「居家小屋 / 街角小店 / 户外去处」三套地点模板与「顺便设为住所」复选框、详情页「导出 JSON」与预设覆盖红绿 Diff 对比、工具栏快捷筛选胶囊及表单实时 Unicode 字数/方向词行内校验；「鱼的家」HUD 联动展示当前住所名并支持一键跳转至出游/地点册面板。",
     "0.9.2": "- **跨 World 联动开关默认关闭**：`funShareAfter`（含兼容别名 `funAskReport`）与 `funTasteFromFeast` 默认值改为 `false`，避免向未安装「鱼的每一天」的用户默认推荐 `feast_life_adjust` / `feast_life_play` / `feast_eat` 等外部工具；`fun_go` 进门与 `fun_home` 回家回执严格受 `funShareAfter` 开关控制。已安装联动插件的用户可在设置中按需手动开启。\n- **文档与测试同步**：更新配置说明、安装脚本默认键与用户手册，并补充默认关闭态的联动隔离回归校验。",
     "0.9.1": "- **「鱼的家」沉浸式改版**：去掉外围标题和长折叠表单，房间铺满舞台，顶部用手账 HUD 显示状态，底部换成悬浮毛玻璃 Dock，只留「换姿势 / 留灯 / 记一笔 / 装修」4 个按钮；换姿势点开是向上弹出的 `2×5` 网格气泡。宽屏（`>=560px`）保持 `16:9`，窄屏（`<560px`）自动切为 `4:5`，给角色和按钮留足空间。\n- **房间里的小细节**：心愿便利贴移到右上角，编辑框在画面中间打开；出门入口变成木牌挂件，角色有呼吸、睡觉时的 `zZz`、随时段变化的粒子，点一下还会冒出台词气泡。「装修房间」收进「摆件与心愿 / 换装与位置 / 快照与备份」3 页签弹窗；移除没有声音的白噪音收音机，并强化 `ENV_PROMPT.md` 与 `fun_home_room` 的日常活动姿势同步指引。\n- **故事出游页给正文留足高度**：不再把整张对话卡片锁死在固定高度，为 `.sw-reading` 阅读区保留充足的可读空间，去掉顶部渐隐遮罩；收紧自由模式开关条和输入区的间距，窄屏网格改用 `minmax(0, 1fr)`，避免正文被挤住或撑出屏幕。\n- **自由故事告别时补齐结局**：`close` / `fun_home` 归档前，会自动检查已经满足条件的 `ends` 结局，补上 `ended` 与 `endingNodeId`，不打断玩家最后的告别回合；加强 DM 提示词，提醒主持及时收尾。`parseFreeOutput` 也能从回复中唯一的 fenced JSON 代码块里完整取出 JSON，不截坏内容。\n- **回忆页换成 GitHub 风格分支选择器**：同一个故事玩过多趟时，用分支图标、下拉选择器和版本计数来切换；切换条放在对应记忆卡片顶部，不再悬浮在卡片网格外面。",
     "0.9.0": "- **四个面板整体翻新**：家 / 自己去逛 / 故事手账 / 回忆手账统一主题与卡片语言；去掉顶部「新手快速开始」横幅，空状态改在面板内引导；窄屏与「减少动态效果」各有对应布局。\n- **家：纪念品摆件与小心愿回来**：窗台、书桌、矮柜三个固定槽位可摆已收集的纪念品，下面写一条 40 字小心愿；去对应地点逛完回家会自动达成。房间布局导出/导入、姿势、背景、画架照旧。\n- **出游心愿与熟客徽章**：在「自己去逛」提示她此刻想去的地方，开放时可顺势出发；地点卡片显示熟客度，未踏足地点不显示「去过」字样。\n- **回忆图鉴与明信片**：「回忆手账」展示每趟行程的明信片，珍藏柜新增全地点探索进度与已收集纪念品总数。\n- **本地配图提示**：行程详情可生成并复制地点、事件与纪念品提示；剪贴板不可用时提供只读文本框，不访问其他 World 目录。\n- **故事手账：世界书、导演备注、快捷动作与分支**：故事包可带最多 24 条 `lorebook`，按关键词随轮注入（每轮最多 2 条）；1 行 `authorNote` 持久保存；舞台上有快捷动作胶囊；节点可「从此重演 / 开新分支」，回看里能在主线与分支间切换。\n- **故事卡与地点卡导出 PNG 再导入**：卡片把故事包 / 地点写进 PNG 文本块，纯本地零依赖；导入前校验，坏卡不覆盖现有数据。\n- **鱼自己玩改走主对话**：宿主未注入 `host.cognition` 时，由 Coo 主对话通过 `host.pushEvent`（`fun_story_autoplay`）接 `fun_story_act` 连续演到结束，不走外部接口；「鱼的家」姿势由 `ENV_PROMPT` 与 `fun_home_room` 描述引导按需同步。\n- **内部重构**：`world.js` 从 4,185 行拆到 807 行（`outing-service` / `journal-service` / `story-runtime` / `place-service` / `home-service`），四面板共用 `webui/shared`；仍是 15 个工具、0 个事件，无数据迁移。",
