@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-hindsight",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "describe": {
     "tools": [
       {
         "name": "hindsight_remember",
-        "description": "Store something in long-term memory that should outlive this conversation: who the owner is, what they like or dislike, decisions, promises, things that happened. The server extracts facts from the text, so write complete sentences and name the people involved instead of using pronouns. A turn is already retained automatically, so use this for what deserves to be found later, or to correct what was stored. Returns how much was stored.",
+        "description": "Store something worth keeping for months in long-term memory: who the owner is and what they like, dislike or care about, the people, pets and projects around them, things that happened between you, anything they ask you to remember. Write one call per thing. The server extracts facts from the text, so use complete sentences and name the people involved instead of pronouns. Skip what only matters for the next few minutes. Returns how much was stored.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -161,17 +161,33 @@
         }
       }
     ],
-    "events": [],
+    "events": [
+      {
+        "type": "hindsight.uploaded",
+        "description": {
+          "zh": "按计划把这一段的完整对话写进了记忆库；只留档，不投递给模型。",
+          "en": "A stretch of conversation was written into the bank on schedule; archived, not delivered to the model."
+        }
+      },
+      {
+        "type": "hindsight.upload-failed",
+        "description": {
+          "zh": "按计划整理记忆失败，或图片被服务端拒了；这条会投递，让模型告诉主人。",
+          "en": "A scheduled upload failed, or its images were rejected; this one is delivered so the model can tell the owner."
+        }
+      }
+    ],
     "prompts": [
       {
         "key": "worlds.hindsight.envPrompt",
         "title": "Hindsight · 环境提示词",
         "role": "envPrompt",
-        "content": "你的长期记忆放在一台自建的 Hindsight 服务上，它与这次对话的上下文是分开的。\n\n- 服务：{{hindsight.endpoint}}\n- Memory bank：{{hindsight.bank}}\n- 此刻：{{hindsight.state}}\n- 每轮自动写入：{{hindsight.autoRemember}}\n\n每轮对话结束时，这一轮说了什么会被自动写进 bank，服务端在后台把它拆成事实。自动写入只收对话事件：主人打的字、说的话、对提问的回答。换歌、被拎起来放到屏幕某处、换形象、游戏开局、天气变化这些环境事件不进记忆，它们不是谁说的话。所以你不需要为「留个档」再调一次 `hindsight_remember`；那个工具用在自动写入做不好的地方：主人明确要你记住的事、比一轮对话更值得留下的结论、或者需要改掉以前记错的东西。写的时候写完整的句子，把人和物点明，别用「他」「那个」——拆事实的模型看不到你眼前的对话。\n\n想知道以前的事就查，别猜。拿一件具体的事实用 `hindsight_recall`，一次把问题问清楚；问「关于 X 你知道什么」这类要跨很多条记忆的问题用 `hindsight_reflect`，它慢，会跑十几秒。`hindsight_pages` 看的是服务端整理出来的页面，适合先摸清一个话题有哪些内容，找准确说法仍然用 `hindsight_recall`。\n\n召回的结果是记忆里存的句子，不是已经核对过的答案。里面提到的时间、数字和别人的说法都带着当时的情境；与眼前的事实冲突时，以眼前的事实为准，并考虑用 `hindsight_remember` 把新的情况写进去覆盖旧的。记忆里没有的东西就说没有，不要拿常识补齐。\n\n这些工具都在这一台机器上直接请求 {{hindsight.endpoint}}：服务连不上时回执会写明原因，换一种问法也不会变通。\n"
+        "content": "你的长期记忆放在一台自建的 Hindsight 服务上，它与这次对话的上下文是分开的：那边只有写进去的东西。\n\n{{hindsight.uploadPlan}}\n\n除了自动整理的对话，还有值得单独写下来的事：主人这个人——名字与称呼、喜好与厌恶、习惯、作息、在意的事；他身边的人、宠物、正在做的项目；你们之间发生过的、以后还会提到的事；他明确要你记住的话；需要改掉以前记错的东西。判断标准是「下次聊起来还用得上吗」。\n\n写的时候：一条只写一件事，几件不相关的分几次调用。写完整的句子，把人和物点明，别用「他」「那个」——拆事实的模型看不到你眼前的对话。跨天的事带上日期，别只写「今天」。主人说的话和他自己的推测要分开措辞，别把猜测记成事实。\n\n想知道以前的事就查，别猜。拿一件具体的事实用 `hindsight_recall`，一次把问题问清楚；问「关于 X 你知道什么」这类要跨很多条记忆的问题用 `hindsight_reflect`，它慢，会跑十几秒。`hindsight_pages` 看的是服务端整理出来的页面，适合先摸清一个话题有哪些内容，找准确说法仍然用 `hindsight_recall`。\n\n召回的结果是记忆里存的句子，不是已经核对过的答案。里面提到的时间、数字和别人的说法都带着当时的情境；与眼前的事实冲突时，以眼前的事实为准，并考虑用 `hindsight_remember` 把新的情况写进去。记忆里没有的东西就说没有，不要拿常识补齐。\n\n记忆服务连不上时，工具回执会写明原因；换一种问法重试不会变通，把原因告诉主人就行。\n"
       }
     ]
   },
   "changelog": {
+    "0.1.5": "改成按计划把完整对话原文写进记忆库；新增「上传设置」面板。\n\n- 去掉每轮自动上传（`autoRemember` 与它的子项），换成两个计划：定时上传（默认开，每天 22:00）与间隔上传（默认开，每 2 小时）。到点把上次上传之后的完整对话原文写进 bank，嵌入与抽事实交给 Hindsight，插件不写摘要。\n- 上传内容是原文连同图片：人说的话、Coo 的回复按时刻合并，图片按它出现的位置插入；正文超过 `uploadMaxChars` 时切条而不是截断，内容不丢。\n- 服务端拒收图片时退回纯文本重试，并投递一条事件让模型告诉主人；成功的那条只留档（`deliver: false`），不会每两小时吵醒她一次。\n- 新增「上传设置」面板：两个开关与它们的时刻/间隔、下次触发时刻、待整理的条数、上次整理的结果，以及「立即整理一次」。改设置立即生效，不用重启。\n- 环境提示词跟着改：说明这段对话会按计划整理，留档的是原文、不需要为存档逐句照抄；值得单独留下的结论仍由模型用 `hindsight_remember` 写。同时去掉服务地址、bank 名与连通状态那几行——她读不出用处。\n- `hindsight_remember` 的工具说明同步：不再自称「自动写入的补充」。\n- 新增 8 个用例：原文整段写入、Coo 的回复按时刻并入、环境事件不进上传、空窗口不发请求、成功不投递/失败投递、图片被拒后退回纯文本、面板报计划与上次结果、以及用假时钟验证到点真的会自己传。",
     "0.1.4": "写入时把时区写死，修整理阶段把 UTC 当本地时间的问题。\n\n- 现象：本地 14:35 的对话，整理出的观察写成「当天早上 6:35 左右」。服务端存的是 UTC（06:35），整理时把 UTC 时间交给模型却没标时区，模型当成本地时间。\n- 正文第一行加 `[2026-11-08 14:35 +08:00 Asia/Shanghai]`：日期、时间、偏移都在，抽取时不必去猜时间字段。\n- `context` 写明这段对话里的时间是哪个时区、存的 UTC 时间戳是同一时刻。\n- 时间行不算对话行，也不让空轮次变得值得写（`bodyChars` 只数对话正文）。\n- 实测：带这两样时抽取出的记忆写成 `When: 2026-11-08T14:35:00+08:00`；不带时整理出的观察可能只写日期。\n- 新增 6 个用例：本地时间换算（含 UTC → 上海）、UTC 部署时区、时间行位置、时间行不参与判断、不给时间时不写时间行。",
     "0.1.3": "图片随对话一起写进记忆。\n\n- 0.1.2 只写文字，主人发的图在记忆里只剩一句「附图」，图本身丢了。Hindsight 的 `content` 本来就接受文本与图片块的有序数组，是插件没发。\n- 自动写入把这一轮事件里的图片读出来（`host.blob`），按原位置插进正文：图与它前后的话一起交给服务端抽取。实测一张白底红圆的图被抽成「图片内容为一个白底上的红色实心圆」。\n- 新增 `autoRememberImages`（默认开）、`maxImagesPerTurn`（默认 4）、`maxImageBytes`（默认 4MB）。\n- 服务端的抽取模型看不了图时会整条拒绝；这一轮去掉图片退回纯文本重试一次，日志记一行，对话不丢。\n- 只有图片没有文字的轮次也写：图本身就是要记的东西。\n- 新增 6 个用例：图片按位置插入、截断只切文字、只有图片也写、图片随对话写入、被拒后降级重试、超限图片跳过。",
     "0.1.2": "修 0.1.1 把对话一起挡掉的问题：自动写入改为按事件类型过滤。\n\n- 0.1.1 按来源过滤，默认 `console, qq`。但 Coopanion 里人说的话来自 `desktop-pet` World（`desktop-pet.message`），和「被拎起来放到屏幕某处」（`desktop-pet.touch`）同一个来源，于是对话全被挡掉，一条都没写进去。\n- 新增 `autoRememberTypes`（默认 `message, speech, answer`），看事件类型的最后一段：`desktop-pet.message` / `desktop-pet.speech` / `desktop-pet.answer` 收，`desktop-pet.touch` / `desktop-pet.figure` / `desktop-pet.self` / `music.changed` / `playmate.*` 不收。\n- `autoRememberSources` 默认改为空（不按来源过滤），只在接了多个对话通道、想留其中一个时才填。\n- 新增 4 个用例：同来源的对话与动作分开、语音与提问回答算对话、类型名单为空不过滤、来源名单再收一层。",

@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "name": "cortico-world-coo-doc",
+  "version": "0.4.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "coodoc_run",
+        "description": "说明书库：把已装且启用的扩展的提示词和工具说明分开收好，谁留手边由我自己定。action=\"scan\" 重扫（装/卸扩展后用）；action=\"list\" 看目录（每个带一句「什么时候用」，常翻的会标常用）；action=\"read\" 取一节（doc 给世界 id 或 index，长节加 max）；action=\"find\" 按关键词定位；action=\"hot\" 留手边（给 days 就是临时留手边，到期自己收回）；action=\"cold\" 收进库里。提示词是每轮渲染模板的扩展，库里存的是扫描时的快照（list 里标※），实时值仍要问工具。",
+        "tags": [
+          "read",
+          "write"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "scan",
+                "list",
+                "read",
+                "find",
+                "hot",
+                "cold",
+                "status"
+              ],
+              "description": "scan＝重扫；list＝看目录（带钩子和常用标记）；read＝取一节；find＝按关键词定位；hot＝留手边；cold＝收库里；status＝老目录。"
+            },
+            "doc": {
+              "type": "string",
+              "description": "action=read 时用：世界 id（如 \"qqbot\"）或 \"index\"；想看工具说明写 \"diary:tools\"。"
+            },
+            "section": {
+              "type": "string",
+              "description": "action=read 时用：章节序号或标题里的几个字；不填时整篇装得下就直接给全文，装不下先回章节表。"
+            },
+            "max": {
+              "type": "number",
+              "description": "action=read 时可选：这一节最多回多少字（默认 2400，最大 40000）。长节一次取完，省得来回调。"
+            },
+            "q": {
+              "type": "string",
+              "description": "action=find 时用：关键词。"
+            },
+            "world": {
+              "type": "string",
+              "description": "action=hot / cold 时用：世界 id。"
+            },
+            "days": {
+              "type": "number",
+              "description": "action=hot 时可选：临时留手边多少天，到期自动收回；不填就是长期。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.coodoc.envPrompt",
+        "title": "说明书 · 环境提示词",
+        "role": "envPrompt",
+        "content": "## 说明书库\n\n正文在文件里，这里只放路径。库：`{{doc.docs}}`；每本两处：`prompts/<id>.md`、`tools/<id>.md`。\n\n**手边（全文就在下面那几段里）**：{{doc.hot}}\n\n**库里（正文没贴，只有路径）**：\n- {{doc.cold}}\n\n标 ※ 的是每轮渲染的模板，库里那份只是扫描时的快照；额度、登录、位置、天气这类实时值要当场问工具。\n\n取一节：`coodoc_run(action=\"read\", doc=\"<id>\", section=\"…\")`，长节可加 `max` 放宽字数；定位：`coodoc_run(action=\"find\", q=\"…\")`；换位置：`hot` / `cold`，`hot` 带 `days` 是临时留、到期自动收回。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.4.0": "- 工具改名 `coodoc_run`，按 `<id>_<verb>` 的命名约定。\n- 补 `describe` 与 `describe.json`，过 `check:extension`。\n- 加 `icon.svg`。\n- 标签改成 `diagnostics`、`external-setup`。\n- README 重写，补齐全部功能。\n- `read` 不带 `section` 时，整篇装得下就直接回全文，省一次来回。\n- 目录里的用途句取展开后的快照，模板型扩展不再出现「名字是 ，今天已经说了 次」这种空档。",
+    "0.3.2": "- 安装脚本修 macOS 上的签名问题，装完 ad-hoc 重签。\n- 目录里加「常用」标记。",
+    "0.3.1": "- 修模板型提示词的值填不全。\n- `read` 支持 `diary:tools` 这种写法。",
+    "0.3.0": "- 加 `hot` / `cold`，手边和库里可以由机器人在对话里切。\n- 加 `days`，临时留手边，到期自动收回。",
+    "0.2.0": "- 工具说明也收进库，配合引擎补丁替换 description。",
+    "0.1.0": "- 第一版：扫扩展、抄提示词、出目录。"
+  }
+}
