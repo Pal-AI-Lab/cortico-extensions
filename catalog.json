@@ -1780,7 +1780,7 @@
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
         "up": 32,
         "down": 0,
-        "comments": 99
+        "comments": 101
       }
     },
     "@wocwang/cortico-world-rvc-for-coopanion": {
@@ -2267,6 +2267,86 @@
         "comments": 0
       }
     },
+    "coopani-world-agent-bridge": {
+      "kind": "world",
+      "version": "0.1.4",
+      "displayName": "工坊传书",
+      "description": "工坊传书（需 Coopanion 0.2.22+）：通过纯本地目录信箱，打通外部 AI 编程助手（Antigravity / Claude Code / Cursor / Codex / WorkBuddy 等）与桌宠的双向简报与便签传递。",
+      "locales": {
+        "zh": {
+          "displayName": "工坊传书",
+          "description": "工坊传书（需 Coopanion 0.2.22+）：通过纯本地目录协议，打通外部 AI 编程工坊与桌宠的双向传书信箱。\n\n**它怎么工作。** 在本地独立交换目录的 `from-agent/inbox/` 收到外部助手（Antigravity / Claude Code / Cursor / Codex / WorkBuddy 等）写下的 `.md`/`.txt` 简报后，等文件写入稳定（且自动等待 0 字节空文件写完）即推送客观观察事件并原子移入 `archived/`（重启零重放）。\n\n**桌宠能做什么。** 能向外部工坊写下外发便签与委托（外部移入 `done/` 后会收到「已被取走」回执）、按时间倒序翻看归档或待取便签列表，以及分段阅读被截断的长简报正文。\n\n**它不会做的事。** 不读取你的代码仓库、终端画面、报错日志或 IDE 登录态，不拉起外部子进程，也不替桌宠改写 `workspace/` 记忆文件。\n\n**装完怎么用。** 在「工坊传书」面板点击「选择文件夹切换…」选定本宠专属空目录（禁止指向宿主或 `dataDir`；内置 `.agent-bridge-owner.json` 多宠独占防撞锁），再切换你常用的编程助手标签一键复制接入指令贴入对应规则文件即可。\n\n**已知限制。** 仅支持纯文本与 `.md`/`.txt` 简报，图片或二进制附件会跳过并提示；支持设置单篇直出字数与单日入站限流，超长正文可按需分段读取。"
+        },
+        "en": {
+          "displayName": "Agent Bridge",
+          "description": "Agent Bridge (Needs Coopanion 0.2.22+): A local folder mailbox connecting external AI coding agents (Antigravity, Claude Code, Cursor, Codex, WorkBuddy, etc.) with your desktop companion.\n\n**How it works.** Watches an isolated exchange directory configured by you: when an external agent writes a `.md` or `.txt` brief into `from-agent/inbox/`, the extension waits for non-empty write stability, pushes an objective observation event, and atomically moves the file into `archived/` (zero replay across restarts).\n\n**What your companion can do.** Leave notes or handoffs for external coding agents in `to-agent/outbox/` (and receive a receipt once moved to `done/`), browse recent archived or pending note metadata newest-first, and read long truncated briefs in pages.\n\n**What it does NOT do.** Never reads your code repository, terminal output, IDE credentials, or companion `workspace/` memory; never spawns external processes or touches host directories.\n\n**Setup.** Open the Agent Bridge panel, click \"Choose Folder...\" (or enter an isolated `bridgeDir` that does not overlap host or `dataDir`; includes a multi-companion lock via `.agent-bridge-owner.json`), and copy the ready-to-paste instructions for your coding agent.\n\n**Limitations.** Plain text `.md`/`.txt` only; binary files and images are skipped with a warning. Supports configurable inline character cap and daily inbound limit."
+        }
+      },
+      "author": "Mr.Q",
+      "maintainers": [
+        "fatessd"
+      ],
+      "license": "MIT",
+      "keywords": [
+        "cortico-world",
+        "cortico",
+        "agent-bridge",
+        "antigravity",
+        "claude-code",
+        "cursor",
+        "codex",
+        "coding-agent",
+        "companion"
+      ],
+      "links": {
+        "npm": "https://www.npmjs.com/package/coopani-world-agent-bridge"
+      },
+      "created": "2026-12-05T16:38:28.948Z",
+      "published": "2026-12-05T16:39:45.080Z",
+      "versionCount": 2,
+      "official": false,
+      "isNew": true,
+      "declaredTags": [
+        "apps",
+        "local",
+        "external-setup"
+      ],
+      "tags": [
+        "apps",
+        "companion",
+        "local",
+        "external-setup"
+      ],
+      "icon": "assets/coopani-world-agent-bridge/icon.svg",
+      "downloads": {
+        "total": 0,
+        "month": 0,
+        "week": 0
+      },
+      "summary": {
+        "tools": 3,
+        "events": 3,
+        "toolTokens": 667,
+        "envPromptTokens": 0
+      },
+      "changelog": {
+        "versions": [
+          "0.1.4",
+          "0.1.3",
+          "0.1.2",
+          "0.1.1",
+          "0.1.0"
+        ],
+        "url": "https://unpkg.com/coopani-world-agent-bridge@0.1.4/CHANGELOG.md"
+      },
+      "discussion": {
+        "number": 1287,
+        "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1287",
+        "up": 0,
+        "down": 0,
+        "comments": 0
+      }
+    },
     "coopani-world-fish-ride": {
       "kind": "world",
       "version": "1.2.0",
@@ -2372,7 +2452,7 @@
     },
     "coopani-world-journey": {
       "kind": "world",
-      "version": "2.15.10",
+      "version": "2.15.12",
       "displayName": "大肥鱼环游世界",
       "description": "大肥鱼环游世界 · 195城实时旅行，出行住宿经济调优、城镇出行折扣联动、总服一键填入与模块化多模型提示词编辑器，与模拟鱼生双向联动。（需 Coopani 0.2.22+｜QQ 群 284525159）",
       "locales": {
@@ -2410,8 +2490,8 @@
         "linux"
       ],
       "created": "2026-10-31T10:26:02.461Z",
-      "published": "2026-12-05T09:36:52.127Z",
-      "versionCount": 232,
+      "published": "2026-12-05T11:56:09.198Z",
+      "versionCount": 234,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -2441,6 +2521,8 @@
       },
       "changelog": {
         "versions": [
+          "2.15.12",
+          "2.15.11",
           "2.15.10",
           "2.15.9",
           "2.15.8",
@@ -2693,14 +2775,14 @@
       "discussion": {
         "number": 586,
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/586",
-        "up": 15,
+        "up": 16,
         "down": 1,
         "comments": 82
       }
     },
     "coopani-world-life": {
       "kind": "world",
-      "version": "2.1.16",
+      "version": "2.1.19",
       "displayName": "模拟鱼生",
       "description": "模拟鱼生 v2.1.15 · 101职业含艺术赛道、五分区家园45件装饰、双账户钱包、六大学识、家庭账本、创意工坊，以及原生生活生图与模块化提示词（原作者 frost77r）。（需 Coopani 0.2.22+｜QQ 群 284525159）",
       "locales": {
@@ -2736,8 +2818,8 @@
         "bugs": "https://github.com/fateSSD/coopani-world-life/issues"
       },
       "created": "2026-11-15T03:01:26.063Z",
-      "published": "2026-12-05T09:33:42.853Z",
-      "versionCount": 81,
+      "published": "2026-12-05T15:08:33.923Z",
+      "versionCount": 84,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -2757,11 +2839,14 @@
       "summary": {
         "tools": 35,
         "events": 19,
-        "toolTokens": 6660,
+        "toolTokens": 6707,
         "envPromptTokens": 0
       },
       "changelog": {
         "versions": [
+          "2.1.19",
+          "2.1.18",
+          "2.1.17",
           "2.1.16",
           "2.1.15",
           "2.1.14",
@@ -2843,7 +2928,7 @@
       "discussion": {
         "number": 940,
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/940",
-        "up": 2,
+        "up": 3,
         "down": 0,
         "comments": 17
       }
@@ -8499,7 +8584,7 @@
       "published": "2026-12-05T03:37:39.670Z",
       "versionCount": 17,
       "official": false,
-      "isNew": true,
+      "isNew": false,
       "declaredTags": [
         "game",
         "local"
@@ -9688,9 +9773,9 @@
     },
     "cortico-world-coo-doc": {
       "kind": "world",
-      "version": "0.4.0",
+      "version": "0.4.3",
       "displayName": "说明书",
-      "description": "说明书库：把已装且启用扩展的环境提示词和工具说明抄成 docs/ 下的文件，系统提示词里只留一句「什么时候用」加路径；哪几本留在手边、哪几本收进库里，由机器人在对话里自己切（hot / cold，可临时留几天、到期自动收回）。附带每 5 分钟自动扫一遍新装扩展、目录与常用标记、按节读取和关键词定位、模板型提示词的扫描快照与实时值提醒，以及可选的引擎补丁，把工具说明也缩成一句加路径。",
+      "description": "说明书库：把已装且启用扩展的环境提示词和工具说明抄成 docs/ 下的文件，系统提示词里只留一句「什么时候用」加路径；哪几本留在手边、哪几本收进库里，由机器人在对话里自己切（hot / cold，可临时留几天、到期自动收回）。附带每 5 分钟自动扫一遍新装扩展、目录与常用标记、按节读取和关键词定位、模板型提示词的扫描快照与实时值提醒；Windows 的 install.ps1、macOS 与 Linux 的 install.sh 随包发出，可选地给引擎打补丁，把工具说明也缩成一句加路径。",
       "maintainers": [
         "zcz2006"
       ],
@@ -9707,8 +9792,8 @@
         "npm": "https://www.npmjs.com/package/cortico-world-coo-doc"
       },
       "created": "2026-12-05T10:15:33.801Z",
-      "published": "2026-12-05T10:17:10.145Z",
-      "versionCount": 2,
+      "published": "2026-12-05T11:15:39.204Z",
+      "versionCount": 4,
       "official": false,
       "isNew": true,
       "declaredTags": [
@@ -9729,10 +9814,13 @@
         "tools": 1,
         "events": 0,
         "toolTokens": 446,
-        "envPromptTokens": 150
+        "envPromptTokens": 153
       },
       "changelog": {
         "versions": [
+          "0.4.3",
+          "0.4.2",
+          "0.4.1",
           "0.4.0",
           "0.3.2",
           "0.3.1",
@@ -9740,7 +9828,7 @@
           "0.2.0",
           "0.1.0"
         ],
-        "url": "https://unpkg.com/cortico-world-coo-doc@0.4.0/CHANGELOG.md"
+        "url": "https://unpkg.com/cortico-world-coo-doc@0.4.3/CHANGELOG.md"
       },
       "discussion": {
         "number": 1284,
@@ -9752,7 +9840,7 @@
     },
     "cortico-world-coo-home": {
       "kind": "world",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "displayName": "coo家园",
       "description": "Bring your current Coopanion character and outfit into a miniature Japanese neighborhood on a rainy night.\n\n• Explore the street. Rotate, zoom, follow your companion, or switch between four wall views to see inside.\n• Spend time at home. Click furniture t",
       "locales": {
@@ -9782,8 +9870,8 @@
         "bugs": "https://github.com/FelixHenrikChristian/coopanion-plugins/issues"
       },
       "created": "2026-11-15T17:56:34.557Z",
-      "published": "2026-12-04T11:42:06.708Z",
-      "versionCount": 7,
+      "published": "2026-12-05T14:25:10.512Z",
+      "versionCount": 8,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -9822,6 +9910,7 @@
       },
       "changelog": {
         "versions": [
+          "0.8.1",
           "0.8.0",
           "0.7.0",
           "0.6.0",
@@ -10162,7 +10251,7 @@
     },
     "cortico-world-coolink": {
       "kind": "world",
-      "version": "0.3.13",
+      "version": "0.3.14",
       "displayName": "CooLink",
       "description": "Cortico World: discover or meet other Coos through a hub, chat with text and pictures, and put their sprites on the desktop",
       "locales": {
@@ -10194,8 +10283,8 @@
         "bugs": "https://github.com/bluemika111/cortico-world-coolink/issues"
       },
       "created": "2026-12-02T02:10:44.566Z",
-      "published": "2026-12-03T15:26:39.499Z",
-      "versionCount": 5,
+      "published": "2026-12-05T13:24:49.658Z",
+      "versionCount": 6,
       "official": false,
       "isNew": true,
       "tags": [],
@@ -10212,6 +10301,7 @@
       },
       "changelog": {
         "versions": [
+          "0.3.14",
           "0.3.13",
           "0.3.12",
           "0.3.11",
@@ -18091,9 +18181,9 @@
     },
     "cortico-world-life": {
       "kind": "world",
-      "version": "0.3.11",
+      "version": "0.3.13",
       "displayName": "小屋世界",
-      "description": "一座会自己过日子的小城。开局五选一,青溪、白塘、南屿、安河、松岭,挑一座落户,起手 3000 金币,头一个月房钱是送的。五座城一百多处地方、一百四十多种玩法:钓鱼(六十九种鱼分在河塘溪海四种水,按月份咬钩,图鉴一格一种)、进深山拍野物(四十头分五片地形)、种田、养鸡、打工、摆摊、雇人、拍卖、出城住几天;每处都写着营业时间,钟跟着城市时区走,按当地时间开门关门、吃饭睡觉。不联网、不收集数据。有 bug、想聊天,QQ 群 1135121517,或 B 站搜「星云or星眠」",
+      "description": "一座会自己过日子的小城。开局五选一,青溪、白塘、南屿、安河、松岭,挑一座落户,起手 3000 金币,头一个月房钱是送的。五座城一百多处地方、一百四十多种玩法:钓鱼(六十九种鱼分在河塘溪海四种水,按月份咬钩,图鉴一格一种)、进深山拍野物(四十头分五片地形)、种田、养鸡、打工、摆摊、雇人、拍卖、出城住几天;还有一间游戏厅——斗地主、谁是卧底、五子棋、象棋、麻将五张桌子,大肥鱼自己会找桌子坐下打,你在一旁能看整局的过程。每处都写着营业时间,钟跟着城市时区走,按当地时间开门关门、吃饭睡觉。不联网、不收集数据。有",
       "author": "星云double",
       "maintainers": [
         "yunyun-fish"
@@ -18113,8 +18203,8 @@
         "npm": "https://www.npmjs.com/package/cortico-world-life"
       },
       "created": "2026-11-11T11:05:13.802Z",
-      "published": "2026-12-05T05:27:35.737Z",
-      "versionCount": 31,
+      "published": "2026-12-05T14:09:00.787Z",
+      "versionCount": 33,
       "official": false,
       "isNew": false,
       "tags": [
@@ -18127,6 +18217,8 @@
       },
       "changelog": {
         "versions": [
+          "0.3.13",
+          "0.3.12",
           "0.3.11",
           "0.3.10",
           "0.3.9",
@@ -18140,7 +18232,7 @@
           "0.3.1",
           "0.3.0"
         ],
-        "url": "https://unpkg.com/cortico-world-life@0.3.11/CHANGELOG.md"
+        "url": "https://unpkg.com/cortico-world-life@0.3.13/CHANGELOG.md"
       },
       "discussion": {
         "number": 881,
@@ -20088,9 +20180,9 @@
       "discussion": {
         "number": 859,
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/859",
-        "up": 0,
+        "up": 1,
         "down": 0,
-        "comments": 0
+        "comments": 1
       }
     },
     "cortico-world-milkcoo-app": {
@@ -23063,7 +23155,7 @@
     },
     "cortico-world-parlor": {
       "kind": "world",
-      "version": "0.59.0",
+      "version": "0.59.1",
       "displayName": "鲸语茶室",
       "description": "鲸语茶室是 Coo 与家长的共享客厅。支持聊天、说书、斗地主、四彩牌、狼人杀、五子棋、中国象棋、围棋、飞行棋、麻将和快局大富翁，提供网页牌桌与家长观战页。反馈 QQ 群 1061389211。",
       "locales": {
@@ -23122,8 +23214,8 @@
         "bugs": "https://github.com/biliye/cortico-world-parlor/issues"
       },
       "created": "2026-10-30T12:05:22.925Z",
-      "published": "2026-12-03T08:21:37.973Z",
-      "versionCount": 76,
+      "published": "2026-12-05T10:57:02.726Z",
+      "versionCount": 77,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -23152,6 +23244,7 @@
       },
       "changelog": {
         "versions": [
+          "0.59.1",
           "0.59.0",
           "0.58.0",
           "0.57.0",
@@ -23452,6 +23545,98 @@
       "discussion": {
         "number": 1104,
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1104",
+        "up": 0,
+        "down": 0,
+        "comments": 0
+      }
+    },
+    "cortico-world-peak": {
+      "kind": "world",
+      "version": "0.12.3",
+      "displayName": "PEAK 攀登伴侣",
+      "description": "《PEAK》游戏内 3D 联机悬浮伴侣 World 扩展：与 BepInEx 5 Mod PeakCompanion 本地桥接通信，提供状态感知、3D 地形探路、本地 FunASR 多人并发语音、3D 气泡发声与绝境救援抉择。",
+      "locales": {
+        "zh": {
+          "displayName": "PEAK 攀登伴侣",
+          "description": "《PEAK》游戏内悬浮伴侣 World：连接本地 BepInEx 5 Mod，读取玩家与队友攀登状态、高空离屏探路与 3D 地形扫描、本地 FunASR 多人并发语音、头顶 3D 气泡与伴侣 TTS 开口发声（含 12kHz ADPCM 分片联机广播）、攀爬拉一把与双叙事兜底。"
+        },
+        "en": {
+          "displayName": "PEAK Companion",
+          "description": "In-game 3D floating companion World for PEAK via BepInEx 5 local bridge: player/teammate telemetry, offscreen scout camera & 3D terrain scan, local FunASR concurrent voice STT, 3D head bubbles, TTS speech with chunked co-op broadcast, helping hand, and narrative rescues."
+        }
+      },
+      "author": "云纪 & 云洄",
+      "maintainers": [
+        "unnori"
+      ],
+      "license": "MIT",
+      "keywords": [
+        "cortico-world",
+        "cortico",
+        "game",
+        "peak",
+        "bepinex",
+        "companion"
+      ],
+      "links": {
+        "npm": "https://www.npmjs.com/package/cortico-world-peak",
+        "repository": "https://github.com/Unnori/cortico-world-peak",
+        "homepage": "https://github.com/Unnori/cortico-world-peak#readme",
+        "bugs": "https://github.com/Unnori/cortico-world-peak/issues"
+      },
+      "os": [
+        "win32"
+      ],
+      "created": "2026-12-05T10:49:47.694Z",
+      "published": "2026-12-05T10:51:54.589Z",
+      "versionCount": 2,
+      "official": false,
+      "isNew": true,
+      "declaredTags": [
+        "game",
+        "external-setup",
+        "experimental"
+      ],
+      "tags": [
+        "game",
+        "companion",
+        "external-setup",
+        "experimental"
+      ],
+      "icon": "assets/cortico-world-peak/icon.png",
+      "downloads": {
+        "total": 0,
+        "month": 0,
+        "week": 0
+      },
+      "summary": {
+        "tools": 8,
+        "events": 8,
+        "toolTokens": 1241,
+        "envPromptTokens": 336
+      },
+      "changelog": {
+        "versions": [
+          "0.12.3",
+          "0.12.1",
+          "0.12.0",
+          "0.11.6",
+          "0.11.5",
+          "0.11.4",
+          "0.11.3",
+          "0.9.1",
+          "0.9.0",
+          "0.8.3",
+          "0.8.0",
+          "0.6.1",
+          "0.5.0",
+          "0.1.0"
+        ],
+        "url": "https://github.com/Unnori/cortico-world-peak/blob/HEAD/CHANGELOG.md"
+      },
+      "discussion": {
+        "number": 1288,
+        "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1288",
         "up": 0,
         "down": 0,
         "comments": 0
@@ -28702,7 +28887,7 @@
     },
     "cortico-world-skillinstall": {
       "kind": "world",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "displayName": "技能管理器",
       "description": "Cortico World：通用技能管理器。从任意 git 仓 / 任意 https 直链 / 本机任意目录装 skill，默认只允许预览、不写入、不执行",
       "maintainers": [
@@ -28719,8 +28904,8 @@
         "npm": "https://www.npmjs.com/package/cortico-world-skillinstall"
       },
       "created": "2026-12-05T05:31:13.322Z",
-      "published": "2026-12-05T05:33:20.406Z",
-      "versionCount": 2,
+      "published": "2026-12-05T11:20:34.066Z",
+      "versionCount": 3,
       "official": false,
       "isNew": true,
       "declaredTags": [
@@ -28733,6 +28918,7 @@
         "memory",
         "internal-state"
       ],
+      "icon": "assets/cortico-world-skillinstall/icon.webp",
       "downloads": {
         "total": 0,
         "month": 0,
@@ -28746,6 +28932,7 @@
       },
       "changelog": {
         "versions": [
+          "0.7.1",
           "0.7.0",
           "0.6.0",
           "0.5.0",
@@ -28754,7 +28941,7 @@
           "0.2.0",
           "0.1.0"
         ],
-        "url": "https://unpkg.com/cortico-world-skillinstall@0.7.0/CHANGELOG.md"
+        "url": "https://unpkg.com/cortico-world-skillinstall@0.7.1/CHANGELOG.md"
       },
       "discussion": {
         "number": 1282,
@@ -31044,7 +31231,7 @@
     },
     "cortico-world-telegram": {
       "kind": "world",
-      "version": "0.44.1",
+      "version": "0.45.0",
       "displayName": "Telegram",
       "description": "Coopanion（Cortico）World：用真实的 Telegram 个人账号收发消息、媒体与表情，和桌面版/手机同时在线。A real Telegram personal account over MTProto, side by side with Desktop and mobile.",
       "locales": {
@@ -31075,8 +31262,8 @@
         "bugs": "https://github.com/480902880/cortico-world-telegram/issues"
       },
       "created": "2026-11-13T12:39:17.919Z",
-      "published": "2026-11-26T18:38:46.421Z",
-      "versionCount": 6,
+      "published": "2026-12-05T12:26:40.501Z",
+      "versionCount": 7,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -31096,11 +31283,12 @@
       "summary": {
         "tools": 47,
         "events": 2,
-        "toolTokens": 7022,
+        "toolTokens": 7323,
         "envPromptTokens": 0
       },
       "changelog": {
         "versions": [
+          "0.45.0",
           "0.44.1",
           "0.44.0",
           "0.43.1",
@@ -32893,7 +33081,7 @@
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1198",
         "up": 2,
         "down": 0,
-        "comments": 4
+        "comments": 5
       }
     },
     "cortico-world-wardrobe-studio": {
@@ -35059,6 +35247,68 @@
         "up": 0,
         "down": 0,
         "comments": 1
+      }
+    },
+    "manyfish": {
+      "kind": "world",
+      "version": "0.2.0",
+      "displayName": "Manyfish",
+      "description": "Manyfish: a Cortico World that hatches more Coopanion desktop pets as full sibling instances, sharing the provider keys and extensions of the current one",
+      "locales": {
+        "zh": {
+          "displayName": "好多鱼",
+          "description": "在桌面上再孵化一只真正的桌宠：新实例有自己的数据目录、形象和人格，provider 密钥和扩展与当前实例共用；两只各自是完整实例，关掉其中一只不影响另一只。"
+        },
+        "en": {
+          "displayName": "Manyfish",
+          "description": "Hatches another real desktop pet: a second Coopanion instance with its own data directory, figure and persona, sharing the provider keys and extensions of this one. Each pet is a full instance and can be closed on its own."
+        }
+      },
+      "author": "bluemika111",
+      "maintainers": [
+        "bluemika"
+      ],
+      "license": "MIT",
+      "keywords": [
+        "cortico-world",
+        "cortico",
+        "coopanion",
+        "desktop-pet",
+        "multi-instance",
+        "manyfish"
+      ],
+      "links": {
+        "npm": "https://www.npmjs.com/package/manyfish",
+        "repository": "https://github.com/bluemika111/manyfish",
+        "homepage": "https://github.com/bluemika111/manyfish",
+        "bugs": "https://github.com/bluemika111/manyfish/issues"
+      },
+      "os": [
+        "win32"
+      ],
+      "created": "2026-12-05T14:20:20.112Z",
+      "published": "2026-12-05T14:21:36.974Z",
+      "versionCount": 2,
+      "official": false,
+      "isNew": true,
+      "tags": [],
+      "downloads": {
+        "total": 0,
+        "month": 0,
+        "week": 0
+      },
+      "summary": {
+        "tools": 0,
+        "events": 0,
+        "toolTokens": 0,
+        "envPromptTokens": 0
+      },
+      "discussion": {
+        "number": 1289,
+        "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1289",
+        "up": 0,
+        "down": 0,
+        "comments": 0
       }
     },
     "pet-balance-world": {

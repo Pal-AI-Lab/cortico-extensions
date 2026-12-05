@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-telegram",
-  "version": "0.44.1",
+  "version": "0.45.0",
   "describe": {
     "id": "telegram",
     "label": "Telegram",
@@ -421,17 +421,17 @@
       },
       {
         "name": "telegram_send_message",
-        "description": "Send a text message as this Telegram account. `to` is a numeric chat id (negative for groups and channels). Use `reply_to` to quote a specific message in the same chat.",
+        "description": "Send a text message as this Telegram account. `to` accepts a numeric chat id (negative for groups/channels), @username, or name. Long messages (>4096 chars) are split automatically. Use `[DisplayName](tg://user?id=123456)` to produce a native clickable Telegram @mention.",
         "parameters": {
           "type": "object",
           "properties": {
             "to": {
               "type": "string",
-              "description": "Numeric chat id, e.g. 123456789 or -1001234567890."
+              "description": "Chat id (e.g. 123456789 or -1001234567890), @username, or name."
             },
             "text": {
               "type": "string",
-              "description": "Message body. Plain text unless it looks like markup."
+              "description": "Plain text body (other Markdown is NOT parsed, except `[name](tg://user?id=123456)` for native @mentions)."
             },
             "reply_to": {
               "type": "integer",
@@ -452,8 +452,8 @@
           "speak"
         ],
         "summary": {
-          "zh": "以本账号向指定会话发一条文字消息（可引用回复）。",
-          "en": "Sends a text message as this account, optionally quoting a message."
+          "zh": "以本账号发文字（支持引用、话题、原生 @提及 与超 4096 字自动分段）。",
+          "en": "Sends a text message as this account (supports replies, topics, native @mentions and auto-chunking >4096 chars)."
         }
       },
       {
@@ -724,13 +724,13 @@
       },
       {
         "name": "telegram_download_media",
-        "description": "Download the media attached to one Telegram message (photo, video, audio, voice, document) to local disk. Images are also attached to the result so you can look at them directly.",
+        "description": "Download the media attached to one Telegram message (photo, video, audio, voice, document) to local disk. Images (and audio/voice notes when the active model accepts audio) are attached to the result directly.",
         "parameters": {
           "type": "object",
           "properties": {
             "chat": {
               "type": "string",
-              "description": "Numeric chat id the message belongs to."
+              "description": "Chat id, @username, or name the message belongs to."
             },
             "message_id": {
               "type": "integer",
@@ -747,19 +747,19 @@
           "read"
         ],
         "summary": {
-          "zh": "把某条消息里的图片/视频/语音/文件下载到本地；图片会顺便附给你看。",
-          "en": "Downloads one message's media; images are attached so the model can see them."
+          "zh": "把某条消息里的图片/视频/语音/文件下载到本地；图片和（支持音频模型时的）语音会直接附带。",
+          "en": "Downloads one message's media; images (and audio when the active model accepts audio) are attached directly."
         }
       },
       {
         "name": "telegram_send_media",
-        "description": "Send a local file as this Telegram account: photo, video, audio or document. Set as_voice=true for an audio file to be sent as a voice message (requires .ogg/.opus).",
+        "description": "Send a local file as this Telegram account: voice message, song/audio, photo, video, or document. Use THIS tool for voice notes and files (there is no telegram_send_voice or telegram_send_file tool). Set as_voice=true to send as a Telegram voice note — .wav/.mp3/etc. are automatically converted to .ogg/.opus via ffmpeg.",
         "parameters": {
           "type": "object",
           "properties": {
             "to": {
               "type": "string",
-              "description": "Numeric chat id."
+              "description": "Chat id, @username, or name."
             },
             "file_path": {
               "type": "string",
@@ -771,7 +771,15 @@
             },
             "as_voice": {
               "type": "boolean",
-              "description": "Send as a voice message (ogg/opus only)."
+              "description": "Send as a Telegram voice note (auto-converts .wav/.mp3/etc. to ogg/opus via ffmpeg)."
+            },
+            "reply_to": {
+              "type": "integer",
+              "description": "Quote this message id in the same chat."
+            },
+            "topic": {
+              "type": "integer",
+              "description": "Forum topic id (top message id of the topic)."
             }
           },
           "required": [
@@ -784,8 +792,8 @@
           "speak"
         ],
         "summary": {
-          "zh": "把本地文件以本账号发出去（图片/视频/音频/文件，可当语音条）。",
-          "en": "Sends a local file as this account, optionally as a voice message."
+          "zh": "发本地文件（语音条/歌/图/视频/文件统一走它；as_voice 自动转 ogg/opus，支持引用与话题）。",
+          "en": "Sends a local file (voice note, song, photo, video or document; as_voice auto-converts via ffmpeg; supports reply/topic)."
         }
       },
       {
@@ -805,6 +813,14 @@
             "caption": {
               "type": "string",
               "description": "Caption for the album."
+            },
+            "reply_to": {
+              "type": "integer",
+              "description": "Quote this message id."
+            },
+            "topic": {
+              "type": "integer",
+              "description": "Forum topic id (top message id of the topic)."
             }
           },
           "required": [
@@ -817,8 +833,8 @@
           "speak"
         ],
         "summary": {
-          "zh": "一次发 2–10 张图（相册）。",
-          "en": "Sends 2–10 photos as one album."
+          "zh": "一次发 2–10 张图/视频（相册，支持引用与话题）。",
+          "en": "Sends 2–10 photos/videos as one album, with optional reply/topic."
         }
       },
       {
@@ -1073,6 +1089,10 @@
             "reply_to": {
               "type": "integer",
               "description": "Quote this message id."
+            },
+            "topic": {
+              "type": "integer",
+              "description": "Forum topic id (top message id of the topic)."
             }
           },
           "required": [
@@ -1084,8 +1104,8 @@
           "speak"
         ],
         "summary": {
-          "zh": "发一个表情：来自 Telegram 包（序号/emoji）或本地表情包目录的文件。",
-          "en": "Sends one sticker from a pack or from a local file."
+          "zh": "发一个表情：来自 Telegram 包（序号/emoji）或本地目录，支持引用与话题。",
+          "en": "Sends one sticker from a pack or local file, with optional reply/topic."
         }
       },
       {
@@ -1204,6 +1224,14 @@
               "type": "integer",
               "minimum": 0,
               "description": "Result index (0-based, default 0)."
+            },
+            "reply_to": {
+              "type": "integer",
+              "description": "Quote this message id."
+            },
+            "topic": {
+              "type": "integer",
+              "description": "Forum topic id (top message id of the topic)."
             }
           },
           "required": [
@@ -1216,8 +1244,8 @@
           "speak"
         ],
         "summary": {
-          "zh": "发送搜到的某个 GIF（按序号）。",
-          "en": "Sends one GIF by index."
+          "zh": "发送搜到的某个 GIF（按序号，支持引用与话题）。",
+          "en": "Sends one GIF by index, optionally quoting a message or targeting a topic."
         }
       },
       {
@@ -1453,6 +1481,7 @@
     ]
   },
   "changelog": {
+    "0.45.0": "### 模型自适应能力（零新增硬开关）\n- **原生语音/音频自适应直听**：入站语音条（`voice`）与音频（`audio`）实时探测当前活跃模型的 `host.modelFacts.accepts(mime)` 能力，不新增硬性开关：\n  - 当前模型支持音频输入（如 Gemini）且未超出 `maxMediaBytes` 时，自动通过 `MtprotoClient.fetchAudio()` 附带音频字节给模型直接听懂；\n  - 切换到不支持音频的模型（如 DeepSeek / GLM）时自动跳过下载（零浪费流量），且 `{{telegram.media}}` 立即失效缓存并如实告知模型当前无法听清语音；\n  - `telegram_download_media` 同样兼容 `audio/opus` → `audio/ogg` 归一化，音频模型手动下载也能直接附带。\n- **动态输入状态（复用现有 `typingIndicator` 隐私开关）**：`sendTyping(chat, action, topicId)` 按实际发送动作自动上报对应状态——文字用「正在输入」、语音条用「正在录音」、图片/相册用「正在发送图片」、视频/GIF 用「正在发送视频」、文件用「正在发送文件」、贴纸用「正在挑选贴纸」，并支持论坛话题 `topMsgId`。\n- **原生可点击 `@提及` 与超长消息自动分段**：新增 [src/mtproto/text.ts](src/mtproto/text.ts)，`telegram_send_message` 自动将 `[显示名](tg://user?id=数字ID)` 解析为 MTProto 原生 `Api.InputMessageEntityMentionName`（解析不到实体时平滑降级为纯显示名），并按 Telegram 4096 字符上限自动分段（优先段落/句末断句、不劈开 emoji 代理对、不切断提及区间、后续分段保留 `topic` 归属）。\n\n### 核心 Bug 修复与体验优化\n- **消除语音/文件发送工具幻觉**：修正 `telegram_send_media` 参数描述中误导性的 `requires .ogg/.opus`（明确说明 `.wav/.mp3` 等会自动由 ffmpeg 转码，并明示不存在 `telegram_send_voice` / `telegram_send_file`）；修正 `{{telegram.media}}` 仅检查配置字符串而忽略系统 `PATH` 上 `ffmpeg` 的问题（改为调用真实 `ffmpegAvailable()` 探测）；在 `src/prompt/ENV_PROMPT.md` 顶部补充发送速查表并改写语音规则随 `{{telegram.media}}` 实时联动。\n- **修复白名单群未命中触发条件的消息被静默丢弃**：`gate()` 拆分 `archiveOnly` 标志，白名单群里未 `@` / 未回复机器人的消息改为以 `{ deliver: false }` 静默归档入库（不下载媒体、不唤醒模型、不花 token），保留连贯群聊上下文；同步让 `handleEdit()` 遵循 `groupTrigger`，避免群里无关消息编辑频繁唤醒模型。\n- **补全发送者昵称与表情反应人名**：在 `MtprotoClient` 新增有界 `userNameCache`（从 `me` / `dialogs` / `contacts` / `participants` / `userInfo` / `history` / `search` / `NewMessage` 实体与异步预热填充），群消息、引用正文与表情反应不再退回裸数字 ID。\n- **持久化自身消息 ID（重启不失忆）**：`StateStore`（`state.json`）向后兼容新增每会话 `ownIds` 列表（默认保留最近 100 条，`bump()` 保留不覆盖）；重启后别人回复机器人旧消息或给旧消息点表情仍能准确唤醒。对超出窗口的更早消息，群内 `mention_or_reply` 触发还会自动回查被引用消息的 `out === true` 兜底。\n- **补齐私聊/基础群撤回监听**：MTProto 的 `UpdateDeleteMessages` 在私聊与基础群中不含 `peer`，新增有界 `msgChatMap` 反查所属会话，撤回通知不再漏报。\n- **媒体 / 相册 / 贴纸 / GIF 全系支持引用与论坛话题**：保持 47 个工具名完全向后兼容，为 `telegram_send_media`、`telegram_send_alb…",
     "0.44.1": "### 凭据与重启修复\n- **修复自定义 `api_id / api_hash` 切换后无法重启扩展的死锁**：`setCredentials()` 之前会把 `apiId` 单独写入 `config.json`（不写 `apiHash`），导致重启 World 或重新启用扩展时触发 `填了 api_id 但没填 api_hash（两者必须成对）` 报错而无法启动。现改为：\n  - 保存前先通过 `resolveCredentials()` 前置校验 `api_id`（正整数）与 `api_hash`（32 位十六进制），非法输入直接拒绝而不写入脏数据。\n  - 将 `TG_API_ID` 与 `TG_API_HASH` 成对写入部署 `.env`（`ctx.storeSecret`），并清空 `config.json` 中残留的 `apiId` / `apiHash`（`0` / `''`），避免明文 `api_hash` 落入 `config.json` 或残留半对字段。\n- **修复完整重启 Coopanion 后 `.env` 凭据失效回退内置凭据**：`definition.ts`（`preflight`）与 `world.ts`（`start()`）解析凭据时改为通过 `ctx.secret(name) || process.env[name]` 读取部署 `.env`，不再因只查 `process.env` 而静默回退到内置 `api_id=2040`。\n- **兼容旧版残留配置自动修复**：从 `0.44.0` 升级时若 `config.json` 仍残留孤立 `apiId`（无 `apiHash`），且 `.env` 已存在同号 `TG_API_ID` 与合法 32 位十六进制 `TG_API_HASH`，`resolveCredentials()` 自动以 `.env` 凭据兼容启动。\n- **登录前即可在面板切换凭据**：登录页将「凭据（`api_id / api_hash`）」卡片抽离并在未登录 / 报错 / 失效态与已登录态同时展示，保存成功后自动清空 `api_hash` 输入框明文，支持先填入自己的凭据 → 保存 → 重启 World 再登录。\n- **停机清理凭据状态**：`stop()` 时一并清空内存中的 `auth` 与 `credentials` 缓存，防止重启前后残留旧状态。\n\n### 路径归属校验与测试\n- **修复 Windows 8.3 短路径与联接父目录下缺失文件的路径归属校验**（`src/resources.ts`、`src/world.ts`）：新增 `realPathPrefix()` / `isPathInside()`，目标文件尚未创建时向上回溯到最近存在的祖先目录执行 `realpathSync.native` 再拼回剩余路径段，消除「目录已展开、缺失文件未展开」的比较错配。\n- 补齐 `tests/unit/credentials.test.ts`、`tests/lifecycle.ts`、`tests/unit/send-path.test.ts` 对应回归用例。",
     "0.44.0": "### 网络与代理\n- **开箱自动跟随系统代理（无需开启虚拟网卡 / TUN）**：新增 [src/mtproto/proxy.ts](src/mtproto/proxy.ts)，基于 `teleproto/network` 原生 `HttpProxyTransport` / `SocksTransport` / `MTProxyTransport` 构建动态传输层。\n  - 自动按优先级解析：显式配置 `transport.proxy` → 环境变量（`ALL_PROXY` / `HTTPS_PROXY` / `HTTP_PROXY`，尊重 `NO_PROXY=*`）→ **系统代理**（Windows 注册表单端口如 `127.0.0.1:7897`、分协议 `http=/https=/socks=`、本机 PAC；macOS `scutil --proxy`）→ 直连。\n  - 每次建连或断线重连动态感知系统代理变化（2 秒缓存 + 并发去重），中途开关代理软件或切直连无需重启。\n  - 同步移除了登录页关于「必须开启 TUN / 虚拟网卡」的旧提示。\n\n### 核心 Bug 修复\n- **面板与配置**：\n  - 修复「行为」页所有数字项（`ownerUserId`、`maxMediaBytes`、`panelHistoryLimit`、`mergeWindowMs`）未注册收集回调导致无法保存的问题。\n  - 修复登录页「保存白名单」剥离群/频道 ID 负号（`-100…` 变正数）的问题。\n  - 修复「行为」页开关热生效：`typingIndicator` 正式接入发送文字前上报；`presence`、`auditLog`、`catchUp`、`approvalTtlMinutes` 保存后立即生效；`this.cfg` 嵌套配置项补全默认合并。\n  - 修复面板保存/报错提示被 `load()`/`reload()` 覆盖、`api_hash` 标签与服务端校验不一致、历史抽屉快切会话竞态及按钮反馈 8 秒卡死问题。\n- **消息与连接**：\n  - 修复 `peerIdOf()` 将超级群（`PeerChannel`）一律误判为广播频道导致超级群消息被丢弃的问题。\n  - 修复 `SentTracker` 先查无会话区分的 `sentIds` 导致他人跨群同号消息被误判成我方消息并静默丢弃的问题，并增加容量上限与发送失败回滚。\n  - 修复 `handleMessage()` 提前返回分支未推进 `lastSeenId` 导致 10 分钟定时补课重放旧审批回复与自发消息循环的问题（且补课历史不再触发待审批）。\n  - 修复登出或会话失效（`revoked`）后无法原地重新登录的问题（销毁旧客户端停掉后台重连、清空旧 session、通知状态机、重登自动重挂更新处理器）。\n  - 接入 `teleproto` 的 `onDisconnect` / `onReconnecting` / `onReconnect` 钩子，同步状态灯并真正触发断线重连补课。\n  - 修复 `topics()` 传参（适配 `Api.messages.GetForumTopics` 的 `peer` 字段）、话题无引用发消息的 `replyToMsgId`、`forward()` 支持 `UpdateNewChannelMessage`、`UpdateMessageReactions` 提取嵌套 `peerId.userId`、`mentionsUser()` 词边界防误触发。\n  - 修复下载非图片大文件时为嗅探 12 字节魔术头而整文件同步读入内存的问题（改为仅读前 12 字节）。\n- **审批、权限与审计**：\n  - 保留自然语言审批（人情味不变），修正 `\"不好\"`/`\"不能发\"` 误判为同意及 `\"你好\"`/`\"book\"`/`\"know\"` 误触发的问题。\n  - 审批人收口为显式 `approverUserId` 或配置的主人 ID（`ownerUserIds` / `ownerUserId`），不再放开给全部白名单用户。\n  - 群消息策略与白名单完整接线：群里放行聊天、语音、翻唱（唱歌目录）、表情包与 GIF，拦截个人资料/文件类及危险操作；`sendMedia`/`sendAlbum`/`sendSticker`/`sendGif`/`sendLocalSticker` 统一校验监听白名单。\n  - 修复审计日志 `withAudit` 抛异常错记 `'done'`、`redactAudit` 手机号正则误伤 `-100…` 超级群 ID，以及 `.env.*` / `id_ecdsa` 发送黑名单遗漏。\n- …",
     "0.43.1": "- 完善 npm / 市场元数据（`repository` / `homepage` / `bugs` / 中英文 `locales`），图标改为 512px PNG（`assets/icon.png`）。\n- 新增 GitHub Actions `verify.yml`（推送/PR 自动全检）与 `release.yml`（打 `v*` 标签自动校验、打市场 zip 并发布 GitHub Release）。",

@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "name": "coopani-world-agent-bridge",
+  "version": "0.1.4",
+  "describe": {
+    "tools": [
+      {
+        "name": "bridge_send_note",
+        "description": "Write a note or task handoff into the external coding agent outbox (to-agent/outbox/). Use this when there is a clear request, task, or summary to pass along to an external coding agent. Returns the saved filename and path.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "content"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Short descriptive title for the note (used to generate the filename and frontmatter)."
+            },
+            "content": {
+              "type": "string",
+              "description": "Plain text or Markdown body of the note."
+            },
+            "target": {
+              "type": "string",
+              "description": "Optional target agent name (for example Antigravity, Claude Code, Cursor, Codex, or WorkBuddy)."
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "向外部 AI 编程工坊发件箱写入一篇便签或委托。",
+          "en": "Writes a note or task handoff into the external agent outbox."
+        }
+      },
+      {
+        "name": "bridge_list_archive",
+        "description": "List note metadata (filename, modified time, title, character count) in archived, outbox, or done, sorted newest first without returning file bodies. Use this to check past briefs or pending outbox notes.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "box": {
+              "type": "string",
+              "enum": [
+                "archived",
+                "outbox",
+                "done"
+              ],
+              "description": "Which mailbox folder to list. Defaults to archived."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "Maximum number of entries to return (1-30). Defaults to 10."
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "按时间倒序列出传书信箱的元数据清单（不含正文）。",
+          "en": "Lists metadata of notes in archived, outbox, or done (newest first, no body)."
+        }
+      },
+      {
+        "name": "bridge_read_note",
+        "description": "Read the text content of a specific brief or note by exact filename in archived, outbox, or done, with optional offset and limit for paginated reading when an inline brief was truncated.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "box",
+            "filename"
+          ],
+          "properties": {
+            "box": {
+              "type": "string",
+              "enum": [
+                "archived",
+                "outbox",
+                "done"
+              ],
+              "description": "Which mailbox folder to read from."
+            },
+            "filename": {
+              "type": "string",
+              "description": "Exact filename inside that box (plain filename only, no path separators)."
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Character offset to start reading from. Defaults to 0."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 4000,
+              "description": "Maximum characters to return in this page (100-4000). Defaults to 1500."
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "按文件名分段读取指定信箱中的单篇简报或便签正文。",
+          "en": "Reads a specific note in pages by filename with path-traversal protection."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "agent-bridge.inbox",
+        "description": {
+          "zh": "外部 AI 编程工坊投递的新简报已到达并归档；默认 debounce 投递，frontmatter 显式声明 priority: urgent 且允许时升级为 flush。",
+          "en": "A new brief from an external coding agent arrived and was archived; debounce by default, or flush when priority: urgent is set and allowed."
+        },
+        "trigger": "debounce"
+      },
+      {
+        "type": "agent-bridge.done",
+        "description": {
+          "zh": "桌宠留给工坊的外发便签已被外部移入 done/ 取走时的回执事件。",
+          "en": "Receipt pushed when an outbox note is moved into done/ by an external coding agent."
+        },
+        "trigger": "piggyback"
+      },
+      {
+        "type": "agent-bridge.warn",
+        "description": {
+          "zh": "触发单日限流、遇到非文本/二进制文件或空白文件跳过时的提示事件。",
+          "en": "Warning event pushed when daily inbound limit is reached or an unsupported/binary/empty file is skipped."
+        },
+        "trigger": "piggyback"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.4": "- Added native OS folder picker button（「选择文件夹切换…」）using Coopanion `ctx.pickPath({ kind: 'directory' })` directly inside the panel, switching and initializing the 4 mailbox subdirectories in one click.",
+    "0.1.3": "- Added `previousDir` and `unchanged` feedback from `setBridgeDir`, explicit panel feedback when clicking with the same path or switching to a new path, and a \"Copy Current Path\" button.\n- Attached `{ signal: ctx.signal }` cleanly to all panel listeners.",
+    "0.1.2": "- Added multi-companion mailbox ownership lease (`.agent-bridge-owner.json` with 30s TTL) and automatic conflict pause: when two Coopanion instances point at the same `bridgeDir`, the second pauses consumption automatically instead of racing over `inbox/`.\n- Added in-panel \"Dedicated Mailbox (Multi-Companion Guard)\" section with `setBridgeDir` RPC, one-click dedicated directory creation, and per-companion prompt rules.",
+    "0.1.1": "- Fixed Windows empty-file snatching: 0-byte files in `from-agent/inbox/` (such as right-click \"New Text Document.txt\") now wait silently until non-empty content is written and stabilized.\n- Fixed WebUI panel horizontal overflow by preserving host `ctx.root` classes, adding full container/grid/flex/code wrapping constraints, preserving `<details>` state, and skipping redundant poll re-renders.",
+    "0.1.0": "- Initial release of `coopani-world-agent-bridge` (工坊传书, `kind: \"world\"`, `api: 6`).\n- Implemented isolated directory exchange protocol (`from-agent/inbox`, `from-agent/archived`, `to-agent/outbox`, `to-agent/done`) with file-stability detection, atomic move + Windows retry backoff, UTF-8/binary/empty/temp filtering, daily inbound rate limiting, and `priority: urgent` flush support.\n- Added tools: `bridge_send_note`, `bridge_list_archive`, and `bridge_read_note` (with strict path-traversal and symlink guard).\n- Added read-only WebUI panel (`web/panel-0.1.0.js` + `web/panel-0.1.0.css`) with live mailbox counters, 5-IDE one-click copy instructions, status lamp guide, and sanitized diagnostics export."
+  }
+}
