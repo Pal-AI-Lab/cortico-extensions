@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-fishx",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "describe": {
     "tools": [
       {
@@ -129,11 +129,13 @@
         "key": "worlds.fishx.env",
         "title": "大肥鱼极限运动运行提示",
         "role": "envPrompt",
-        "content": "1. 「让鱼去玩极限运动」「出去野一次」「去疯一下」时调用 `fishx_go`（可传 `sport`）；查询用 `fishx_list`。\n2. 回执含 `caption`、`storyContext`、`draw.prompt`；回执不代表图已生成。据实写吐槽，不编造，聊天交付。\n3. 回执带 `draw` 且当前会话确有 `draw.tool` 时按声明调用；工具名仅作选择，余参照传，`send` 遵从回执。`imggen_draw`；不兼容则说明。\n4. 没有 `draw.tool` 时只发 `caption`，可附 `prompt`。回执不带 `draw` 时用纯文字模式，不自行委派；`fishxDrawTool` 留空即纯文字模式。\n5. 实际成功生成图片后，图和 `caption` 按真实回执交付。仅有 `meta.paths` 本地绝对路径时，原样调用 `fishx_attach_image({ path })`，供面板缩略图。\n6. 失败则说明；附件失败不影响图或发送。绝不假装画过、不伪报已安装、不称委派成功。\n7. 数据存本机 `fish-x/`。`fishx.play` 已完成，无需重调 `fishx_go`；按事件交付，`draw: null` 只发文字。\n"
+        "content": "1. 「让鱼去玩极限运动」「出去野一次」「去疯一下」时调用 `fishx_go`（可传 `sport`）；查询用 `fishx_list`。\n2. 回执含 `caption`、`storyContext`；回执不代表图已生成。据实写吐槽，不编造，聊天交付。\n3. 默认 `none` 为纯文字模式。仅在 `delegate` 模式且显式配置 `fishxDrawTool` 时返回委派；回执带非 `null` 的 `draw` 且当前会话确有 `draw.tool` 时才按声明调用，`send` 遵从回执；不兼容则说明。\n4. 没有 `draw.tool` 时只发 `caption`，可附已有 `prompt`。回执不带 `draw` 或为 `null` 时不自行委派；`api`/`local` 独立直连生图不依赖 `fishxDrawTool`。\n5. 实际成功生成图片后，图和 `caption` 按真实回执交付。仅有 `meta.paths` 本地绝对路径时，原样调用 `fishx_attach_image({ path })`，供面板缩略图。\n6. 失败则说明；附件失败不影响图或发送。绝不假装画过、不伪报已安装、不称委派成功。\n7. 数据存本机 `fish-x/`。`fishx.play` 已完成，无需重调 `fishx_go`；按事件交付，`draw: null` 只发文字。\n"
       }
     ]
   },
   "changelog": {
+    "0.9.0": "- **默认纯文字与外部工具零推荐**：`DEFAULTS.fishxDrawTool` 默认留空（`''`），`draw-config` 默认模式调整为 `'none'`；仅当用户显式配置外部工具名并开启 `delegate`、或配置直连 API / 本地 ComfyUI / SD WebUI 时才生图，彻底不向未安装外部生图插件的用户推荐外部工具名。\n- **12 周青空出行热力图**：后端新增独立日计数 `dailyCounts` 与统计起点 `dailyCountsStart`（突破最近 50 条历史记录限制，旧档自动有限回填）；「足迹时间线」顶部新增 12×7 季节配色日历热力图。\n- **拍立得明信片墙与长图合成导出**：「足迹时间线」支持「紧凑列表 / 明信片墙」双视图切换，含邮戳、地标与心情徽章；新增「合成近期长图」Canvas 拼接并支持 Blob PNG 下载。\n- **青空图鉴未解锁剪影与收集进度环**：`fishxState` 新增只读 `collectionCatalog` 线索目录；手账区展示运动 / 地标 / 纪念品三项 SVG 收集进度环与未解锁剪影线索。\n- **行囊预设组合、轻量心情与模板精选导出**：支持保存/应用/删除最多 6 组行囊出发预设与 4 种轻量心情标签（反哺 `storyContext`）；「+ 添加运动」内置 3 套 Prompt 模板速填；自定义运动导出支持勾选特定运动过滤。",
+    "0.8.2": "- 修复本机 `state.json` 历史快照旧纪念品乱码/问号的自愈回填逻辑，并完成 GitHub 仓库建库与远端绑定。",
     "0.7.3": "- 在 `package.json` 的 `cortico` 字段补充 `\"screenshots\": [\"assets/cover.jpg\"]`，使商店详情页正确索引并展示商店封面截图。",
     "0.7.2": "- 配置与出图设置去重：移除设置页无效占位项 `fishxImageSource`（配置项精简为 9 项），移除「🎨 出图设置」弹窗内重复的 `delegateTool` 输入框；委派模式统一沿用设置页 `fishxDrawTool`，并在说明中明确引导至面板「出图设置」配置 API / 本地 ComfyUI。\n- 新增高质量商店封面 `assets/cover.jpg`，并同步更新 `package.json` 中英文商店介绍。",
     "0.7.1": "- 上下文与 Token 瘦身：将常驻系统提示词 `src/ENV_PROMPT.md` 从 2,100+ 字压缩至 549 字（节省约 74% 常驻 Token），同时完整保留触发词、条件出图与诚实文字兜底契约。\n- 精简 `TOOL_DECLS` 工具声明与摘要、`fishxGo` `noteParts` 及 `fishx.play` 事件文本；`api`/`local` 直出图成功时不再附带冗长绘画提示词，仅告知已直出文件名。",

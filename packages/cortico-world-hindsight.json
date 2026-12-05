@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "name": "cortico-world-hindsight",
+  "version": "0.1.4",
+  "describe": {
+    "tools": [
+      {
+        "name": "hindsight_remember",
+        "description": "Store something in long-term memory that should outlive this conversation: who the owner is, what they like or dislike, decisions, promises, things that happened. The server extracts facts from the text, so write complete sentences and name the people involved instead of using pronouns. A turn is already retained automatically, so use this for what deserves to be found later, or to correct what was stored. Returns how much was stored.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "description": "What to remember, in complete sentences."
+            },
+            "context": {
+              "type": "string",
+              "maxLength": 400,
+              "description": "Where this came from or why it matters, e.g. \"said while debugging the router\"."
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Extra tags for filtering later. Comma-separated string is also accepted."
+            },
+            "happened_at": {
+              "type": "string",
+              "description": "ISO 8601 time the remembered thing happened, when it is not now."
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "把值得长期记住的事写进 Hindsight 记忆库。",
+          "en": "Stores something worth remembering in the Hindsight bank."
+        }
+      },
+      {
+        "name": "hindsight_recall",
+        "description": "Search long-term memory for what is stored about a topic. Returns the stored facts with when they were mentioned and the context they came from. Call it when the owner refers to something you should know, or before answering a question about the past. One focused query is usually enough; the result is what memory says, not an answer, so draw the conclusion yourself.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
+              "description": "What to look for, in ordinary words, e.g. \"主人的作息\" or \"what the owner does for work\"."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "How many results to show. Default 6."
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Only return memories carrying these tags."
+            }
+          },
+          "required": [
+            "query"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "按意思在记忆库里找相关的事实。",
+          "en": "Searches long-term memory for stored facts about a topic."
+        }
+      },
+      {
+        "name": "hindsight_reflect",
+        "description": "Ask the memory server to synthesize an answer from everything it holds about a topic. Slower than hindsight_recall: it runs several searches server-side and writes a paragraph. Use it for \"what do you know about X\" questions and for anything spanning many memories, not for a single fact lookup.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
+              "description": "The question to answer from memory."
+            },
+            "context": {
+              "type": "string",
+              "maxLength": 400,
+              "description": "What you are trying to do, so the answer can be aimed at it."
+            }
+          },
+          "required": [
+            "query"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "让记忆服务把相关问题综合成一段回答。",
+          "en": "Has the memory server synthesize an answer from related memories."
+        }
+      },
+      {
+        "name": "hindsight_pages",
+        "description": "List the knowledge pages this memory bank maintains, or search them by meaning. Pages are summaries the server synthesizes over time; use them for an overview of a subject. For an exact fact, use hindsight_recall instead. Read-only.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "maxLength": 400,
+              "description": "Words to search the pages for. Omit to list the page tree."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "How many hits when searching. Default 8."
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "列出或搜索记忆库里整理出的知识页面。",
+          "en": "Lists or searches the knowledge pages of the bank."
+        }
+      },
+      {
+        "name": "hindsight_status",
+        "description": "Report which Hindsight server this process talks to, whether it is reachable, and how much memory it holds. Read-only; do not poll it.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "报服务地址、能否连上与记忆规模。",
+          "en": "Reports the server, whether it is reachable, and how much memory there is."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.hindsight.envPrompt",
+        "title": "Hindsight · 环境提示词",
+        "role": "envPrompt",
+        "content": "你的长期记忆放在一台自建的 Hindsight 服务上，它与这次对话的上下文是分开的。\n\n- 服务：{{hindsight.endpoint}}\n- Memory bank：{{hindsight.bank}}\n- 此刻：{{hindsight.state}}\n- 每轮自动写入：{{hindsight.autoRemember}}\n\n每轮对话结束时，这一轮说了什么会被自动写进 bank，服务端在后台把它拆成事实。自动写入只收对话事件：主人打的字、说的话、对提问的回答。换歌、被拎起来放到屏幕某处、换形象、游戏开局、天气变化这些环境事件不进记忆，它们不是谁说的话。所以你不需要为「留个档」再调一次 `hindsight_remember`；那个工具用在自动写入做不好的地方：主人明确要你记住的事、比一轮对话更值得留下的结论、或者需要改掉以前记错的东西。写的时候写完整的句子，把人和物点明，别用「他」「那个」——拆事实的模型看不到你眼前的对话。\n\n想知道以前的事就查，别猜。拿一件具体的事实用 `hindsight_recall`，一次把问题问清楚；问「关于 X 你知道什么」这类要跨很多条记忆的问题用 `hindsight_reflect`，它慢，会跑十几秒。`hindsight_pages` 看的是服务端整理出来的页面，适合先摸清一个话题有哪些内容，找准确说法仍然用 `hindsight_recall`。\n\n召回的结果是记忆里存的句子，不是已经核对过的答案。里面提到的时间、数字和别人的说法都带着当时的情境；与眼前的事实冲突时，以眼前的事实为准，并考虑用 `hindsight_remember` 把新的情况写进去覆盖旧的。记忆里没有的东西就说没有，不要拿常识补齐。\n\n这些工具都在这一台机器上直接请求 {{hindsight.endpoint}}：服务连不上时回执会写明原因，换一种问法也不会变通。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.4": "写入时把时区写死，修整理阶段把 UTC 当本地时间的问题。\n\n- 现象：本地 14:35 的对话，整理出的观察写成「当天早上 6:35 左右」。服务端存的是 UTC（06:35），整理时把 UTC 时间交给模型却没标时区，模型当成本地时间。\n- 正文第一行加 `[2026-11-08 14:35 +08:00 Asia/Shanghai]`：日期、时间、偏移都在，抽取时不必去猜时间字段。\n- `context` 写明这段对话里的时间是哪个时区、存的 UTC 时间戳是同一时刻。\n- 时间行不算对话行，也不让空轮次变得值得写（`bodyChars` 只数对话正文）。\n- 实测：带这两样时抽取出的记忆写成 `When: 2026-11-08T14:35:00+08:00`；不带时整理出的观察可能只写日期。\n- 新增 6 个用例：本地时间换算（含 UTC → 上海）、UTC 部署时区、时间行位置、时间行不参与判断、不给时间时不写时间行。",
+    "0.1.3": "图片随对话一起写进记忆。\n\n- 0.1.2 只写文字，主人发的图在记忆里只剩一句「附图」，图本身丢了。Hindsight 的 `content` 本来就接受文本与图片块的有序数组，是插件没发。\n- 自动写入把这一轮事件里的图片读出来（`host.blob`），按原位置插进正文：图与它前后的话一起交给服务端抽取。实测一张白底红圆的图被抽成「图片内容为一个白底上的红色实心圆」。\n- 新增 `autoRememberImages`（默认开）、`maxImagesPerTurn`（默认 4）、`maxImageBytes`（默认 4MB）。\n- 服务端的抽取模型看不了图时会整条拒绝；这一轮去掉图片退回纯文本重试一次，日志记一行，对话不丢。\n- 只有图片没有文字的轮次也写：图本身就是要记的东西。\n- 新增 6 个用例：图片按位置插入、截断只切文字、只有图片也写、图片随对话写入、被拒后降级重试、超限图片跳过。",
+    "0.1.2": "修 0.1.1 把对话一起挡掉的问题：自动写入改为按事件类型过滤。\n\n- 0.1.1 按来源过滤，默认 `console, qq`。但 Coopanion 里人说的话来自 `desktop-pet` World（`desktop-pet.message`），和「被拎起来放到屏幕某处」（`desktop-pet.touch`）同一个来源，于是对话全被挡掉，一条都没写进去。\n- 新增 `autoRememberTypes`（默认 `message, speech, answer`），看事件类型的最后一段：`desktop-pet.message` / `desktop-pet.speech` / `desktop-pet.answer` 收，`desktop-pet.touch` / `desktop-pet.figure` / `desktop-pet.self` / `music.changed` / `playmate.*` 不收。\n- `autoRememberSources` 默认改为空（不按来源过滤），只在接了多个对话通道、想留其中一个时才填。\n- 新增 4 个用例：同来源的对话与动作分开、语音与提问回答算对话、类型名单为空不过滤、来源名单再收一层。",
+    "0.1.1": "自动写入不再把环境事件当成对话。\n\n- 一轮里投递给模型的不止对话：换歌、被拎起来放到屏幕某处、游戏开局、天气变化都是事件。0.1.0 把它们连同主人的话一起写进 bank，记忆里因此混进大量环境状态，还要付服务端的抽取成本。\n- 新增 `autoRememberSources`（默认 `console, qq`）：自动写入只收这些来源的事件。接了什么对话通道就加进去；留空表示不按来源过滤。\n- 环境提示词说明自动写入只收对话通道，模型不必为环境事件另做处理。\n- 新增 3 个用例：白名单过滤、名单为空不过滤、同一轮里的换歌与桌面动作不进写入内容。",
+    "0.1.0": "第一个版本：把长期记忆放在自建的 Hindsight 服务上。\n\n- 五个工具：`hindsight_remember` 写一条、`hindsight_recall` 按意思找、`hindsight_reflect` 综合回答、`hindsight_pages` 看知识页面、`hindsight_status` 报连接与规模。\n- 每轮对话结束自动写入：把这一轮的事件正文与自己的回复合成一段写进 bank，跳过自己的事件、状态快照、临时事件与太短的轮次。\n- 三个面板：连接（含密钥保存与连通性测试）、记忆（搜索、复盘、最近写入）、知识页面（树与搜索）。\n- 配置全现读：地址、bank、超时、标签与自动写入开关改完立即生效，不需要重启。\n- 密钥在部署 `.env`（`HINDSIGHT_API_TOKEN`），每次请求现读，轮换后不必重启；没配就不带鉴权头。"
+  }
+}
