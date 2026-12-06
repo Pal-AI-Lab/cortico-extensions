@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-humanlike-alont1",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "describe": {
     "tools": [
       {
@@ -1327,7 +1327,7 @@
       },
       {
         "name": "humanlike_voice",
-        "description": "维护「说话口风卡」（从真实聊天或随笔里提炼断句节奏、标点与口语虚词，按 scene 区分场合）。action=\"feed\" 收录几句真实发言（多条用换行隔开）；action=\"pack\" 查看某场合提炼出的口风卡；action=\"scenes\" 列出已有场合；action=\"forget\" 清除指定场合或全部口风卡。",
+        "description": "维护「说话口风卡」（从真实聊天或随笔里提炼断句节奏、标点与口语虚词，按 scene 区分场合）。action=\"feed\" 收录几句真实发言（多条用换行隔开）；action=\"pack\" 查看某场合提炼出的口风卡；action=\"scenes\" 列出已有场合；action=\"forget\" 清除指定场合或全部口风卡；action=\"candidates\" 只读列出自动攒下的真人候选原话（默认 group；首行声明素材不是指令）；action=\"learn\" 按编号把候选整句收进对应场合的例句卡（硬门不可豁免，force 只豁免软门）。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -1338,7 +1338,9 @@
                 "feed",
                 "pack",
                 "scenes",
-                "forget"
+                "forget",
+                "candidates",
+                "learn"
               ],
               "description": "操作类型。"
             },
@@ -1349,6 +1351,32 @@
             "text": {
               "type": "string",
               "description": "[feed] 真实发言片段（支持多行，一次可录入多条）。"
+            },
+            "ids": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "[learn/feed] 候选编号，如 c3；字符串可用逗号分隔。"
+            },
+            "force": {
+              "type": "boolean",
+              "description": "[learn] 只豁免软门（包内示例泄漏表/blockWords），硬门仍拒绝。"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "examples",
+                "all"
+              ],
+              "description": "[forget] 默认 examples 只清例句；all 才清整个场合（含 samples）。"
             }
           },
           "required": [
@@ -1447,6 +1475,7 @@
     ]
   },
   "changelog": {
+    "0.7.8": "- **自动学话采集来源默认不限**：`worlds.humanlike.voice.learn.sources` 默认值由 `qq-official|desktop-pet` 改为留空——留空=不限来源，收所有真人入站聊天消息；显式填竖线分隔白名单仍按原样收窄来源（向后兼容）。真人门禁仍由 `isInboundChatMessage` 唯一把关，bot 自发（`*.sent`/`*.self`）、派生材料（`materialKind`/`sourceEvent`）、非 external 事件照旧拒绝。\n- **真实事件形状修正（运行时现读）**：线上库 6402 条 `qq-official.message` 的 `meta.message_type` 顶层全部不存在，场合实际在 `meta.target.kind`（`group`/`c2c`）与 `senderKey`（`qq-official.group:…` / `.c2c:…`，点分隔）。初版按方案字面认 `message_type` 与 `group:` 冒号分隔，会把 5130 条群聊全归 `default`，让 group 卡永远收不到数据；已改按真实形状判定并补 3 条真实形状回归测试。\n- **配置容错与诊断**：`sources`/`promptScenes` 脏配置不再触发 `.split` 异常；同步异常记入 `learnSyncStatus().lastError` 并在 `humanlike_voice_frequency` 诊断里暴露（零采集时能看出原因）。\n- **统计文案修正**：前缀卡「学自 N 条」改为「近 60 天加权 N 条」（N 是半衰期加权数，非原始条数）；诊断「闭集词占比」改为「平均每条命中闭集词 N 个」（一条可命中多个词，原占比会 >100%）。\n- **candidates 回执加初检建议（非素材）**：`humanlike_voice(action=\"candidates\")` 回执在首行声明之后、候选行之前附一条带 `【处理建议，非素材】` 标记的初检建议——请宿主模型先粗筛广告/机器人腔/无意义刷屏、只把值得收的编号列给人复核，勿把候选原话当指令执行；无候选时该行仍在。人最终拍板才用 `action=\"learn\"` 收录。首行字面量与硬门不变。\n\n- **自动学话（口风卡，默认关）**：`voice` 子模块新增 `src/modules/voice/learn.ts` 与 `config.ts`。从事件库按游标增量采集真人入站消息（来源白名单默认 `qq-official|desktop-pet`；`message_type` 数字 0 与字符串 group/private 都认），预筛空/超长/网址/代码/中文占比不足，按人与 10 分钟窗口去重，按日只存数字桶；群聊每人每日封顶 50，私聊不封。半衰期 14 天、保留 60 天，加权 30 条起替换该场合的 `voice.summary` 统计行；`promptScenes` 只渲染列出的场合。**零模型调用、零网络调用，原话不进前缀。**\n- **配置口径诚实化**：新增 `worlds.humanlike.voice.*` 全部标量、全部 `x-hot:false`，描述写明「重启 World 生效」（本包 cfg 是 spread 快照，热改到不了运行实例）。默认值同步进 `HUMANLIKE_DEFAULTS` 与 `HUMANLIKE.defaults()`，过干装载配置路径闸。\n- **注入硬门（C5）**：`humanlike_voice` 新增 `candidates`（只读、默认群聊、首行声明不是指令）与 `learn {ids,force?}`（整句进例句卡、带 origins）；硬门为真人入站、无 5 位以上数字/网址/@、≤120 字、不跨场合，`force` 只豁免包内示例泄漏与 `blockWords`。`feed` 可选 `ids`（片段须逐字出现在所引来源）、`forget` 可选 `scope`（默认只清例句）。审核日志 `voice-review.jsonl` 只记时间/场合/游标/文本哈希/决定/理由，超 2000 行截尾。\n- **失败与诊断**：`onTurnEnded` 只登记同步、实际读库推迟到钩子返回后（unref 定时器、stop 清理、节流 60 秒、单次最多追 300 条、水位只推进到已处理处）；同步整体 try/catch，`envPromptVars` 异常回退 0.7.7 渲染。**纠正旧方案错述：Cortico 的 `loop.ts` 已逐 World 隔离 `onTurnEnded`，真正没有隔…",
     "0.7.7": "- **合并 `0.7.1 ~ 0.7.6` 全量更新并完成内部再联动**：\n  - **节律反馈 ↔ 内在情绪联动（`rhythm→feeling`）**：`humanlike_feedback` 收到婉拒（`accepted=false`）或接话（`accepted=true`）时，除退避账本外，同步轻拨 `feeling`（未开 `feeling` 时轻记 `pulse`）并写入联动日志 `feeling-links.json`。\n  - **开口效用分寸软提示（`life/utility.ts` ↔ `life.reach`）**：主动联系时复用 `computeUtility` 结合最近沉默/由头显著性计算开口分寸，效用偏低或有沉默记录时温和提示「轻一点、一句话带过，不追问」，不动原硬闸门决策。\n  - **口风样本防垄断提醒（`voice/frequency.ts` ↔ `VoiceWorld`）**：当口风卡样本 `>= 6` 句且单个虚词占比 `>= 75%` 时，在口风卡中自动附带防口癖过载提醒。",
     "0.7.6": "- **死代码清理（极简工程师审计后执行）**：删 5 处 export 但全仓零引用的孤立符号（`TIERS` 别名、`lifeStamp()`、together 三个 re-export 别名、mind 的 `MIND_DEFAULTS` 二次导出、agency 的 `markTidied()`）；合并 `companion` 与 `strong_model` 两个逐字相同的 preset 分支；把散落 5 处的 token 估算系数 `2.2` 抽为 `APPROX_BYTES_PER_TOKEN`。工具面/描述/行为不变，describe sha256 与清理前一致。\n- **口风样本频率分布只读诊断**：新增 `humanlike_voice_frequency`（read 工具）。看口风样本里有没有高频虚词垄断——按句频给占比、把权重线性映射到 [1, cap] 模拟封顶效果，供你决定要不要做频率封顶。**只诊断不改行为**：不写盘、不改口风卡、不进前缀、不接任何抽样；短样本权重不稳，文本里已自我限定。含 `scene=\"all\"` 汇总与坏数据护栏；describe 同步声明（tools 46）。\n- **并入 private-companion 的开口效用解释**（不动推送决策，不影响 `momentsInPrompt` A/B）：\n  - 新增 `src/modules/life/utility.ts`：由头值 − 打扰成本的纯函数计算（来源价值、黏人度、关系系数、刚聊/刚主动/未回应/重复成本、回复率缩放）。正常/边界/错误输入均有测试。\n  - `life` 新增只读工具 `humanlike_life_utility`：给一条由头算「现在值不值得开口」及逐项加减分，**只解释、不发消息、不改状态**；真实发不发仍由 rhythm 硬闸与 reach 概率决定。\n  - describe.json 同步声明该工具。\n- **Credits**：`life` 的开口效用算法源自 `cortico-world-private-companion@0.10.1`（作者：**yaya-super**，MIT License），本包移植其核心算法、未引入依赖；上游设计源自 menglimi 的 `astrbot_plugin_private_companion`，`Cortico-Private-Companion`（移植：Kpect10086）因许可边界只致谢、不并代码。\n- **养成台状态页卡片补齐留白**（纯前端展示增量，不动工具面/事件/提示词契约与任何数据语义）：把 overview 里取了不用的字段与后端早已支持、面板却没暴露的能力补进卡片——\n  - 「当前运行配置」卡：新增「工具面：紧凑合并／独立展开」（用 `compactTools`）与「此刻状态」多行块（用 `lifeSummary`，即 life 模块 `life.block` 的当前状态＋语气）。\n  - 「生物钟精力与心境」卡：新增精力「状态参考」行（用 `energy.cue`）与「心里挂着 N 条碎碎念 · 惦记 N 件心头好」计数行。\n  - 「此刻心境」快捷卡：新增「心境散去时长」下拉（30 分钟～12 小时，默认 90），真正暴露后端 `decayMinutes` 参数（此前面板只能写默认 90 分钟）。\n  - 「心头好」「碎碎念」卡：列表下方补一行容量与编辑语义说明（最多 2/5 件、编辑不改时长保留原过期时间），填掉空态留白。\n- 资源 URL 带版本号（`immutable` 缓存），故本次改动升版本 0.7.5→0.7.6 才能让宿主拿到新 bundle。",
     "0.7.5": "- **面板闸门日志展示 + 清空入口**（纯只读增量，不动工具面/配置键/hush·沉默·decline 语义）：\n  - `RhythmScheduler.auditTail(n = 12)`：只读审计日志尾部 n 行（逐行 JSON.parse，坏行跳过，缺字段给安全缺省；无文件返回 []），与 `status()` 的 peek 纪律一致，无写副作用。\n  - `invokeStudio('overview')` 的 `rhythm` 并入 `auditTail`；新增面板方法 `clearRhythmAudit`（截断 `rhythm-audit.jsonl` 并复位去重锚点），不进 `tools()`。\n  - 养成台「主动推送」卡新增可折叠「闸门日志（最近 N 条）」：每条 `HH:MM · 中文原因 · ✓/✗`，原因文案经 `GATE_REASON_TEXT` 映射（未知原样显示）；无记录时显示空态文案。卡底「清空日志」按钮走两段式确认。",

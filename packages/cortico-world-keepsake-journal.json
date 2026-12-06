@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-keepsake-journal",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "describe": {
     "tools": [
       {
@@ -196,7 +196,7 @@
       },
       {
         "name": "kj_todo_list",
-        "description": "分页查询手账待办、todo.md 条目或留痕，可按卡片/课程筛选。",
+        "description": "分页查询手账待办、todo.md 条目或留痕，可按完成态/关键词/卡片/课程筛选。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -214,10 +214,15 @@
                 "journal",
                 "file",
                 "archived"
-              ]
+              ],
+              "description": "默认all"
             },
             "done": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "true已完成/false未完成"
+            },
+            "keyword": {
+              "type": "string"
             },
             "priority": {
               "type": "string",
@@ -251,13 +256,13 @@
           "snapshot"
         ],
         "summary": {
-          "zh": "筛选手账待办、todo.md 条目或留痕，支持按卡片/课程筛选。",
-          "en": "List journal todos, todo.md entries, or traces by card or course."
+          "zh": "筛选手账待办、todo.md 条目或留痕，支持完成态、关键词与卡片/课程筛选。",
+          "en": "List journal todos, todo.md entries, or traces by completion state, keyword, card, or course."
         }
       },
       {
         "name": "kj_todo_write",
-        "description": "新增、更新、勾选或删除待办（支持 md-* 外部条目勾选与挂载）。",
+        "description": "新增、更新、标记完成/重开、切换或删除待办（支持周期待办顺延、md-* 外部条目及批量完成）。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -267,12 +272,21 @@
               "enum": [
                 "add",
                 "update",
+                "complete",
+                "reopen",
                 "toggle",
                 "delete"
               ]
             },
             "id": {
               "type": "string"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "批量完成/重开/切换ID列表"
             },
             "title": {
               "type": "string"
@@ -281,7 +295,8 @@
               "type": "string"
             },
             "done": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "是否已完成"
             },
             "priority": {
               "type": "string",
@@ -297,6 +312,21 @@
                 "null"
               ],
               "description": "YYYY-MM-DD或null"
+            },
+            "repeat": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "daily/weekly/monthly或3d/2w，null清空"
+            },
+            "repeatAnchor": {
+              "type": "string",
+              "enum": [
+                "due",
+                "completed"
+              ],
+              "description": "默认due"
             },
             "linkedMomentId": {
               "type": [
@@ -319,8 +349,8 @@
           "write"
         ],
         "summary": {
-          "zh": "新增、更新、勾选或删除待办及外部 todo.md 条目。",
-          "en": "Add, update, toggle, or delete journal todos and linked todo.md entries."
+          "zh": "新增、更新、标记完成/重开、切换或删除待办及外部 todo.md 条目。",
+          "en": "Add, update, complete, reopen, toggle, or delete journal todos and linked todo.md entries."
         }
       },
       {
@@ -707,11 +737,12 @@
         "key": "worlds.keepsake-journal.envPrompt",
         "title": "手账环境提示词",
         "role": "envPrompt",
-        "content": "【拾光手账】当地日历：{{keepsake_journal.today}}\n近期倒计时与死线：{{keepsake_journal.countdowns | 无}}\n近期纪念日、循环日与日程：{{keepsake_journal.milestones | 无}}\n今日到期或高优先级待办：{{keepsake_journal.todos | 无}}\n课表摘要：{{keepsake_journal.timetable | 未配置}}\n边界：未查询不编造未列出的日程、待办或课表；双方共同查看、勾选或挂接日期/课程的待办与纪念日优先走 kj_* 工具，瞬时定点叫醒仍用自带提醒方式；导入课表前若缺第1周周一日期、课程周次（含单双周）或学校作息时间，须先向用户核对补全再写入，勿猜测；批量导入优先用 kj_timetable_write(action=\"upsert\") 的 compact 与 slotsText 省输出，写入后请用户核对课表面板；临时停课/换教室/调休用 kj_timetable_override，勿拆改主课表。\n"
+        "content": "【拾光手账】当地日历：{{keepsake_journal.today}}\n近期倒计时与死线：{{keepsake_journal.countdowns | 无}}\n近期纪念日、循环日与日程：{{keepsake_journal.milestones | 无}}\n今日到期或高优先级待办：{{keepsake_journal.todos | 无}}\n课表摘要：{{keepsake_journal.timetable | 未配置}}\n边界：未查询不编造未列出的日程、待办或课表；双方共同查看、标记完成或挂接日期/课程的待办与纪念日优先走 kj_* 工具，瞬时定点叫醒仍用自带提醒方式；导入课表前若缺第1周周一日期、课程周次（含单双周）或学校作息时间，须先向用户核对补全再写入，勿猜测；批量导入优先用 kj_timetable_write(action=\"upsert\") 的 compact 与 slotsText 省输出，写入后请用户核对课表面板；临时停课/换教室/调休用 kj_timetable_override，勿拆改主课表。\n"
       }
     ]
   },
   "changelog": {
+    "0.4.0": "### 新增\n- **周期性待办（Recurring Todos）**：手账自有待办新增可选重复周期（`daily` / `weekly` / `monthly` 及 `3d` / `2w` / `3m` 自定义间隔）与双顺延基准（默认 `due` 按原到期日顺延，兼顾月末防漂移与多期超期自动跳至下个未来周期；可选 `completed` 按实际完成日顺延）。采用单条稳定 ID 原地顺延方案，每次完成写入最近 60 条留痕与累计次数（不做断签惩罚），支持 `reopen` 或在「已完成」栏一键撤销回退上一期；待办弹窗内置可展开折区收纳周期设置。\n- **待办完成态与批量工具升级**：`kj_todo_write` 新增显式 `complete` / `reopen` 动作、`ids` 原子批量完成/重开/切换、可选 `repeat` / `repeatAnchor` 参数及无歧义同名标题回退；`kj_todo_list` 默认聚合手账与活跃 `todo.md` 条目（`source=\"all\"`），新增 `keyword` 搜索并在已完成回执中附带 `doneAt` 与周期完成留痕。\n\n### 优化与修复\n- **WebUI 视觉减负与信息收束**：移除宿主重复大抬头与无自定义封面时的空横幅，顶部置顶区无卡片时自动收起；月历底部保留 6 枚核心图标与「休/班」图例并支持展开 7 款情景贴纸说明；课表多行工具栏合并为单行控制条；卡片与列表去框套框并统一替换为 42 枚本地 Phosphor Icons Duotone 图标操作条；原 6 块堆叠的设置抽屉收口为「连接 / 外观 / 同步」三标签页。\n- **全入口待办勾选修复**：日历选中日面板与待办编辑弹窗补齐直接勾选/完成入口；修复课表详情弹窗勾选后复选框未解除禁用及漏显示课程关联 `todo.md` 条目的问题；弹窗修改完成态与勾选框统一触发通知与原地 `- [x]` 回写。",
     "0.3.1": "### 发布与文档完善\n- **首次 OIDC Trusted Publishing 正式发布**：启用 GitHub Actions `publish.yml` 自动校验、打包、创建 GitHub Release 并附带 npm Provenance 溯源认证发布。\n- **双语文档实机截图与构建加固**：为中/英文 README 穿插补齐浅色中文日历、深色中文课表与浅色英文待办三张实机截图（全量托管于 R2，零 npm 包体膨胀）；新增 `.gitattributes` 统一 LF 换行并清理设计文档中的本机绝对路径。",
     "0.3.0": "### 新增\n- **「课表 · 学期」完整子板块**：支持第 1 周周一校验、冬夏令时作息模板一键切换（`slotsText` 简写）、离散周次数组（覆盖连续/单双周与不规则实验周）、单节自定义时间、独立单日调课覆盖层（停课/换教室改时/加课/调休换星期）、12 色黄金角防撞配色、`compact` 省流批量导入与缺项写入前核对护栏，以及 `/timetable.ics` 独立订阅。\n- **封面原地拖动缩放与自适应版面**：导入封面图或点击「调位置」后可直接在顶部横幅内 1:1 拖动构图、滚轮/滑块缩放（`100%–250%`）、保存更改或一键清除封面，零额外弹窗并同步至手机端；当日事件与时光卡片新增按实际内容高度触发的自适应滚动容器（未超长全量展开），并新增受控全局字号缩放（`85%–130%`）、可选课表网格线开关与课表全量自适应缩放。\n- **可选手账字体与本地双色矢量印记**：新增默认关闭、零包体膨胀的可选手账字体开关（支持云端 OFL-1.1 字库 SHA-256 校验缓存或本地 `assets/font.woff2` 槽位，开启后全页替换）；全站与月历升级为 34 枚本地化 MIT Phosphor Icons Duotone 图标，月历按种类去重并新增 10 款手账情景贴纸。\n- **生日模式、自定义里程碑与互动火漆印章**：「记下这一刻」扩为 5 分类，生日支持可选出生年份动态算岁数与「已来这人间」精确两位小数日/周/月/年切换条；移除全部自动里程碑改为用户自定（留空不启用）；新增纪念日互动火漆盖章邮戳与节气/节日/无早八眉批。\n\n### 调整与安全加固\n- **CalDAV 安全护栏、8 工具精简契约与全量中英国际化**：新增 3 档同步方向（默认「手账 → 手机」单向推送）与双侧防误删锁；模型工具表收口为 8 个严格读写分离工具（`1,995` est. tokens，压缩超 55%），全部 3 类事件统一采用 `origin: \"external\"`；补齐 WebUI 主面板、弹窗、课表、日历节气/农历/节日、移动端、服务端反馈与 `.ics` 导出的全量中英国际化及包外持久用户翻译覆写。\n- **零抽搐抽屉与细节修复**：重构「同步与外观中心」为 7 分区原地更新消除点击抽搐；修复未开启 CalDAV 时误亮绿点、翻周按钮漂移、抽屉遮罩压住宿主确认框、`todo.md` 缩进子项与 `HH:mm` 解析异常，以及置顶横幅同栏互斥替换逻辑。",
     "0.2.0": "- 扩展包与 World ID 统一为 `cortico-world-keepsake-journal` / `keepsake-journal`（工具前缀 `kj_*`），修复环境提示词占位符替换与跨午夜刷新。\n- 重做晨樱浅色 / 月夜深色双端手账 UI，内置离线农历、二十四节气、传统与国际节日及按年缓存的中国法定假期调休。\n- 新增外部 `todo.md` 留痕联动（默认只读、可选原地 `- [x]` 回写、删行自动留痕）与 CalDAV 并发冲突三选一合并。",

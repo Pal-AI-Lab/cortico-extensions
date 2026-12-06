@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-self-evolution",
-  "version": "2.0.2",
+  "version": "2.1.0",
   "describe": {
     "tools": [
       {
         "name": "workspace_read",
-        "description": "Read a UTF-8 file in 64 KiB pages, or list a directory, anywhere the OS account can access. Relative paths start at the workspace root. For the next page pass offset=nextOffset.",
+        "description": "Read a UTF-8 file in 64 KiB pages, or list a directory, anywhere the OS account can access. Relative paths start at the workspace root. Pass offset=nextOffset while complete is false.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -37,7 +37,7 @@
       },
       {
         "name": "workspace_write",
-        "description": "Write a whole UTF-8 file anywhere the OS account can access. Without version: create it (fails if it exists; creates parent folders). With version from workspace_read: replace the file atomically.",
+        "description": "Create a UTF-8 file anywhere the OS account can access (creates parent folders; fails if it exists), or pass version from workspace_read to replace atomically.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -67,7 +67,7 @@
       },
       {
         "name": "workspace_edit",
-        "description": "Replace exact text in a file anywhere the OS account can access. Each oldString must occur exactly once in the version you read. All edits apply atomically or none do.",
+        "description": "Atomically replace exact text in a file anywhere the OS account can access. Each oldString must match once in the read version; all edits apply or none do.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -116,7 +116,7 @@
       },
       {
         "name": "workspace_run",
-        "description": "Run a command with the OS account's full rights (NOT sandboxed; default cwd is the workspace root). Use script (the host shell) for pipes, or command + args to avoid quoting. Waits up to waitMs (default 60000); if still running it returns a job id and wakes this session when done. End the turn instead of polling.",
+        "description": "Run a host command with full OS account rights (NOT sandboxed; default cwd is workspace root). Use script (the host shell) for pipes, or command + args to avoid quoting. Waits up to waitMs (default 60000); longer tasks return a job id and wake on workspace.job. End the turn instead of polling.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -142,7 +142,8 @@
             },
             "timeoutMs": {
               "type": "integer",
-              "minimum": 100
+              "minimum": 100,
+              "maximum": 2147483647
             }
           },
           "additionalProperties": false
@@ -157,7 +158,7 @@
       },
       {
         "name": "workspace_job",
-        "description": "List, read or cancel background jobs started by workspace_run. Reading a running job shows its latest output.",
+        "description": "List, read live or final output, or cancel background jobs started by workspace_run.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -185,6 +186,69 @@
           "zh": "列出、读取实时输出尾部或取消后台命令作业。",
           "en": "List, read live output, or cancel background command jobs."
         }
+      },
+      {
+        "name": "workspace_subagent",
+        "description": "Delegate coding tasks to local CLIs (detect, spawn, list, read, cancel, cleanup). Spawn takes agent + prompt (defaults to an isolated Git worktree from HEAD); end the turn and wait for workspace.subagent, then read (id=subagentId) and cleanup after committing or moving changes.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "detect",
+                "spawn",
+                "list",
+                "read",
+                "cancel",
+                "cleanup"
+              ]
+            },
+            "agent": {
+              "type": "string",
+              "enum": [
+                "codex",
+                "claude",
+                "opencode",
+                "gemini",
+                "custom"
+              ]
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "cwd": {
+              "type": "string"
+            },
+            "isolateWorktree": {
+              "type": "boolean"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 2147483647
+            },
+            "id": {
+              "type": "string"
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "list only. Continue at nextOffset."
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "显式开启后，异步派发编码任务、验收交接并安全清理 worktree。",
+          "en": "When enabled, delegate coding tasks, review handoffs and clean up finished worktrees."
+        }
       }
     ],
     "events": [
@@ -195,6 +259,14 @@
           "zh": "后台命令已结束，按作业 ID 读取结果。",
           "en": "A background command ended. Read its result by job ID."
         }
+      },
+      {
+        "type": "workspace.subagent",
+        "trigger": "flush",
+        "description": {
+          "zh": "编码子代理任务已结束，携带作业 ID、适配器、状态与可用的退出码。",
+          "en": "A coding agent ended. Includes the job ID, adapter, state and available exit code."
+        }
       }
     ],
     "prompts": [
@@ -202,11 +274,12 @@
         "key": "worlds.workspace.envPrompt",
         "title": "自我进化 · 环境提示词",
         "role": "envPrompt",
-        "content": "你已挂载本机「自我进化」（Self Evolution，World ID：`workspace`）工作区底座（模式：`{{workspace.mode}}`，访问范围：{{workspace.scope}}，默认工作目录：`{{workspace.root}}`，宿主 Shell：`{{workspace.shell}}`）。\n当用户提及「自我进化」「Self Evolution」，或需要读写本机真实文件、运行终端命令与后台任务时，使用以下已启用的 `workspace_*` 工具（注意与操作 Persona 记忆文件的工具区分）：\n\n{{workspace.tools}}\n\n{{workspace.skillNote}}\n"
+        "content": "「自我进化」（Self Evolution，`workspace`）操作本机文件与命令（模式 `{{workspace.mode}}`，范围：{{workspace.scope}}，默认目录 `{{workspace.root}}`，Shell `{{workspace.shell}}`，编码子代理：{{workspace.subagent}}）。Persona 记忆走独立记忆工具；JSON 中的 Windows 路径用 `\\\\` 或 `/`。\n\n{{workspace.tools}}\n\n{{workspace.skillNote}}\n"
       }
     ]
   },
   "changelog": {
+    "2.1.0": "### Added\n- **Opt-in asynchronous coding agents (`workspace_subagent` & `workspace.subagent`)**: Added `workspace_subagent` (`detect / spawn / list / read / cancel / cleanup`) behind dual `allowSubagent` and `execute` gates. Operators can enable adapters (`codex`, `claude`, `opencode`, `gemini`, `custom`), set concurrency (`1–16`) and timeouts, or configure a custom command JSON array in the bilingual WebUI.\n- **Git worktree isolation & completion handoffs**: Git repositories with a `HEAD` commit default to isolated worktrees under `<jobsDir>/worktrees/<id>` on `workspace/subagent-<id>`, capturing changed/untracked files, `diffShortstat`, branch/commit pointers, and bounded output tails for review before safe cleanup.\n- **Cross-platform process-tree supervision**: Windows agent tasks run under a per-task Job Object (`WindowsAgent.cs` compiled via `csc.exe`) to reap descendants on exit or cancellation; Linux reaps agent process groups and coordinates optional `systemd` user scopes.\n\n### Changed\n- **OpenCode runner detection & single-source subagent tails**: Added short-timeout probing to select OpenCode `--standalone` vs 1.x `run`, and eliminated duplicate 16 KiB output buffers/persistence on agent receipts while preserving exact `outputBytes`, `outputTail`, and `result.truncated`.\n- **Unified configuration limits & decoupled job persistence**: Consolidated parameter and schema bounds into a single `LIMITS` table (including `workspace_run.timeoutMs` maximum) and generalized job retention/pinning with immutable receipt updates.\n- **Streamlined `ENV_PROMPT.md` and `SKILL.md`**: Folded coding agent status into the header line of `ENV_PROMPT.md` and updated `skills/workspace/SKILL.md` with subagent workflows and error codes within 80 lines.\n\n### Fixed\n- **Windows path, environment, and supervisor hardening**: Unified `SystemRoot` fallbacks, deduplicated Windows environment keys case-insensitively, normalized Git/worktree paths with `realpath`/`canonical` for 8.3 short-pa…",
     "2.0.2": "### Added\n- **Cortina-aligned declarative WebUI (`webUi().config` & `webUi().lamps`)**: Added two JSON Schema configuration groups (`world:workspace` and `world:workspace:runtime`) with native directory pickers (`x-path`), warning indicators (`x-warning`), scaled wait seconds (`x-scale: 1000`), and toggle switches (`allowRead`, `allowWrite`, `allowExecute`, `unconfinedExecute`, `loginShell`) so operators can configure `mode`, permissions, `root`, and `jobsDir` directly in WebUI without hand-editing `config.json` or adding a frontend bundle.\n- **Live status lamps & extension icon**: Added 4-state `webUi().lamps` (`online` / `loading` / `error` / `offline`), `promptDocs[].vars` metadata for the WebUI template editor, bilingual `summary` descriptions on all 5 tools in `describe.json`, `assets/icon.svg`, `author` metadata, and `CHANGELOG.md` in published `files`.\n\n### Fixed\n- **Self-description parity (`check:extension` & Market index)**: Updated `scripts/describe.mjs` to export `prompts` (`ENV_PROMPT.md`) into `describe.json`, and aligned default `tools()` descriptions with `describe.tools` (0 `checkDescribe` warnings / failures).\n- **Dynamic pre-activation config & resilient `create()`**: `create(ctx)` now reads `ctx.cfg` dynamically before activation and keeps the WebUI configuration page accessible instead of dropping the World into `missing` when an incomplete draft (such as `workspace-write` before setting `unconfinedExecute` or disabling `allowExecute`) is saved; `preflight()` and `start()` continue enforcing all safety checks strictly.\n- **Accurate `ENV_PROMPT.md` tool & `SKILL.md` projection**: `envPromptVars()` now lists only currently enabled tools, omits the section (`null`) when no tools are enabled, and suppresses external `SKILL.md` path hints in `workspace-write` mode when `SKILL.md` lies outside `root`.",
     "2.0.1": "### Fixed\n- Added `ENV_PROMPT.md`, `envPromptVars()`, and `webUi().promptDocs` (`role: \"envPrompt\"`) so mounted bots immediately see the `workspace_*` toolset in their `ENVIRONMENT` system prefix upon activation.",
     "2.0.0": "### Breaking\n- **Pure zero-dependency runtime**: Removed all `@deepseek-ai/*`, `koffi`, and `zod` dependencies and `npm-shrinkwrap.json`; runtime now relies exclusively on Node.js `>= 24` built-in modules.\n- **Tool surface converged from 7 to 5**:\n  - Renamed and upgraded `workspace_create` to `workspace_write` (creates file and parent directories when `version` is omitted; atomically replaces file when `version` is provided).\n  - Removed `workspace_search` and `workspace_download` (legacy `search`, `download`, and `permissions: [\"network\"]` config keys remain accepted with a startup warning).\n  - Simplified `workspace_edit` schema to accept `edits[]` without top-level `oneOf`/`not`/`anyOf` combinators for cross-provider strict function-calling compatibility (handler retains backward compatibility with top-level `oldString`/`newString`).\n  - Removed `sinceOutputBytes` from `workspace_job` schema (`read` on a running job now returns live `outputTail` and `outputBytes`).\n- **Honest security boundaries**:\n  - `workspace-write` mode now requires explicit `unconfinedExecute: true` when `\"execute\"` is included in `permissions`, preventing silent sandbox regression on `workspace_run`.\n  - `permissions` filtering now applies in both `danger-full-access` and `workspace-write` modes.\n\n### Fixed\n- **Head + tail ring output capture**: Replaced the 64 KiB head-only buffer and double-truncation pipeline with a single stream-time head (4 KB) + tail (12 KB) ring buffer reporting exact omitted byte counts, preserving build/test failure tails.\n- **Atomic replace preserves file permissions & fsyncs**: `atomicReplace` now preserves POSIX mode bits (such as `+x` and `0600`) and flushes to disk before rename.\n- **Windows transient lock retry**: Added exponential-backoff retry for `EPERM` / `EACCES` / `EBUSY` on `rename` in both async file writes and sync job persistence.\n- **CRLF-tolerant edits**: `workspace_edit` falls back to CRLF matching and normalizes replacement newlines when an LF…"

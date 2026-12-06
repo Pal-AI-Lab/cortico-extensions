@@ -1,80 +1,83 @@
 {
   "schema": 1,
   "name": "cortico-world-opencode-quota",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "describe": {
     "tools": [
       {
         "name": "ocq_read",
-        "description": "查 OpenCode 订阅额度：返回 5小时/周/月已用与剩余比例及重置倒计时。",
+        "description": "查当前 5h/周/月 OpenCode 额度与重置倒计时，只读。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "endpoint": {
               "type": "string",
-              "description": "来源名，留空查全部。"
+              "description": "来源名，省略查全部"
             }
           }
         },
         "tags": [
-          "read"
+          "read",
+          "snapshot"
         ],
         "summary": {
-          "zh": "查询 OpenCode 订阅额度（5小时/周/月的已用与剩余比例及重置倒计时）。",
-          "en": "Reads OpenCode subscription usage and remaining percentages with reset countdowns."
+          "zh": "只读查询当前 5 小时 / 每周 / 每月 OpenCode 订阅额度与重置倒计时。",
+          "en": "Reads live 5-hour, weekly, and monthly OpenCode subscription allowances and reset countdowns."
         }
       },
       {
         "name": "ocq_history",
-        "description": "查本地记录的近期额度峰值、最新已用/剩余值与月度日均消耗。",
+        "description": "查本地额度峰值与月度日均消耗，只读。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "endpoint": {
               "type": "string",
-              "description": "来源名，留空查全部。"
+              "description": "来源名，省略查全部"
             },
             "days": {
               "type": "integer",
               "minimum": 1,
               "maximum": 365,
-              "description": "回看天数，默认按配置的本地保留天数。"
+              "description": "回看天数，默认按配置"
             }
           }
         },
         "tags": [
-          "read"
+          "read",
+          "snapshot"
         ],
         "summary": {
-          "zh": "查询本地记录的近期额度峰值、最新值与月度日均消耗。",
-          "en": "Reads locally recorded quota peaks, latest values, and monthly burn pace."
+          "zh": "只读查询本地记录的近期额度峰值、最新读数与月度日均消耗。",
+          "en": "Reads locally recorded quota peaks, latest readings, and monthly daily burn pace."
         }
       }
     ],
     "events": [
       {
-        "type": "opencode-quota.threshold",
+        "type": "opencode_quota.threshold",
         "trigger": "piggyback",
         "description": {
-          "zh": "某个额度窗口刚越过配置的告警线（默认 piggyback 静默搭便车，可在配置中切换投递规则）。",
-          "en": "An allowance window crossed the alert threshold (defaults to piggyback; configurable)."
+          "zh": "某个额度窗口刚越过配置的告警线（默认 piggyback 静默搭车，可在配置中修改投递规则）。",
+          "en": "An allowance window crossed the configured alert threshold (defaults to piggyback; configurable)."
         }
       },
       {
-        "type": "opencode-quota.reset",
+        "type": "opencode_quota.reset",
         "trigger": "piggyback",
         "description": {
-          "zh": "某个额度窗口已重置刷新（默认 piggyback 静默搭便车，可在配置中切换投递规则）。",
+          "zh": "某个额度窗口已重置刷新（默认 piggyback 静默搭车，可在配置中修改投递规则）。",
           "en": "An allowance window reset after a usage drop (defaults to piggyback; configurable)."
         }
       },
       {
-        "type": "opencode-quota.unavailable",
+        "type": "opencode_quota.unavailable",
+        "trigger": "piggyback",
         "description": {
-          "zh": "某个来源的额度读取失败（仅入库不唤醒 bot，同一来源只记录一次）。",
-          "en": "A source could not be read (archived only without waking the bot; recorded once per outage)."
+          "zh": "某个来源的额度读取失败（仅归档不唤醒 Bot，同一故障仅记录一次）。",
+          "en": "A source could not be read (archive-only without waking the bot; recorded once per outage)."
         }
       }
     ],
@@ -83,19 +86,20 @@
         "key": "worlds.opencode-quota.envPrompt",
         "title": "OpenCode 额度 · 环境提示词",
         "role": "envPrompt",
-        "content": "监控中的 OpenCode 额度来源：{{opencode-quota.endpoints}}。\n用户问额度、余量或重置时间时调 ocq_read；问趋势调 ocq_history（均只读，不耗额度）。\n平时勿主动报额度，仅收到告警或重置事件时简短转告。\n"
+        "content": "【OpenCode 额度】来源：{{opencode-quota.endpoints | 未配置}}。\n只读诊断，不耗额度；未查询不编造，告警与重置事件不要求主动回复。\n"
       }
     ]
   },
   "changelog": {
-    "0.3.1": "- **密钥隔离与安全规范改造（按 Cortico 认证复核要求）**：\n  - 移除按目录扫描部署 `providers/<名>/config.json` 与直接读取供应商 `.env` 文件的自动发现逻辑（`src/gateway.ts` 不再访问文件系统或环境变量，`src/definition.ts` 不再向 World 传入 `botDir`），严格遵守「供应商密钥只交给供应商、World 只经框架读取自有密钥」的隔离边界。\n  - 移除 `worlds.opencode-quota.apiKey` 配置项，不再将明文 API Key 存入 `config.json`；本 World 全部密钥统一通过框架 `ctx.storeSecret()` 写入本部署 `.env`（仅本人可读）、通过 `ctx.secret()` 读取，配置中仅以 `keys` 保存非敏感的展示名称与环境变量名。\n- **面板内置多 Key 密钥管理**：在「订阅额度」面板新增可展开的「管理密钥」卡片（首次未配置密钥时自动展开），支持安全添加、重命名、更换与移除多把 OpenCode Go API Key（页面仅显示脱敏尾标 `••••xxxx`），自动拦截重复 Key 并合并相同密钥条目；同时支持手动在本部署 `.env` 配置默认变量 `OPENCODE_QUOTA_API_KEY`。\n\n- **历史数据无损衔接与隐私指纹升级**：历史记录改用带域隔离的纯 Key 单向 SHA-256 截断指纹（绝不落盘明文，且与展示名称/网关地址解耦——同一把 Key 改名、移除重加或切换代理均指向同一条历史）；同时向下兼容 `0.3.0` 旧指纹，并针对 `0.1.x`–`0.2.x` 无指纹历史按月度重置锚点自动找回同订阅记录，防止升级换名后丢失旧曲线且不串账号。\n- **趋势图虚线段悬停细节优化**：鼠标悬停在左段无记录引导虚线、右段未来预测虚线或预测空档期时，悬停标记切换为虚线圆环与虚线框浮窗，并明确提示「预测值非实测」，与实测实线一目了然区分。",
-    "0.3.0": "- **剩余 / 已用双模式切换**:额度面板顶部新增「剩余额度 / 已用额度」分段开关,点击即可即时切换面板读数、进度条方向、告警线刻度、月度趋势折线图与页头徽标/状态灯提示,并热更新持久化到 `worlds.opencode-quota.displayMode`。\n- **月度本地趋势与虚线预测折线图**:在每张 Key 卡片内新增基于本地历史记录的轻量 SVG 月度曲线(纯中文,明确标注虚线为预测值,并展示日均消耗与预计触顶/耗尽日期);切换至「剩余额度」模式时,预测虚线跌破 0% 后即停在预计耗尽日,后段留出清晰空档直至订阅重置日。支持鼠标滚轮以光标为锚点缩放、左键左右拖动平移、双击或按钮一键还原全景、悬停十字读数,放大后横轴自动从按周/月细化到逐日与小时刻度。\n- **本地历史保留天数可配置与存储升级**:开放 `worlds.opencode-quota.retainDays`(默认 35 天覆盖完整月度周期,可设 7–365 天,热生效);`History` 升级为内存索引缓存(15 秒刷新与统计 0 磁盘 I/O)、变化去重 + 30 分钟低频心跳 + 变化前稳态锚点(35 天体积压至约 300 KB 且曲线零失真)、临时文件 + `rename` 原子裁剪防崩溃截断,并新增不可逆 `keyId` 指纹绑定(Provider 改名不断历史、换 Key 不串曲线,无缝兼容旧记录)。\n- **按实际 Key 去重合并**:多个 OpenCode Provider 共用同一把 API Key 时自动合并为单个额度来源与单张卡片(列出共享该 Key 的全部 Provider 标签,不再重复请求与重复渲染);只有存在多把不同 Key(含 `options.keys` 备用密钥)时才分列多张额度面板。同时支持密钥尾标脱敏(`••••xxxx`)与错误/无效 JSON 脱敏。\n- **面板视觉重构与市场元数据补齐**:新增独立样式表 `dist/webui.css`(`cortico.webUiStyle`),完全跟随 Cortico 明暗主题 token;补齐 `package.json` 的 `displayName` 与中英双语 `locales` 简介。\n- **低打扰事件投递规则(可配置)**:额度刷新(`opencode-quota.reset`)与越线告警(`opencode-quota.threshold`)的默认投递规则改为 `piggyback`(静默入队不唤醒 bot),并在配置页开放 `resetTrigger` 与 `thresholdTrigger`,支持宿主全部 5 种投递规则热切换。\n- **精简纯中文工具与环境提示词**:全面中文化并压缩 `ENV_PROMPT.md` 与工具描述、`ocq_read`/`ocq_history` 输出同时附带已用与剩余百分比;从静态系统前缀移除易变时间戳与临时最紧窗口。\n- **安全与稳定性加固**:网关请求禁止重定向(`redirect: 'error'`)、补充 15s 超时与 64 KiB 响应体上限、限制 `http/https` 且拒绝内嵌凭证 URL、`stop()` 中止在途请求与重试等待、`poll()` 并发去重、网络抖动保留上次有效缓存读数并显示轻量提示、按量计费 URL 自动识别跳过、`History` 保留 35 天并改为周期性裁剪。",
-    "0.2.4": "- 读不到额度这类诊断不再进入 bot 的上下文:事件照常落库(事件库与面板看得到),但带 `deliver: false`,不会叫醒 bot。只有越线与窗口重置才进上下文,并受「越线时提醒」开关与 30 分钟冷却约束。\n- 网络抖动不再算失败:同一次请求先重试一遍(`fetch failed` 这类多半是 DNS 或连接重置),仍失败才记录。",
-    "0.2.3": "- 修复事件风暴:每 5 小时窗口的 `resetsAt` 在空闲时每分钟往后滑一分钟,旧逻辑把「重置时刻变了」当成窗口重置,于是每次轮询都推一条 `opencode-quota.reset`,bot 每分钟说一次。现在重置只认用量掉下来(至少 5 个百分点),`resetsAt` 的移动不再触发事件。\n- 同一来源、同一窗口、同一类事件加 30 分钟冷却:判断再出错也最多吵一次,不会连成串。",
-    "0.2.2": "- 补 MIT 许可证文件(`LICENSE`),仓库页与 npm 页因此能识别许可;发布物也带上它。\n- `package.json` 补 `bugs` 链接。\n- README 增加「安装」一节:包名、link 本地目录、npm 与仓库链接,以及与供应商插件的配套关系。\n- 新增 `.gitattributes`:行尾统一 LF,二进制不参与转换。",
-    "0.2.1": "- 面板装进一张卡片,进度条不再贴着页面边缘。\n- 进度条读数修正:`ui.progress` 的满值缺省是 1,不传就把 23% 印成 2300%。\n- 页头加三颗四态灯:绿充足、黄用了大半、红过告警线、灰已用完;还没读到过时不报灯。\n- 读取间隔默认从 5 分钟改成 1 分钟。",
-    "0.2.0": "- World 页多一块「额度」面板:三个窗口各一条进度条,带重置倒计时、上一次读取的时刻与一次手动刷新。越过告警线的条换成警示配色。\n- 页顶三个读数徽标显示三个窗口的百分比,越过告警线的那个换配色。\n- 面板打开时不联网:先读 World 已经轮询到的快照,之后每 15 秒跟着它刷新;只有「立即刷新」才会让 World 真的读一次网关。\n- 新增浏览器产物 `dist/webui.js`(esbuild 打包),`cortico.webUiClient` 指向它。",
-    "0.1.1": "- 配置从三组 11 项砍到一组 5 项:读取间隔、告警线、越线提醒、网关地址、手填 API Key。\n- 新增「手填 API Key」:填了优先用它,清空就回到端点自己声明的密钥。没装供应商插件的人填上网关地址与密钥即可单独当监控用。\n- 三条独立告警线合成一条;投递方式固定为合批,静默时段、历史开关与保留天数不再开放。\n- 去掉「监控的端点」名单:有供应商端点就全部监控,没有就用配置里那对地址与密钥。",
-    "0.1.0": "- 首个版本:定时读 OpenCode 端点的订阅额度(每 5 小时 / 每周 / 每月),越线与窗口重置交给 bot。\n- 密钥按端点自己声明的环境变量名取,不用再输一次。\n- 两个只读工具:`ocq_read` 读此刻数字,`ocq_history` 看最近趋势。\n- 配置分三组:监控(端点名单、读取间隔)、告警(三条独立告警线、投递方式、静默时段)、历史(开关与保留天数)。\n- 额度历史落在部署数据目录,World 页的「数据」页签可看行数并清空。"
+    "0.3.2": "- **全新 Unnori 手账票据与 240° 精密弧形仪表面板**：\n  - 摒弃仿 OpenCode 官网的套娃进度条与底部胶囊条，重构为单层手账票据卡（虚线撕口分隔、零盒中盒嵌套）与三枚 240° 开放式 SVG 弧形仪表（含弧上告警刻度与本地每秒倒计时）；时间窗口以低饱和分类胶囊轻点缀，健康/告警/上限状态严格追随宿主语义色，并补齐 `--accent` 动态对比度适配。\n  - 月度趋势图升级为去边框编辑感标尺画布，新增触顶日紧邻周期末自动合并单点单标签、中距碰撞自动翻至 100% 线下方避让与锚点圆点独立不裁剪图层。\n  - 接入本地裁剪的 10 枚 Phosphor Icons Duotone（MIT）矢量图标与 12 位内容哈希 WebUI 构建产物（`dist/webui-<hash>.js/.css`）。\n- **极简诊断提示词、工具与单一事件源**：\n  - `ENV_PROMPT.md` 精简为 2 行诊断基线（约 39 est. tokens），移除强迫转告指令与 UI 旁白；`ocq_read` / `ocq_history` 补齐 `snapshot` 交接去重标签、单行紧凑回执与统一 `{ text, failed: true }` 失败态。\n  - 拆出单一事件声明源 `src/events.ts`，事件名规范收口为无连字符段 `opencode_quota.threshold` / `opencode_quota.reset` / `opencode_quota.unavailable`，正文改为新闻电报体并统一采用 `nowIso(timezone)`。\n- **平铺双语词典与包外持久翻译槽位**：\n  - 迁移至 `src/locales/{zh,en}.json` + `i18n-kit`（5 道护栏），支持在 `<dataDir>/opencode-quota/locales/<lang>.json` 写入持久化自定义语种覆写并透传浏览器端面板；补齐双语 `README_en.md` 与 `ASSETS_LICENSE.md`。",
+    "0.3.1": "- **密钥隔离与安全规范改造**：移除跨目录扫描供应商与读取供应商 `.env` 的逻辑；移除明文 `worlds.opencode-quota.apiKey`，所有 API Key 统一经框架 `ctx.storeSecret()` 写入本部署 `.env`、经 `ctx.secret()` 读取，配置中仅以 `keys` 保存非敏感展示名与变量名。\n- **面板内置多 Key 密钥管理**：新增可展开密钥管理区，支持安全添加、改名、更换与移除多把 API Key（仅展示脱敏尾标 `••••xxxx`），自动拦截重复 Key 并合并相同条目；兼容直接在本部署 `.env` 配置 `OPENCODE_QUOTA_API_KEY`。\n- **历史数据无损衔接与虚线悬停优化**：历史记录升级为域隔离单向 SHA-256 纯 Key 指纹（改名、删后重加或换代理不断档），兼容 `0.3.0` 旧指纹并按月度重置锚点找回早期无指纹记录；悬停虚线区间时清晰提示「预测值非实测」。",
+    "0.3.0": "- **双模式切换与月度趋势预测**：面板顶部新增「剩余 / 已用」分段开关并持久化；每张 Key 卡片内置可滚轮缩放、拖动平移、双击还原的月度趋势与线性预测图，剩余模式下预测跌破 0% 时标出耗尽日与重置前空档期。\n- **存储升级与低打扰事件**：开放 `retainDays`（7–365 天，默认 35 天）；`History` 升级为内存索引缓存、变化去重 + 30 分钟心跳压缩与原子裁剪；越线与重置事件默认改为 `piggyback` 静默搭车且支持 5 档投递规则热切换。\n- **多 Key 去重与安全加固**：同 Key 多槽位去重合并、请求禁重定向并加 15 秒超时与 64 KiB 响应体封顶、`poll()` 并发去重、`stop()` 中止在途请求、错误与非法 JSON 脱敏。",
+    "0.2.4": "- 读不到额度这类诊断事件带 `deliver: false` 仅入库不唤醒 Bot；仅越线与窗口重置进入上下文并受 30 分钟冷却约束。\n- 单次网络抖动先重试一次，仍失败才记录异常。",
+    "0.2.3": "- 窗口重置改为仅认用量回落（至少 5 个百分点），忽略空闲期 `resetsAt` 每分钟后滑引发的事件风暴；同类事件新增 30 分钟冷却。",
+    "0.2.2": "- 补齐 MIT `LICENSE`、`package.json` 的 `bugs` 链接、`.gitattributes`（LF 行尾）与 README 安装说明。",
+    "0.2.1": "- 面板收进统一卡片、修正 `ui.progress` 满值显示、新增页头三颗四态灯并将默认读取间隔调整为 1 分钟。",
+    "0.2.0": "- 新增「额度」WebUI 面板（三窗口进度条、倒计时与手动刷新）、页顶三读数徽标与浏览器端打包产物 `dist/webui.js`。",
+    "0.1.1": "- 配置项精简为单组 5 项，支持手填 API Key 独立监控，合并为统一告警线。",
+    "0.1.0": "- 支持定时读取 OpenCode Go 5 小时 / 每周 / 每月订阅额度，提供只读工具 `ocq_read` / `ocq_history`、本地历史记录与越线/重置事件。"
   }
 }
