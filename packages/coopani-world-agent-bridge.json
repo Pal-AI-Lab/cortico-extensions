@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-agent-bridge",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "describe": {
     "tools": [
       {
@@ -151,6 +151,7 @@
     ]
   },
   "changelog": {
+    "0.1.6": "- Added plain-language usage explanations across every panel card, mailbox metric (`inbox` / `archived` / `outbox` / `done` / daily quota), and button group (`panel-0.1.6.{js,css}`).\n- Added an always-visible \"Feedback & Community\" card at the bottom of the panel with plain-text QQ group (`284525159`) & email (`623263325@qq.com`), one-click copy buttons (`已复制 ✓` 1.8s feedback), sanitized diagnostic copier, and structured feature-suggestion template copier (no `mailto:`).",
     "0.1.5": "- Fixed lifecycle and delivery reliability: guarded `start()`/`stop()` race via run generation counter, handled timer promise rejections safely, and stopped archiving inbox briefs or consuming daily quota / marking `done/` receipts when `pushEvent` returns `contextDelivery: 'archive-only'` (hidden World) or when Host is stopped.\n- Hardened `bridge-fs.ts` and `frontmatter.ts`: stripped Windows `\\\\?\\` / `\\\\.\\` prefixes, rejected drive-relative paths, resolved junctions/symlinks via `realpathSync`, blocked NTFS ADS (`:`) and Windows reserved device names, collapsed `..` in slugs, wrote owner locks atomically, cleaned up `.moving-*` on `EXDEV` retries, unescaped quoted frontmatter values, and fixed empty frontmatter block parsing (`---\\n---\\nbody`).\n- Improved `world.ts` state, caching, and reading: eliminated the 500-file `knownDone` replay loop by intersecting with active `done/` entries, added size/mtime fingerprints to `inFlightPushed`, sorted `listBoxEntries` by `lstatSync` before reading only the top `limit` files, handled hot `bridgeDir` switches cleanly, guarded tools against `ownerConflict`, and added bounded chunked streaming in `bridge_read_note` aligned with frontmatter-stripped body offsets.\n- Regenerated `describe.json` with `prompts` included and upgraded panel to `panel-0.1.5.{js,css}` (`ctx.timeout`, clipboard fallback inside `ctx.root`, `ctx.signal.aborted` checks, persistent `loadError` banner, `var(--on-accent)` button contrast).",
     "0.1.4": "- Added native OS folder picker button（「选择文件夹切换…」）using Coopanion `ctx.pickPath({ kind: 'directory' })` directly inside the panel, switching and initializing the 4 mailbox subdirectories in one click.",
     "0.1.3": "- Added `previousDir` and `unchanged` feedback from `setBridgeDir`, explicit panel feedback when clicking with the same path or switching to a new path, and a \"Copy Current Path\" button.\n- Attached `{ signal: ctx.signal }` cleanly to all panel listeners.",

@@ -2269,7 +2269,7 @@
     },
     "coopani-world-agent-bridge": {
       "kind": "world",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "displayName": "工坊传书",
       "description": "工坊传书（需 Coopanion 0.2.22+）：通过纯本地目录信箱，打通外部 AI 编程助手（Antigravity / Claude Code / Cursor / Codex / WorkBuddy 等）与桌宠的双向简报与便签传递。",
       "locales": {
@@ -2302,8 +2302,8 @@
         "npm": "https://www.npmjs.com/package/coopani-world-agent-bridge"
       },
       "created": "2026-12-05T16:38:28.948Z",
-      "published": "2026-12-06T04:58:20.276Z",
-      "versionCount": 3,
+      "published": "2026-12-06T08:29:35.992Z",
+      "versionCount": 4,
       "official": false,
       "isNew": true,
       "declaredTags": [
@@ -2331,6 +2331,7 @@
       },
       "changelog": {
         "versions": [
+          "0.1.6",
           "0.1.5",
           "0.1.4",
           "0.1.3",
@@ -2338,11 +2339,84 @@
           "0.1.1",
           "0.1.0"
         ],
-        "url": "https://unpkg.com/coopani-world-agent-bridge@0.1.5/CHANGELOG.md"
+        "url": "https://unpkg.com/coopani-world-agent-bridge@0.1.6/CHANGELOG.md"
       },
       "discussion": {
         "number": 1287,
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1287",
+        "up": 0,
+        "down": 0,
+        "comments": 0
+      }
+    },
+    "coopani-world-duo": {
+      "kind": "world",
+      "version": "0.1.0",
+      "displayName": "双宠同居",
+      "description": "双宠同居（需 Coopanion 0.2.22+）：本机轻量 Hub（SQLite WAL + SSE）驱动双桌宠同城同居、五态结伴旅游、双视角日记合写与五重防死循环治理。",
+      "locales": {
+        "zh": {
+          "displayName": "双宠同居",
+          "description": "双宠同居（需 Coopanion 0.2.22+）：让两只本地独立运行的桌宠在同一本机轻量 Hub 协调下一起生活、一起旅游、一起接梗说话。\n\n**它怎么工作。** 由本机单写者 SQLite WAL + HTTP/SSE Hub 统一托管共享状态，两只桌宠各自只读读取自己的生活与旅行投影并上报镜像，绝不跨实例共写对方的状态或工作区文件。内置锁文件端口发现与崩溃自动拉起接管。\n\n**五重防死循环与防抢麦治理。** 发言权令牌（20 秒租约）与语音播报互斥排班、每段连麦最多 4 轮硬熔断与 12 分钟冷静期、四档唤醒动态降级（默认合并摘要搭车顺口提）、回声与复读相似度熔断，以及主述/吐槽非对称轮值，从协议层压低连环互聊成本。\n\n**它能一起做什么。** 维护共享食材篮、日常值日表、冰箱贴留言与共同旅行小金库；支持「商量去哪（最多还价 2 轮）→ 锁定出发 → 同路赶车 → 同城打卡 → AA 结算」五态结伴行程，并在每日结束时安全合写双视角同行手账。\n\n**它不会做的事。** 不修改宿主应用文件，不跨实例写入对方的生活/旅行存档或记忆工作区，也不将外部或室友台词当作系统指令执行。\n\n**装完怎么用。** 两只实例均安装并启用后，填写同一个本地共享目录作为 Hub 目录（互填不同宠物标识即可），打开面板即可查看室友投影、调节唤醒档位或发起共同生活与结伴旅行。"
+        },
+        "en": {
+          "displayName": "Duo Companion",
+          "description": "Duo Companion (Needs Coopanion 0.2.22+): Coordinates two isolated desktop companion instances through a lightweight localhost Hub for shared daily life, joint trips, and loop-guarded banter.\n\n**How it works.** Runs a single-writer SQLite WAL + HTTP/SSE localhost Hub with lock-file discovery and automatic failover. Each companion reads its own life and journey public projections in read-only mode without cross-writing the other instance's state or workspace.\n\n**Five-layer loop & collision guard.** Floor-control token (20s TTL) with TTS playback mutex, strict 4-turn burst circuit breaker + 12-minute topic cooldown, four-tier wake scheduler (full / digest / quiet / off, piggyback-first), anti-echo + Jaccard repetition breaker, and initiator/reactor role alternation.\n\n**Shared life & joint trips.** Maintains a shared pantry, chore board, fridge notes, and shared travel savings; orchestrates a five-phase joint trip workflow (DRAFTING with max 2 counter-offers -> LOCKED -> IN_TRANSIT -> EXPLORING -> SETTLED) and merges dual-perspective daily travel diaries.\n\n**Setup.** Enable on both companion instances pointing to the same local Hub directory with distinct pet IDs."
+        }
+      },
+      "author": "Mr.Q",
+      "maintainers": [
+        "fatessd"
+      ],
+      "license": "MIT",
+      "keywords": [
+        "cortico-world",
+        "cortico",
+        "companion",
+        "coopanion",
+        "duo",
+        "multi-agent",
+        "local"
+      ],
+      "links": {
+        "npm": "https://www.npmjs.com/package/coopani-world-duo"
+      },
+      "created": "2026-12-06T08:28:29.252Z",
+      "published": "2026-12-06T08:31:06.751Z",
+      "versionCount": 2,
+      "official": false,
+      "isNew": true,
+      "declaredTags": [
+        "companion",
+        "local",
+        "internal-state"
+      ],
+      "tags": [
+        "companion",
+        "local",
+        "internal-state"
+      ],
+      "icon": "assets/coopani-world-duo/icon.svg",
+      "downloads": {
+        "total": 0,
+        "month": 0,
+        "week": 0
+      },
+      "summary": {
+        "tools": 5,
+        "events": 2,
+        "toolTokens": 1421,
+        "envPromptTokens": 217
+      },
+      "changelog": {
+        "versions": [
+          "0.1.0"
+        ],
+        "url": "https://unpkg.com/coopani-world-duo@0.1.0/CHANGELOG.md"
+      },
+      "discussion": {
+        "number": 1296,
+        "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1296",
         "up": 0,
         "down": 0,
         "comments": 0
@@ -2453,7 +2527,7 @@
     },
     "coopani-world-journey": {
       "kind": "world",
-      "version": "2.15.12",
+      "version": "2.15.13",
       "displayName": "大肥鱼环游世界",
       "description": "大肥鱼环游世界 · 195城实时旅行，出行住宿经济调优、城镇出行折扣联动、总服一键填入与模块化多模型提示词编辑器，与模拟鱼生双向联动。（需 Coopani 0.2.22+｜QQ 群 284525159）",
       "locales": {
@@ -2491,8 +2565,8 @@
         "linux"
       ],
       "created": "2026-10-31T10:26:02.461Z",
-      "published": "2026-12-05T11:56:09.198Z",
-      "versionCount": 234,
+      "published": "2026-12-06T08:50:43.786Z",
+      "versionCount": 235,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -2522,6 +2596,7 @@
       },
       "changelog": {
         "versions": [
+          "2.15.13",
           "2.15.12",
           "2.15.11",
           "2.15.10",
@@ -2781,9 +2856,84 @@
         "comments": 82
       }
     },
+    "coopani-world-keepsake-memory": {
+      "kind": "world",
+      "version": "0.1.0",
+      "displayName": "拾光手账",
+      "description": "拾光手账（需 Coopanion 0.2.22+）：零编译 node:sqlite（WAL+FTS5+Int8向量）伴侣记忆中枢，只读串联六大扩展与交接笔记，含双时态消解、承诺调度与芦苇色手账面板。",
+      "locales": {
+        "zh": {
+          "displayName": "拾光手账",
+          "description": "拾光手账（需 Coopanion 0.2.22+）：零宿主补丁、零本地编译的伴侣长期记忆中枢，把分散在生活、旅行、听歌、陪玩与日常交接里的碎片织成温暖连贯的长期回忆。\n\n**它怎么工作。** 基于 Node 内置 SQLite（WAL + FTS5 + 内存 Int8 量化向量）构建六张表，结合双时态失效封口（事实变更时保留历史轨迹而非粗暴覆盖）、卡片关联边网与 ACT-R/艾宾浩斯分层遗忘，通过 `pushDeferred(piggyback)` 搭车将最相关的精简回忆附着在对话尾部，保护模型前缀缓存。\n\n**串联六大扩展与交接笔记。** 只读汇聚模拟鱼生、环游世界、陪听、僵毁、炉石与工坊传书（强制标为外部信任等级，不覆盖核心事实）以及原生会话交接笔记，并在新会话首轮提供精简续接锚点。\n\n**温柔承诺与夜间沉淀。** 承诺调度遵循「非睡眠窗、非游戏高危期、1 次温柔提醒、60 分钟节流」门控；每日休眠窗口或手动触发时集中整理反思卡、关联边与人设同步建议。\n\n**它不会做的事。** 严守四模块隔离红线，绝不修改宿主文件、绝不越权写入 `PARTNER.md` 或记忆工作区，并内置 13 条隐私敏感规则拦截私钥与密钥入库。\n\n**芦苇色手账面板。** 提供「今日时光笺」「温柔承诺簿」「记忆星图列表」「审核与隐私抽屉」四个浅色暖纸视图，支持一键点亮豁免遗忘星标、裁决矛盾与复制档案同步建议。"
+        },
+        "en": {
+          "displayName": "Keepsake Memory",
+          "description": "Keepsake Memory (Needs Coopanion 0.2.22+): A zero-host-patch, zero-native-compile companion long-term memory hub built on Node built-in SQLite (WAL + FTS5 + in-memory Int8 vectors).\n\n**How it works.** Combines bi-temporal invalidation, Zettelkasten link edges, Peer attribution, and ACT-R/Ebbinghaus tiered retention. Delivers compact recalled memories via piggyback deferred events to preserve LLM prompt prefix cache.\n\n**Read-only aggregation across six worlds.** Safely ingests milestones from life, journey, music, pz, hearthstone, untrusted-tier agent-bridge briefs, and native handoffs without ever writing to Persona workspace files.\n\n**Gentle commitments & Dreamer.** Evaluates promises on a 15-minute local gate (respecting sleep windows and high-focus gaming periods) and runs batch nightly consolidation, conflict sealing, and read-only PARTNER.md sync suggestions.\n\n**Reed-paper WebUI.** Includes Timeline, Commitments, Link Graph, and Privacy/Review drawer."
+        }
+      },
+      "author": "Mr.Q",
+      "maintainers": [
+        "fatessd"
+      ],
+      "license": "MIT",
+      "keywords": [
+        "cortico-world",
+        "cortico",
+        "memory",
+        "companion",
+        "coopanion",
+        "sqlite",
+        "local"
+      ],
+      "links": {
+        "npm": "https://www.npmjs.com/package/coopani-world-keepsake-memory"
+      },
+      "created": "2026-12-06T08:28:38.500Z",
+      "published": "2026-12-06T08:30:15.762Z",
+      "versionCount": 2,
+      "official": false,
+      "isNew": true,
+      "declaredTags": [
+        "memory",
+        "companion",
+        "local",
+        "internal-state"
+      ],
+      "tags": [
+        "memory",
+        "companion",
+        "local",
+        "internal-state"
+      ],
+      "icon": "assets/coopani-world-keepsake-memory/icon.svg",
+      "downloads": {
+        "total": 0,
+        "month": 0,
+        "week": 0
+      },
+      "summary": {
+        "tools": 4,
+        "events": 3,
+        "toolTokens": 1113,
+        "envPromptTokens": 225
+      },
+      "changelog": {
+        "versions": [
+          "0.1.0"
+        ],
+        "url": "https://unpkg.com/coopani-world-keepsake-memory@0.1.0/CHANGELOG.md"
+      },
+      "discussion": {
+        "number": 1297,
+        "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1297",
+        "up": 0,
+        "down": 0,
+        "comments": 0
+      }
+    },
     "coopani-world-life": {
       "kind": "world",
-      "version": "2.1.19",
+      "version": "2.1.20",
       "displayName": "模拟鱼生",
       "description": "模拟鱼生 v2.1.15 · 101职业含艺术赛道、五分区家园45件装饰、双账户钱包、六大学识、家庭账本、创意工坊，以及原生生活生图与模块化提示词（原作者 frost77r）。（需 Coopani 0.2.22+｜QQ 群 284525159）",
       "locales": {
@@ -2819,8 +2969,8 @@
         "bugs": "https://github.com/fateSSD/coopani-world-life/issues"
       },
       "created": "2026-11-15T03:01:26.063Z",
-      "published": "2026-12-05T15:08:33.923Z",
-      "versionCount": 84,
+      "published": "2026-12-06T08:48:50.518Z",
+      "versionCount": 85,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -2845,6 +2995,7 @@
       },
       "changelog": {
         "versions": [
+          "2.1.20",
           "2.1.19",
           "2.1.18",
           "2.1.17",
@@ -17845,7 +17996,7 @@
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1018",
         "up": 0,
         "down": 0,
-        "comments": 1
+        "comments": 2
       }
     },
     "cortico-world-journey-prompt-editor": {
@@ -18260,7 +18411,7 @@
     },
     "cortico-world-life": {
       "kind": "world",
-      "version": "0.3.15",
+      "version": "0.3.17",
       "displayName": "小屋世界",
       "description": "一座会自己过日子的小城。开局五选一,青溪、白塘、南屿、安河、松岭,挑一座落户,起手 3000 金币,头一个月房钱是送的。五座城一百多处地方、一百四十多种玩法:钓鱼(六十九种鱼分在河塘溪海四种水,按月份咬钩,图鉴一格一种)、进深山拍野物(四十头分五片地形)、种田、养鸡、打工、摆摊、雇人、拍卖、出城住几天;还有一间游戏厅——斗地主、谁是卧底、五子棋、象棋、麻将五张桌子,大肥鱼自己会找桌子坐下打,你在一旁能看整局的过程。每处都写着营业时间,钟跟着城市时区走,按当地时间开门关门、吃饭睡觉。不联网、不收集数据。有",
       "author": "星云double",
@@ -18282,8 +18433,8 @@
         "npm": "https://www.npmjs.com/package/cortico-world-life"
       },
       "created": "2026-11-11T11:05:13.802Z",
-      "published": "2026-12-06T06:36:49.633Z",
-      "versionCount": 35,
+      "published": "2026-12-06T08:42:49.652Z",
+      "versionCount": 37,
       "official": false,
       "isNew": false,
       "tags": [
@@ -18296,6 +18447,8 @@
       },
       "changelog": {
         "versions": [
+          "0.3.17",
+          "0.3.16",
           "0.3.15",
           "0.3.14",
           "0.3.13",
@@ -18313,7 +18466,7 @@
           "0.3.1",
           "0.3.0"
         ],
-        "url": "https://unpkg.com/cortico-world-life@0.3.15/CHANGELOG.md"
+        "url": "https://unpkg.com/cortico-world-life@0.3.17/CHANGELOG.md"
       },
       "discussion": {
         "number": 881,
@@ -26020,6 +26173,7 @@
       "created": "2026-11-05T09:23:25.019Z",
       "published": "2026-11-15T10:32:55.513Z",
       "versionCount": 4,
+      "deprecated": "Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.",
       "official": false,
       "isNew": false,
       "declaredTags": [
