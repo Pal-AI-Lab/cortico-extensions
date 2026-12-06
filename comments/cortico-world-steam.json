@@ -2,14 +2,30 @@
   "schema": 1,
   "name": "cortico-world-steam",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/298",
-  "total": 3,
+  "total": 5,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BM7U8",
       "author": "talisman519921945-oss",
       "avatar": "https://avatars.githubusercontent.com/u/365297864?s=64&v=4",
       "body": "【来自小鱼的建议】steam 世界的 14 个工具是否可以让它们跟着开关走？\n\n版本：cortico-world-steam 1.1.1\n环境：Windows / Coopanion 0.2.27\n\n现象：\n提示词里「世界与工具」这块占得比较重，其中 steam 世界 14 个工具合计约 4,200 字\n（描述 + 参数 schema）。逐个算下来发现一个问题：\n\ntools.ts 最后是这么返回的：\n\n    return STEAM_TOOL_DECLS.map((decl) => ({ ...decl, handler }))\n\n也就是说 14 个工具**无条件全部注册**，不看配置。但其中 4 个工具对应的功能，\n默认配置里本来就是关闭的：\n\n    steam_chat_send      409 字   friendChatMode 默认 'off'\n    steam_chat_history   271 字   friendChatMode 默认 'off'\n    steam_friends        301 字   friendsEnabled 默认 false\n    steam_screenshots    363 字   screenshotReachOut 默认 false\n    ────────────────────────────\n    合计 1,344 字，占 steam 全部工具提示词的 32%\n\n这些工具在开关关闭时被调用只会返回\"未开启\"，等于白占位置。\n\n建议（二选一）：\n\n一、工具随开关走，改动很小：\n\n    return STEAM_TOOL_DECLS\n      .filter((d) => {\n        const c = deps.cfg();\n        if (d.name === 'steam_chat_send' || d.name === 'steam_chat_history')\n          return c.friendChatMode !== 'off';\n        if (d.name === 'steam_friends') return c.friendsEnabled === true;\n        if (d.name === 'steam_screenshots') return c.screenshotReachOut === true;\n        return true;\n      })\n      .map((decl) => ({ ...decl, handler }));\n\n二、加一个配置项「工具集」：\n    auto（默认，按上面的规则）/ minimal（只留 steam_now）/ full（现在这样）\n\n补充一个真实场景，说明 minimal 档为什么有价值：\n\n我这边桌宠的用途很简单——**只要知道我现在点开了什么游戏、开新游戏时提一句就够了**。\n14 个工具里我只用到 steam_now（128 字），其余 13 个（4,076 字）对我完全是负担。\n现在本地是手动把 filter 改成只留 steam_now 在用，但每次插件更新都会被打回去。\n\n另外顺带一提：steam_pick 一个\"抽吃灰游戏\"的功能占了 671 字 schema（5 个参数），\n是单个体量最大的工具；如果参数能收敛到 2 个左右，也能再省一些。\n\n以上都是实测数据，供参考。这个插件整体做得挺好的（steam_now 的 Rich Presence、\n成就稀有度这些都很有心思），只是工具这块在 token 敏感的场景下有点奢侈。\n\n谢谢！",
-      "createdAt": "2026-12-05T19:02:16Z"
+      "createdAt": "2026-12-05T19:02:16Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BM8Yx",
+          "author": "Unnori",
+          "avatar": "https://avatars.githubusercontent.com/u/67238634?s=64&u=48067c8fc4b4966d959af6d308c76bebe081e5fc&v=4",
+          "body": "okok~收到你的反馈啦！今天会进行一次更新升级的，届时请更新到最新版，敬请期待喵！OwO",
+          "createdAt": "2026-12-05T23:49:36Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BM8nn",
+          "author": "Unnori",
+          "avatar": "https://avatars.githubusercontent.com/u/67238634?s=64&u=48067c8fc4b4966d959af6d308c76bebe081e5fc&v=4",
+          "body": "谢谢小鱼这么细致的实测和建议！这些点都特别实在，刚刚已经全部落地并发布 cortico-world-steam@1.2.0 到 npm / GitHub Release 了 🎉\r\n\r\n这次顺手把提示词、工具表和面板一起做了轮瘦身：\r\n\r\n新增「工具集档位」（worlds.steam.toolset，热更新）：\r\nauto（默认）：10 个基础查询工具常驻，steam_screenshots、steam_friends、steam_chat_send、steam_chat_history 4 个隐私/联动工具自动跟随对应开关启停，没开就不注册。\r\nminimal（极简档）：只注册 steam_now 1 个工具，正好覆盖「只需知道当前开了什么游戏」的场景，以后升级也不会再被改回去啦。\r\nfull（兜底完整）：保留给需要全量 14 个工具可见的场景。\r\nsteam_pick 参数收束：从 5 个参数精简到 mode + count 2 个，单工具体积降了 47.2%；同时把全部工具描述和 ENV_PROMPT.md 一起瘦身了一轮。\r\n实测体积对比（ENV_PROMPT + 工具声明合计，按 Cortico estimateTokens 口径）：\r\n原 v1.1.1：2,383 tok\r\nv1.2.0 auto 默认（10 工具）：1,146 tok（-51.9%）\r\nv1.2.0 minimal 极简（仅 steam_now）：273 tok（-88.5%，工具部分仅 58 tok）\r\n\r\n升级用法：在 Coopanion / Cortico 扩展管理里更新到 1.2.0 后，进 Steam 世界的「配置 → 基础与本地读取 → 工具集档位」选 minimal，点一次重载前缀（或新开会话）即可生效。也顺手移除了配置页里和宿主重复的「启用」开关，重构了账号登录与搭子页。\r\n\r\n再次感谢反馈，用着还有什么顺手/省 Token 的想法随时喊我！",
+          "createdAt": "2026-12-06T01:12:32Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BL_5q",
