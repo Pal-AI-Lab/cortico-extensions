@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "name": "cortico-world-time-anchor",
+  "version": "0.1.2",
+  "describe": {
+    "tools": [
+      {
+        "name": "time_anchor_check",
+        "description": "只读核对当前精确时间、作息归属、可确认的主会话活跃间隔，或计算 target 相对 base（缺省为现在）的自然日差与实际时长。日期必须含年份；纯日期不计算实际时长。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "description": "YYYY-MM-DD、带明确偏移的 ISO 时间，或按配置时区解释的 YYYY-MM-DD HH:mm[:ss]。"
+            },
+            "base": {
+              "type": "string",
+              "description": "同 target 格式；仅随 target 使用，省略为当前精确时刻。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "type": "time-anchor.anchor",
+        "description": "跨自然日、长间隔或时钟回拨时，随自然事件提供时间基准。",
+        "trigger": "piggyback"
+      }
+    ]
+  }
+}
