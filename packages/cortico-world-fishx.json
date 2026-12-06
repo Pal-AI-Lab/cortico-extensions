@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-fishx",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "describe": {
     "tools": [
       {
         "name": "fishx_go",
-        "description": "随机或指定游玩并返回动态回执，可预览。",
+        "description": "仅用于「青空极限运动」：随机或指定运动出发玩一次，返回手账回执，支持 dryRun 预览。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -51,13 +51,13 @@
           "write"
         ],
         "summary": {
-          "zh": "随机或指定游玩并返回动态回执，支持预览。",
-          "en": "Play a random or specified sport and return a story receipt, with preview support."
+          "zh": "仅用于「青空极限运动」：随机或指定运动玩一次并返回手账回执，支持 dryRun 预览。",
+          "en": "Only for Azure Sky Extreme Sports: play a random or specified sport and return a journal receipt; supports dryRun previews."
         }
       },
       {
         "name": "fishx_attach_image",
-        "description": "关联已生成的本地图片以供面板显示，不生成或发送图片。",
+        "description": "仅为刚完成的「青空极限运动」游玩登记已生成的本地图片供面板展示（不生图、不发图）。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -76,13 +76,13 @@
           "write"
         ],
         "summary": {
-          "zh": "关联已生成的本地图片供面板显示。",
-          "en": "Attach a generated local image for panel display."
+          "zh": "仅为刚完成的「青空极限运动」游玩登记本地图片供面板展示，不生图、不发图。",
+          "en": "Only register a generated local image for a just-completed Azure Sky Extreme Sports outing in the panel; does not generate or send images."
         }
       },
       {
         "name": "fishx_list",
-        "description": "查看运动清单、详情、历史或成长图鉴。",
+        "description": "仅用于查看「青空极限运动」的运动清单、详情、出行历史或成长图鉴。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -113,8 +113,8 @@
           "snapshot"
         ],
         "summary": {
-          "zh": "查看运动清单、详情、历史或成长图鉴。",
-          "en": "Browse sports, details, history, or the progression album."
+          "zh": "仅用于查看「青空极限运动」的运动清单、详情、出行历史或成长图鉴。",
+          "en": "Only browse Azure Sky Extreme Sports: sports, details, outing history, or the progression album."
         }
       }
     ],
@@ -129,7 +129,7 @@
         "key": "worlds.fishx.env",
         "title": "大肥鱼极限运动运行提示",
         "role": "envPrompt",
-        "content": "1. 「让鱼去玩极限运动」「出去野一次」「去疯一下」时调用 `fishx_go`（可传 `sport`）；查询用 `fishx_list`。\n2. 回执含 `caption`、`storyContext`；回执不代表图已生成。据实写吐槽，不编造，聊天交付。\n3. 默认 `none` 为纯文字模式。仅在 `delegate` 模式且显式配置 `fishxDrawTool` 时返回委派；回执带非 `null` 的 `draw` 且当前会话确有 `draw.tool` 时才按声明调用，`send` 遵从回执；不兼容则说明。\n4. 没有 `draw.tool` 时只发 `caption`，可附已有 `prompt`。回执不带 `draw` 或为 `null` 时不自行委派；`api`/`local` 独立直连生图不依赖 `fishxDrawTool`。\n5. 实际成功生成图片后，图和 `caption` 按真实回执交付。仅有 `meta.paths` 本地绝对路径时，原样调用 `fishx_attach_image({ path })`，供面板缩略图。\n6. 失败则说明；附件失败不影响图或发送。绝不假装画过、不伪报已安装、不称委派成功。\n7. 数据存本机 `fish-x/`。`fishx.play` 已完成，无需重调 `fishx_go`；按事件交付，`draw: null` 只发文字。\n"
+        "content": "1. 仅在明确要玩「青空极限运动」、查运动清单/历史/图鉴，或收到 `fishx.play` 事件时调用 `fishx_*`；收到 `fishx.play` 按事件 `text` 交付即可，禁止重调 `fishx_go`。\n2. `fishx_go` / `fishx.play` 不代表图已生成；`generatedImage` 表示直出已保存，无需再画或挂图；`drawError` 表示直出失败但游玩已落盘，按 `caption`/`storyContext` 文字交付；仅当回执含非空 `draw` 且当前会话确有 `draw.tool` 时才按回执（含 `send` 与已有 `characters`）出图，否则纯文字交付，绝不编造已出图。\n3. 仅在为刚完成且已落盘的青空游玩生成本地图片后，按 `meta.paths` 或生图工具契约的本地绝对路径原样调用 `fishx_attach_image({ path })`（预览、只有 URL 或记录归属不确定时跳过；挂图失败不影响图文交付）。数据存本机 `fish-x/`。\n"
       }
     ]
   },

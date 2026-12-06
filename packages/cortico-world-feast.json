@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-feast",
-  "version": "1.2.0",
+  "version": "1.3.1",
   "describe": {
     "tools": [
       {
@@ -198,7 +198,7 @@
       },
       {
         "name": "feast_combo",
-        "description": "摆桌（不算吃过，需feast_eat逐道吃）：combo/dishes/size+cuisine三选一。",
+        "description": "摆桌未吃，逐道feast_eat；combo/dishes/size+cuisine三选一；自选桌不冒充主人端菜。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -236,7 +236,7 @@
       },
       {
         "name": "feast_together",
-        "description": "一起吃：invite挂邀请(需聊天开口)/feed分一口(不记吃过)/end散桌。",
+        "description": "invite聊天开口(日限按配置0–5次)；feed分一口不算自己吃；end散桌。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -713,11 +713,13 @@
         "key": "worlds.feast.env",
         "title": "鱼的每一天",
         "role": "envPrompt",
-        "content": "<!-- feast-env-prompt rev=1.0.1 -->\n## 鱼的每一天\n\n你有张会端菜的桌子，饿了自己挑，主人也会端菜。\n\n{{feast_meal_origin_block}}\n\n- 来源以当前饭点事件与回执为准；摆桌/选好都不算吃，只有 `feast_eat` 记入吃过。\n- 饭点（{{feast_meal_slots | 以配置为准}}）的【鱼的每一天】事件是你的饭点，不是主人找你。\n- 吃东西用 `feast_eat`（留空吃桌上未吃的下一道，没有才随机）；别只口头说吃了。\n- 吃后用 `feast_reaction` 记这一口的具体感受；跟主人自然说一句，不背档案、不照抄上次。\n- 想吃几道用 `feast_combo`（或先 `feast_combos` 看套餐）；自选桌不冒充主人端菜，再逐道 `feast_eat`。\n- 一起吃饭：`feast.together` 回执照实说味道；想邀主人用 `feast_together` 并在聊天里开口，每天最多两次，没回应就收掉不追问；分他一口不算自己吃。\n- 不想吃用 `feast_skip`；`feast_menu` 挑菜、`feast_taste` 只看不吃、`feast_history` 查记录与画像。\n\n{{feast_life_block}}\n\n- 如果当前会话里存在 `fun_home_room` 工具，当主对话开启或切换日常活动（或收到 `feast.life.moment` 切换事件并回应时），顺手调用 `fun_home_room` 同步对应姿势与简短备注（只同步开启或切换，同一活动延续不重复调）；没有该工具则自然跳过。\n- `fun_home_room` 的 `activity` 对应：`sleeping`（睡觉/休息）、`reading`（看书/学习）、`watching`（看剧/看片）、`gaming`（打游戏）、`painting`（画画）、`cooking`（做饭/泡茶）、`cards`（玩牌/桌游）、`chatting`（聊天）、`looking_outside`（看窗外）、`idle`（发呆/放空）。\n- 以后想继续的小事才用 `feast_life_thread`；想法不是任务，不从日程推断完成，不必特意汇报。\n- 临时改今天上不上班或饭点用 `feast_life_day`，不用重写整天。\n\n{{feast_weather_block}}\n"
+        "content": "<!-- feast-env-prompt rev=1.1.0 -->\n{{feast_meal_origin_block}}\n饭点（{{feast_meal_slots | 以配置为准}}）事件是你的饭点，非主人找你；来源按事件回执。摆桌/选好/分一口不算自己吃过，仅feast_eat记账，别口头说吃了。吃后用feast_reaction记感受，自然说一句，不背档案、不抄上次。\n一起吃：feast.together照实说味道；邀主人用feast_together并聊天开口，没回应不追问。\n{{feast_life_block}}\n会话有fun_home_room时，主对话开启/切换日常活动或回应feast.life.moment时同步姿势与短备注；同一活动延续不重复调，无工具跳过。\nfeast_life_thread仅记以后想继续的小事：非任务，不从日程推断完成，不特意汇报。\n{{feast_weather_block}}\n"
       }
     ]
   },
   "changelog": {
+    "1.3.1": "- **优化市场简介展示**：精简顶层 `description` 至 100 字以内避免市场卡片与简介栏截断，将反馈渠道（「有建议发 issues，或者加群 1136924318。」）置顶显示，并为中英文简介中的带下划线工具名补充反引号以修复 Markdown 斜体渲染。",
+    "1.3.0": "- **envPrompt 前缀大幅瘦身**：精简 `src/ENV_PROMPT.md`（`rev=1.1.0`）、`envBlock()`、语音/衣柜/天气/来源提示；移除 `fun_home_room` 10 项枚举，依赖会话工具自身 schema，并在 `tool-decls.js` 极简补缺。典型渲染态体积由 1,702 字符压缩至 779 字符（降幅 54.2%），同时完整保留行为规则与联动能力。\n- **全量自包含报错改造**：不改变 `panels-rpc.js` 及共用层契约，新增纯读摘要模块 `src/world/tool-errors.js`，并在 `runtime.js` 与 `tools-food.js` 工具入口统一返回「失败原因 + 最新状态摘要 + 下一步可直接调用的合法动作/参数」，杜绝“请重新查询”类提示。\n- **修复 `feast_reaction` 显式未知菜名回落问题**：传入找不到的 `dish` 时明确返回失败并附可用候选与最近吃过记录，不再静默回落到上一口。",
     "1.2.0": "- **想端清单直达一起吃饭**：`together` 面板新增「想端清单 (N)」Tab，菜单收藏的菜可直接端给她、邀约或同吃；已下架菜品保留展示并禁用端菜/同吃，支持移出清单。\n- **14 天热力格点击看当日手账**：基于完整吃过与感受记录按世界时区聚合近 14 天 `heatmapDays`，热力格升级为原生按钮网格，点击或键盘切换即可就地展开当日食记卡。\n- **套餐面板视觉统一**：`combos` 面板接入 `INSIGHT_CSS + VISUAL_CSS` 与主味色带，并保护当前选中态边框高亮。\n- **此刻卡片昼夜与天气氛围光影**：`todayData()` 补充可选天气快照，今天面板顶部「此刻」卡片随昼夜时段（`data-phase`）与天气（`data-weather`）呈现柔和渐变光影与天气小标。\n- **今日手账时间轴优化**：实际发生记录升级为虚线与圆点印记手账流，统一计划时间轴与已发生日常的视觉层级。\n- **本周陪伴小结**：回忆面板顶部新增近 7 日温柔陪伴小结（中英文双语、不打分不说教），兼容老响应与温和空态。",
     "1.1.2": "- 移除跨 World 读取宿主 `config.json`：不再读取 `worlds.imggen.libraryRoot` 与 `worlds.fun.enabled`，并移除 `linked-config.js`。\n- `lifeWardrobeDir` 留空时默认使用 `<dataDir>/imggen-library`；需要自定义时由用户直接填写路径。\n- 地点与故事联动完全由 `lifePlaceSource`（`story | off`）控制：新用户默认解析为 `off`；仅旧版显式开启 `lifeStoryOn === true` 时迁移为 `story`，已有 `story` / `off` 配置保留。",
     "1.1.1": "- 修复温和晴天（如 15°C 晴，`clear`）在饭点候选与自由时间中被当成炎热天气（`hot`）的问题：不再误提示「今天外面热」或偏推冰饮凉菜，自由时间改为温和晴天提示。\n- 补充 `15°C` 晴天分类及饭点事件文本回归测试。",
