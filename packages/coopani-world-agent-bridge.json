@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-agent-bridge",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "describe": {
     "tools": [
       {
@@ -140,9 +140,18 @@
         },
         "trigger": "piggyback"
       }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.agent-bridge.envPrompt",
+        "title": "工坊传书提示词",
+        "role": "envPrompt",
+        "content": "# 工坊传书（Agent Bridge）\n\n这里是桌面与外部 AI 编程工坊之间的双向传书信箱。\n\n**硬约束：**\n- **你只能看到工坊主动写进信箱的文字简报，看不到外部代码仓库、终端画面、报错日志或工坊是否在线；没写在简报里的细节绝不脑补。**\n- **收到工坊简报后，由你自己决定要不要回应、要不要记进长期记忆；普通进度同步若无需表态，直接静默消化即可，不要机械复读「收到」。**\n- **把便签放进发件箱只代表已投递，不代表外部工坊已开始执行；在收到「已被取走」回执前，不要假设对方已经处理。**\n- **信箱仅读取纯文本与 Markdown；若遇到图片或二进制附件提示，绝不编造其内容。**\n\n## 配合边界\n- 简报正文已随事件完整送达的，直接消化即可，无需再调读取工具重读。\n- 仅在有明确事项、任务或近期摘要需要转交外部工坊时才写外发便签，单次表达清楚，不要把普通闲聊拆成多封便签连发。\n"
+      }
     ]
   },
   "changelog": {
+    "0.1.5": "- Fixed lifecycle and delivery reliability: guarded `start()`/`stop()` race via run generation counter, handled timer promise rejections safely, and stopped archiving inbox briefs or consuming daily quota / marking `done/` receipts when `pushEvent` returns `contextDelivery: 'archive-only'` (hidden World) or when Host is stopped.\n- Hardened `bridge-fs.ts` and `frontmatter.ts`: stripped Windows `\\\\?\\` / `\\\\.\\` prefixes, rejected drive-relative paths, resolved junctions/symlinks via `realpathSync`, blocked NTFS ADS (`:`) and Windows reserved device names, collapsed `..` in slugs, wrote owner locks atomically, cleaned up `.moving-*` on `EXDEV` retries, unescaped quoted frontmatter values, and fixed empty frontmatter block parsing (`---\\n---\\nbody`).\n- Improved `world.ts` state, caching, and reading: eliminated the 500-file `knownDone` replay loop by intersecting with active `done/` entries, added size/mtime fingerprints to `inFlightPushed`, sorted `listBoxEntries` by `lstatSync` before reading only the top `limit` files, handled hot `bridgeDir` switches cleanly, guarded tools against `ownerConflict`, and added bounded chunked streaming in `bridge_read_note` aligned with frontmatter-stripped body offsets.\n- Regenerated `describe.json` with `prompts` included and upgraded panel to `panel-0.1.5.{js,css}` (`ctx.timeout`, clipboard fallback inside `ctx.root`, `ctx.signal.aborted` checks, persistent `loadError` banner, `var(--on-accent)` button contrast).",
     "0.1.4": "- Added native OS folder picker button（「选择文件夹切换…」）using Coopanion `ctx.pickPath({ kind: 'directory' })` directly inside the panel, switching and initializing the 4 mailbox subdirectories in one click.",
     "0.1.3": "- Added `previousDir` and `unchanged` feedback from `setBridgeDir`, explicit panel feedback when clicking with the same path or switching to a new path, and a \"Copy Current Path\" button.\n- Attached `{ signal: ctx.signal }` cleanly to all panel listeners.",
     "0.1.2": "- Added multi-companion mailbox ownership lease (`.agent-bridge-owner.json` with 30s TTL) and automatic conflict pause: when two Coopanion instances point at the same `bridgeDir`, the second pauses consumption automatically instead of racing over `inbox/`.\n- Added in-panel \"Dedicated Mailbox (Multi-Companion Guard)\" section with `setBridgeDir` RPC, one-click dedicated directory creation, and per-companion prompt rules.",
