@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "name": "cortico-world-minimax-image",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "minimax_draw",
+        "description": "Draw or edit an image with MiniMax-H3-Image. Give the picture itself in prompt; put style into the style option. Pass referenceImages (local file paths) to edit an existing picture instead of drawing from scratch. The image is saved on disk and attached to this conversation. Output size, aspect ratio and resolution are fixed in the World settings and cannot be changed per call.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "What to draw: subject, action, scene, mood, lighting. Any language."
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "anime",
+                "manga",
+                "watercolor",
+                "ink",
+                "oil",
+                "pixel",
+                "cyberpunk",
+                "render3d",
+                "photo"
+              ],
+              "description": "Optional art style. It is written into the prompt, not a separate upstream option."
+            },
+            "referenceImages": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Optional local image paths to edit. The chosen files are uploaded to MiniMax. JPG, PNG, WEBP, HEIC or HEIF; each side 128-8192 px; at most 16 files."
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "How many images to generate, 1-10. Default 1."
+            },
+            "model": {
+              "type": "string",
+              "enum": [
+                "MiniMax-H3-Image",
+                "MiniMax-H3-Image-Highspeed"
+              ],
+              "description": "Model to use. Defaults to the configured one."
+            },
+            "outputFormat": {
+              "type": "string",
+              "enum": [
+                "jpeg",
+                "png",
+                "webp"
+              ],
+              "description": "Output file format. Defaults to jpeg."
+            }
+          },
+          "required": [
+            "prompt"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "用 MiniMax-H3-Image 画图或改图,成图存进作品库并贴回对话。",
+          "en": "Draws or edits an image with MiniMax-H3-Image, saves it to the gallery and attaches it to the conversation."
+        }
+      },
+      {
+        "name": "minimax_list",
+        "description": "List the images this World has produced, newest first, with their prompts and file names.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "看这个 World 画过的图。",
+          "en": "Lists the images this World has produced."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.minimax-image.envPrompt",
+        "title": "MiniMax 生图 · 环境提示词",
+        "role": "envPrompt",
+        "content": "MiniMax 生图(模型:{{minimax-image.model}})让你能画图与改图,需要时调 `minimax_draw`。\n\n画图时把画面本身写进 `prompt`:谁、在哪、做什么、什么情绪与光线;画风放进 `style` 参数,它会被写进提示词而不是另设一个选项。改图时把本地图片路径放进 `referenceImages`,模型会照着它改,选中的文件会传到 MiniMax。\n\n尺寸、比例与清晰度由用户在设置里固定好了(当前清晰度 {{minimax-image.area}}、比例 {{minimax-image.aspectRatio}}),`minimax_draw` 没有这几个参数,不要试图在调用时改变它。用户想换规格,让他到「MiniMax 生图」的出图规格里改。\n\n出图可能跑满十分钟,一次只画一张就够,不要连着重复调用。同一张图不满意要重来时,先跟用户确认——上游不幂等,重来会重新计费。\n\n想看画过哪些图,调 `minimax_list`。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.0": "首个版本。\n\n- 接 MiniMax-H3-Image 的两个端点:`POST /v1/images/generations`(文生图)与 `POST /v1/images/edits`(图生图,1–16 张参考图)。\n- 两个工具:`minimax_draw`(画图/改图,成图落盘并以图片贴回对话)与 `minimax_list`(看作品库)。\n- 画风是本扩展自有的参数(H3 没有 `style` 字段),翻译成画风描述写进提示词,不上送上游。\n- WebUI 面板:填接口地址、选模型、填密钥、清除密钥、测试连接。密钥值写进部署 `.env`(仅本人可读),配置里只出现环境变量名。\n- 「测试连接」只打 `GET /v1/models` 验鉴权,**不生成图片、不计费**;同时检查 HTTP 状态码与 `base_resp.status_code`(上游会把失败包在 HTTP 200 里)。\n- 成图落在部署数据目录的 `minimax-image/` 下,索引在 `minimax-image-gallery.json`。\n- 不自动重试:上游请求非幂等,超时或断线后服务端仍会完成生成并计费。\n\n### 0.1.0 的修正\n\n- 变:清晰度与画面比例改到设置里固定(面板「出图规格」),`minimax_draw` 不再接受 `size` / `area` / `aspectRatio` 参数,调用时传了也一律忽略。\n- 修:保存或清除密钥后,面板状态不刷新,一直显示「未配置」。原因是 `setKey` / `clearKey` 的返回值是 `{ ok: true }` 而不是状态,被直接拿去渲染;现在动作之后一律重读状态。"
+  }
+}
