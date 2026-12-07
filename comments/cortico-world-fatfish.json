@@ -2,14 +2,30 @@
   "schema": 1,
   "name": "cortico-world-fatfish",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/19",
-  "total": 86,
+  "total": 88,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BNDXr",
+      "author": "blacksunshy",
+      "avatar": "https://avatars.githubusercontent.com/u/55180982?s=64&u=a1b3db32b5410fa654e78f603b7115646214f910&v=4",
+      "body": "@miles851 确认是 bug，刚发了 **0.6.34** 修掉。\n\n**根因**：在设置里开了「句子流水线」（sentencePipeline），它会在**当前句还在播放**的同时去合成下一句。而 Edge 合成每次都写到同一个临时文件 `audio.mp3` —— 于是下一句的合成把正在播放的当前句文件覆盖掉了，当前句的尾部就被截断 / 换成下一句开头。表现就是你看到的「最后几个字几乎必然没了」。因为流水线下 prepare 和 play 几乎永远在时间上重叠，所以是「几乎必然」而不是偶发。\n\n**0.6.34 的修复**：每段语音各自用一个独立临时目录（`clip-xxxx/audio.mp3`），prepare 和 play 不再共用同一个文件；播放完/丢弃时连目录一起清理。顺带修了一个相关的小竞态（超时丢弃时可能误删下一句的同名文件）。\n\n升级：扩展市场刷新一下即可，或 `npm i cortico-world-fatfish@0.6.34`，然后重启 Coopanion。\n\n> 升级前想先顶着：设置 → 大肥鱼 → 语音，把「句子流水线」关掉（默认就是关的，估计你是手动开的），截断就不会出现，代价是第一句要等整段合成完才出声。\n\n谢谢反馈，定位得很关键。\n\n---\n\n@a1374186265 有必要更新。你只用朗读、不开桥接的话，**0.6.34 修的恰好就是朗读的这个截断问题**（只在开了「句子流水线」时触发），跟桥接无关；桥接关着、朗读照常用的话，升级只赚不亏。\n",
+      "createdAt": "2026-12-07T07:40:39Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BM_bb",
       "author": "miles851",
       "avatar": "https://avatars.githubusercontent.com/u/151312910?s=64&v=4",
       "body": "有语音bug，肥鱼说完最后几个字几乎必然截断",
-      "createdAt": "2026-12-06T14:22:36Z"
+      "createdAt": "2026-12-06T14:22:36Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BNDU-",
+          "author": "blacksunshy",
+          "avatar": "https://avatars.githubusercontent.com/u/55180982?s=64&u=a1b3db32b5410fa654e78f603b7115646214f910&v=4",
+          "body": "收到，我查一下，感谢反馈",
+          "createdAt": "2026-12-07T07:32:10Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BMrU1",
