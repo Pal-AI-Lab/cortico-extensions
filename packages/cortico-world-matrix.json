@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-matrix",
-  "version": "0.4.10",
+  "version": "0.5.1",
   "describe": {
     "tools": [
       {
@@ -28,7 +28,7 @@
             },
             "image": {
               "type": "string",
-              "description": "http(s) URL or absolute local path of an image. It is uploaded to the homeserver first."
+              "description": "http(s) URL of an image, or the name of a picture already in the sticker library. Local file paths are rejected on purpose."
             },
             "voice": {
               "type": "string",
@@ -329,6 +329,9 @@
     ]
   },
   "changelog": {
+    "0.5.1": "- 补 `repository` / `homepage` / `bugs` / `author`：npm 页面上能直接跳到 GitHub 仓库与 issues。",
+    "0.5.0": "- 改：**`mx_send` 不再接受本地文件路径**。`image` 参数只认 `http(s)` 地址和图库里已有的图片名。之前它接受任何绝对路径，等于把「模型能读本机任意文件并上传到房间」交出去；扩展市场因此给了一枚 `unsafe` 标签，理由写得很准。要发桌面上的图，放进表情包目录或用 http 地址。\n- 删：**面板上的「安装加密依赖」按钮与整套安装逻辑**。依赖早已随包内置，那个按钮还留着会跑 `pnpm add` 和下载二进制——这也是「执行任意命令」的一条路径。现在 `deps.ts` 只做体检（版本、原生模块、能否加载），`child_process` 在插件里只剩语音用的 ffmpeg。\n- 改：`matrix-bot-sdk` 从 `peerDependencies` 移到 `optionalDependencies`，`pnpm add` 会一并装下来。",
+    "0.4.10": "- 发布修正：0.4.9 首次推 npm 时 tarball 同步失败，重发为 0.4.10。代码与 0.4.9 相同。",
     "0.4.9": "- 收尾：0.4.7/0.4.8 期间加的两行诊断日志（`joinedRooms 原始`、`发送前判断`）降为 debug，正常运行时不再刷。",
     "0.4.8": "- 修：**房间号两种写法打架**。tuwunel 这个版本 `/joined_rooms` 返回的房间号不带 `:server`（`!opaque` 而不是 `!opaque:server`），而模型手里通常是完整号。插件把完整号原样拿去发，服务端不认，回 `cannot create a non-create event in a room with no forward extremities`；同时它和本地房间表（键来自 `/joined_rooms`）对不上，`roomEncrypted` 判定落空，最终把加密房间当明文发。\n  现在 `resolveRoomId` 先按 `!` 后面那段把任意写法的房间号对回本地房间表，再决定发什么。\n- 顺带：房间号里混进的零宽字符 / 不换行空格会在解析前清掉。",
     "0.4.4": "- 修：**加密房间被当成明文房间发送**。`roomNeedsEncryption` 原先只问加密机（`crypto.isRoomEncrypted`），而加密机的房间表只认 sync 里喂进去的 state 事件——重启之后那张表是空的，于是它返回 false，插件往加密房间发 `m.room.message`。表现是发送失败（服务端报 `cannot create a non-create event in a room with no forward extremities`，错误码和真实原因完全对不上），或者别人读到乱码。\n  现在先看自己从 state 事件记下的加密标记（面板「房间」里显示「已加密」用的就是它），确认加密就不再问加密机，顺带把加密机的判断结果回填进去。",
