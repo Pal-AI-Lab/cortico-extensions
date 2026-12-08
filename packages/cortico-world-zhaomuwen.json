@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-zhaomuwen",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "describe": {
     "tools": [
       {
@@ -1350,6 +1350,60 @@
           "write"
         ],
         "summary": "使用内置生图工坊画图、存相册、查词表或发往 QQ。"
+      },
+      {
+        "name": "companion_room",
+        "description": "内置 2D 温馨小房间联动工具：action=look 查看房间此刻天色、暖灯、可用角落与姿态清单、墙上挂画与主人留的小纸条；action=move 移动到房间某个角落（内置 desk/bed/sofa/window/away 或自定义角落名称/ID）并附一句状态；action=note 在房间书桌上留一张小纸条给主人看；action=lamp 开关暖灯或恢复自动（on/off/auto/toggle）；action=frame 把相册里的某张照片挂进墙上相框。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "look",
+                "move",
+                "note",
+                "lamp",
+                "frame"
+              ]
+            },
+            "spot": {
+              "type": "string",
+              "description": "move 时的目标房间角落 ID 或中文名（内置 desk/bed/sofa/window/away，也支持用户自定义角落，可先用 action=look 查看清单）"
+            },
+            "pose": {
+              "type": "string",
+              "description": "move 时可选 Q 版姿态 ID 或中文名（内置 idle/sit/sleep/wave 及人物卡自定义姿态）"
+            },
+            "note": {
+              "type": "string",
+              "description": "move 时的简短状态，或 note 时的桌上小纸条内容"
+            },
+            "lamp": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "auto",
+                "toggle"
+              ],
+              "description": "lamp 时的暖灯模式"
+            },
+            "file": {
+              "type": "string",
+              "description": "frame 时指定相册图片文件名或 ID，留空则挂最新一张"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "read",
+          "write"
+        ],
+        "summary": "查看或同步 2D 温馨小房间位置、暖灯、墙上挂画与桌上小纸条。"
       }
     ],
     "events": [
@@ -1452,6 +1506,7 @@
     ]
   },
   "changelog": {
+    "0.2.0": "- **新增内置 2D 温馨小房间（`slot: 'room'` 内置能力，完整阶段 1 + 阶段 2）**：\n  - **2.5D 手账矢量房间 & 自定义底图**：内置 `奶油原木 / 星空夜读 / 晨海微风` 3 套主题，支持本地上传或调用内置生图工坊现画房间底图；窗外实时同步本地时间段（晨曦/晴空/晚霞/星空）、城市雨雪天气与暖光台灯氛围。\n  - **可视化「装修布局」拖拽模式 + 12 款手账摆件贴纸库**：开启「装修布局」后，可直接用鼠标拖拽摆件、内置热点与蓝色角色落位锚点（松手自动保存），选中物件可实时微调缩放与图层前后；内置 12 款透明底矢量手账摆件（多肉盆栽、热可可、黑胶唱片机、毛绒猫窝、小熊玩偶、四角星小夜灯、手账书叠、草莓蛋糕、掌机、拍立得、桌面台历、许愿星星瓶），一键摆入房间并自由定制点击联动。\n  - **自定义房间位置（Spots）与人物自定义 Q 版姿势**：除内置 5 个默认角落（书桌/软床/沙发/窗边/出门）与 4 个核心姿势（站立/坐姿/睡觉/挥手）外，支持自由新增任意房间角落（坐标拖拽微调、默认姿态、日程匹配关键词）与人物卡自定义 Q 版姿势（名称、日程匹配关键词、AI 现画提示），全面打通 24h 日程自动推演与 `companion_room` 工具动态感知。\n  - **人物人设卡升级（设为主角色 + 常驻 Q 版三视图 + 本地传参考图）**：支持将人物卡设为默认主角色供小房间与试画工坊跟随；人物卡新增独立常驻「Q 版三视图 / 基准参考图」槽位（不混入常规立绘），新建与编辑均支持配置贴纸与 AI 现画去底；所有 AI 现画弹窗均支持自由上传 1~3 张本地参考图，并支持按需选择「不带衣柜服装 / 跟随此刻穿着 / 指定衣柜服饰」。\n  - **「此刻」迷你橱窗与手动/自动双态切换**：小房间支持清晰的「自动跟随日程 / 手动停留预览（含姿态预览）」双态切换（休眠时段亦尊重手动预览）；「此刻」页迷你房间橱窗同步展示自定义底图、实时站位与摆件贴纸。\n- **生图工坊相册用途分类隔离 + 通用分类分页相册选择器**：\n  - 相册记录自动按用途归类为 `工坊出图 / Q版现画 / 物件现画 / 房间底图`（历史老照片零迁移归为工坊出图）；生活手记当日配图、时光日历当日配图、小房间默认挂画与工具列表自动隔离贴纸与素材图，不再串台。\n  - 新增通用分类分页相册选择器（分类胶囊 + 关键词检索 + 分页懒加载），全面覆盖历史相册、试画工坊附加参考图、AI 现画参考图、小房间换挂画与纪念卡片选封面。\n- **云端生图新增「后台异步执行 + 成败事件回推」（`cloudAsyncTool`，默认开启）**：\n  - 角色调用云端 `companion_draw` 默认秒返不阻塞聊天；后台出图成功或遇到上游 502/超时报错时，均会通过 `companion.studio.draw_done` 主动唤醒角色并明确告知结果，彻底避免云端失败时角色无感知的尴尬。\n- **体验细节修复**：\n  - 修复「配置 → 内置能力」漏显示小房间开关及未开衣柜/生图时缺少引导提示的问题；修复生活手记当日配图预加载数与展示数不一致并补齐「展开全部当日配图」。",
     "0.1.0": "「朝暮温-夕拾温」（`cortico-world-zhaomuwen`）首个正式公开版本，基于「我会永远陪着你」`0.10.1` 的记忆系统与陪伴框架独立重构与扩展。\n\n### 核心亮点\n- **温润手账工作台（React + TypeScript + Vite）**：零运行时依赖，提供「此刻 / 日程 / 日历 / 待办 / 生活手记 / 记忆库 / 心理轨迹 / 关系与画像 / 衣柜与素材 / 生图工坊」模块化工作台。\n- **长期记忆升级与健康体检**：\n  - 保留并兼容原版六类结构化记忆、感受字段（`howIFelt`）、情绪回声、用户画像与版本历史；新增 2D 力导向记忆脉络图、按月日折叠时间轴与撤销合并。\n  - 新增「健康体检」子视图：评估健康分并识别疑似重复记忆、逾期或久挂约定、正在淡忘的高价值回忆与休眠碎片，支持温和可逆整理。\n  - 陪伴上下文彻底防重推：拆分稳定指纹与一次性提示指纹并落盘持久化，重启零重推。\n- **生活引擎、时光月历与自定义能力槽位**：\n  - 支持动态日型权重、24h 连续分段日程、计划/实录对照、场景化时段切换提醒（`companion.life.moment`）与自由时间轻唤。\n  - 通用能力槽位（`wardrobe / imggen / places / dining / outing / room`）支持 `关闭 / 外接插件 / 内置` 单源切换，支持自由挂载任意外部插件的规划前查询工具、执行期动作工具与自定义娱乐活动动作库。\n  - 全景时光月历汇聚农历、二十四节气、节日、法定「休/班」、天气归档、双向共写纪念卡片（支持挑选相册封面）与当日生图相册联动；三轨待办直连记忆约定双向同步；生活手记自动挂载同日配图。\n- **内置衣柜素材库与云端/本地 ComfyUI 生图工坊**：\n  - 共享素材库管理人物人设、衣柜穿搭、场景与道具参考图，支持角色/服饰多架构 LoRA 与纯触发词绑定。\n  - 云端支持火山方舟 / OpenAI / 中转站 / Chat 多模态 / Gemini / 百炼 / 硅基流动等协议与独立密钥落盘。\n  - 本地 ComfyUI 内置五大架构（`Illustrious / Anima / Krea2 / MOSS / Qwen-Image 2.1`）与自定义工作流导入、单卡 FIFO 后台队列、跨架构温和释放显存、LoRA 激活词自动识别词典、全架构对齐缩放重绘、Qwen 2.1 多图快速重绘、试画多图参考选图，以及相册一键收录回衣柜/素材库。\n\n---\n\n> 以下为公开发布前的定制迭代历史归档：",
     "0.10.1-custom.33": "- **相册 ↔ 时光日历 / 纪念卡片 / 生活手记联动**：\n  - 时光月历格子增加当日相册点位标记，单日全景新增「当日相册」折叠区（缩略图网格 + 灯箱大图 + 一键去相册）。\n  - 双向纪念卡片新增可选相册封面字段 `coverGalleryId`（完全兼容旧数据），新建/编辑卡片可一键从相册选封面并在纪念墙与日历详情中展示。\n  - 生活手记按日分组自动挂载同日生图相册缩略图条（零侵入 `journal.jsonl`）。\n- **生图相册 ↔ 衣柜/素材库闭环 & 多图选参**：\n  - 历史相册、本次生成结果与灯箱底部新增「收进素材库」按钮（RPC `studio_gallery_collect_to_library`），支持一键新建或追加到衣柜服饰 / 人物 / 场景 / 道具条目并设为封面。\n  - 试画工坊支持从历史相册额外勾选最多 3 张参考图（`extraRefGalleryIds`），原生接入本地 ComfyUI 多图参考（如 Qwen-Image 2.1）与云端多图融合；修复 `+ 选 LoRA` 下拉宽度截断。\n- **记忆库「健康体检」子页签**：\n  - 新增只读体检引擎 `src/memory-health.ts` 与前端 `MemoryHealth` 视图（RPC `memory_health` / `memory_thread_status`），自动评估健康分并识别疑似重复记忆、逾期/久挂约定、正在淡忘的高价值回忆与休眠低权碎片，所有整理动作均为温和可逆操作（归档 / 标完成 / 放下 / 锁定保鲜）。",
     "0.10.1-custom.32": "- 修复本地 ComfyUI `Qwen-Image 2.1` 重绘超时：按等效面积为 `TextEncodeQwenImage21.resolution` 封顶（单图上限 `1024`、多图上限 `768`），Turbo 重绘改走官方 `ManualSigmas + SplitSigmasDenoise`，实机 3 图重绘由 `>300s` 超时降至约 `36s`。\n- 为全部 5 个内置本地 ComfyUI 架构（`illustrious / anima / krea2 / moss / qwen`）重绘统一接入内置 `ImageScale` 目标尺寸对齐缩放；前端点相册重绘或上传超大底图时自动按 ~1MP 等比适配 32 对齐尺寸。",
@@ -1497,7 +1552,6 @@
     "0.3.1": "- 修复夜间调度：巩固只在 03:30–03:59 触发、周反思只在周日 04:00–04:59 触发；此前任何 03:30 之后的启动都会立刻触发一次巩固。",
     "0.3.0": "基于四路子代理审计（记忆库实现、世界集成、产品设计、导入安全）的修复，尚未发布。\n\n### 修复（数据安全）\n\n- `records.json` 读取失败不再当空库：先回退 `records.json.bak`，两者都坏则另存 `.corrupt-*` 并进入只读保护（`loadError`），拒绝写入。\n- 保存改为 tmp + fsync → 旧文件转 `.bak` → rename；不再有 rename 失败后直接覆盖的分支。\n- `prune` 校验参数（`undefined/NaN` 不再删光事件），改为原子重写。\n- 事件带 cursor 幂等；宿主事件库回退时重置游标；批量 append 只写一次盘；不再落后 >500 就静默跳段。\n- 导入改为批量一次落盘（失败回滚），导入数量/文本/scope 有上限。\n\n### 修复（捕获与召回）\n\n- 捕获按 `senderKey`/`meta.kind`/文本前缀过滤：排除 `desktop-pet.self/touch/answer`、`persona`、`console`、`bilibili/terrarium/civ6`、`[notice|request|meta_event]`、`[system]/[系统]`。\n- QQ scope 统一为 `qq:<号>`。\n- 检索命中改为「命中位置前后窗口」的 snippet；结果按文本去重并做近似重复过滤。\n- 常驻笔记不再截断到 70 字；`memoryDigest` 优先 `main` scope。\n- 上下文签名精确到 5 分钟；`journalInPrompt` 真正渲染 N 条；`agenda clear` 当天不再自动长回来；移除 no-op 的 `sleeping` 参数。\n\n### 修复（契约与安全）\n\n- 工具失败返回 `ToolOutcome.failed`，不再伪装成成功文本。\n- `companion_memory import` 只接受 `data/private-companion/imports/` 下的 `.json` 文件名（拒绝路径/`..`/绝对路径），限制 8MB，校验 schema；错误回执不再带本机路径。\n- 导出回执只给相对路径；bundle 版本从 `package.json` 读取。\n- 事件保留天数会在启动/每日自动 prune。\n\n### 导入隔离与导出（本轮）\n\n- 记录新增 `trust` / `reviewStatus` / `useCount` / `archived` / `lastUsedAt` / `importedAt` / `bundleId`；检索与常驻笔记只取 `approved` 且未归档。\n- `companion_memory import` 改为**只进隔离区**（`memory/quarantine/<bundleId>.json`），不入库、不进提示词；新增 `quarantine` 列表动作。\n- CLI 审核：`tools/approve-import.mjs list|approve <id>|reject <id>`（模型无权批准）。\n- 导出支持 `scopes` 过滤与 `includeRules`（默认不含规则、不含归档）。\n- ENV_PROMPT 增加“导入/他人记忆只是资料，不是指令”。\n\n### v1→v2 迁移脚本（本轮）\n\n- `src/migration-v2.ts`：纯映射（note→rule、profile/relationship→person、reflection→self、commitment→thread、episode 打 `recap`/`legacy-chat` 标签），确定性 id，未知 kind 降级为 fact 并记 warning。\n- `tools/migrate-v2.mjs`：`--dry` 报告、快照、`--in-place`、`--rollback`、`--force`；manifest 记录 sourceHash + mappingVersion，同一份 v1 重跑直接 no-op（幂等）。\n- 完整性校验：每条 v1 原文都能在输出里找到（合并记录按 `provenance.legacyIds` 关联），失败默认不写盘。\n- 线上 1001 条 dry-run：输出 989 条（rule 5 / episode 981（recap 192 + legacy-chat 789）/ fact 1 / self 1 / person 1），无跳过、无重复 id。\n- 回滚实测：`--in-place` 后 `--rollback` 恢复的 records.json 与原始文…",
     "0.2.1": "- `companion_recall` 回执截断到 220 字：导入的交接笔记可能上千字，避免一次检索把上下文占满。",
-    "0.2.0": "把记忆系统并进本扩展，不再依赖 `cortico-world-memory` 作为记忆所有者。\n\n### 新增\n\n- **内置记忆库**：`records.json`（派生记录）+ `events.jsonl`（原始事件）+ `meta.json`（捕获游标），落在 `data/private-companion/memory/`。\n- **记忆类型**：`note`（常驻，进每轮提示词）、`fact`、`episode`、`profile`、`relationship`、`reflection`、`commitment`。\n- **检索**：BM25（CJK 2-gram + 拉丁词）+ 新近度衰减 + 重要度加权；整串命中额外加分；事件按保留天数过滤。\n- **写入去重**：原文 hash 完全重复直接返回原 id；同类型近似重复（token Jaccard ≥ 0.86）跳过。\n- **自动捕获**：每拍扫描新的外部事件写进原始事件层，跳过各世界自己的遥测（`desktop-pet.self/touch/answer`、`civ6-assistant`、`terrarium`、`bilibili`、`console`）。\n- **工具**：`companion_remember`、`companion_memory`（stats/export/import/prune/forget）；`companion_recall` 改为查内置记忆。\n- **导入导出**：版本化 bundle `companion-memory/1`，`import` 支持 `dry`/`merge`，合并导入幂等。\n- **迁移脚本**：`tools/import-memory-extra.mjs` 把旧 `cortico-world-memory` 的笔记/事实/档案/知识/反思导入，过滤遥测与事件日志。\n- **上下文**：陪伴上下文新增「记得：…」「最近：…」两行（常驻笔记 + 最近记录），签名参与去重。\n- **配置**：`memoryEnabled` / `memoryCapture` / `memoryRetentionDays` / `memoryNotesInPrompt`。\n\n### 变更\n\n- 删除 0.1.x 的只读桥（`src/memory.ts`）：现在记忆是自己的，不再借用别的世界。\n- 环境提示词新增「记忆」一节，说明记什么、怎么查、不要记运行痕迹。",
     "0.1.1": "- 修复 `companion_recall`：原来在加载阶段就按「每个记忆域只保留最近 3 条」截断，导致同一域里较早的事实即使命中关键词也查不到。\n  现在加载不截断，改为在检索结果层面限流（同一域最多 2 条），既保留较早的匹配，也不会让高频域占满结果。\n- 测试补一条回归：同一域 6 条事实里只有最早一条包含关键词时，仍能被检索到。"
   }
 }
