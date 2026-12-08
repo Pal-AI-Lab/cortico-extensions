@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "name": "cortico-world-yixue",
+  "version": "0.7.5",
+  "describe": {
+    "tools": [
+      {
+        "name": "yixue_check",
+        "description": "Pull the student's Rain Classroom courses and activities now, and list unfinished homework and exams that carry a deadline, soonest first. Read-only; the same check also advances the reminders.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "立刻拉一轮雨课堂与学习通的课程活动，列出未完成且带截止时间的作业与考试，按截止先后排序。",
+          "en": "Pulls Rain Classroom and Chaoxing course activities right now and lists unfinished homework and exams with deadlines, soonest first."
+        }
+      },
+      {
+        "name": "yixue_status",
+        "description": "Report which Rain Classroom servers are logged in, when the last check ran, the reminder windows, and the last failure. Read-only.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看登录了哪些平台、上次检查时间、提醒窗口与上次失败原因。",
+          "en": "Reports which platforms are logged in, the last check time, the reminder windows and the last failure."
+        }
+      },
+      {
+        "name": "yixue_set_session",
+        "description": "Save an operator-supplied Rain Classroom web session cookie (the whole Cookie header value from a logged-in browser) for the Changjiang server. Prefer the panel's login window; call this only when the operator hands over a cookie directly.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cookie": {
+              "type": "string",
+              "description": "The complete Cookie header value copied from a logged-in changjiang.yuketang.cn request."
+            }
+          },
+          "required": [
+            "cookie"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "保存操作者提供的长江雨课堂网页端 Cookie，之后用它继续检查。",
+          "en": "Saves the operator-supplied Rain Classroom web session cookie for later checks."
+        }
+      },
+      {
+        "name": "yixue_timetable",
+        "description": "Read the imported class timetable: what classes are on today, tomorrow, this week or a given week, with time, room and teacher. Read-only.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "when": {
+              "type": "string",
+              "enum": [
+                "today",
+                "tomorrow",
+                "week",
+                "next"
+              ],
+              "description": "Which slice to read. Defaults to today."
+            },
+            "week": {
+              "type": "number",
+              "description": "With when=week, read this exact week number instead of the current one."
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "读已导入的课表：今天、明天、本周或某一周有什么课，带节次时间、地点与老师。只读。",
+          "en": "Reads the imported class timetable: today, tomorrow, this week or a given week, with time, room and teacher. Read-only."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "yixue.new_item",
+        "description": {
+          "zh": "第一次发现一条未完成、带截止时间的作业或考试；正文说明来自雨课堂还是学习通，并给出课程、标题、截止时间与剩余时间。",
+          "en": "A homework or exam with a deadline was seen for the first time; the text names the platform (Rain Classroom or Chaoxing), the course, the title, the deadline and the time left."
+        }
+      },
+      {
+        "type": "yixue.due_soon",
+        "description": {
+          "zh": "一条未完成的作业或考试进入提前提醒窗口，或到了最后提醒窗口；正文标明平台。",
+          "en": "An unfinished homework or exam entered the early reminder window or the final one; the text names the platform."
+        }
+      },
+      {
+        "type": "yixue.session_expired",
+        "description": {
+          "zh": "某个平台的登录态缺失或失效，那边的检查暂停；正文说明是哪一边、为什么。",
+          "en": "A platform login is missing or expired and checks for it are paused; the text says which one and why."
+        }
+      },
+      {
+        "type": "yixue.class_soon",
+        "description": {
+          "zh": "课表里的一节课快开始（默认提前 15 分钟）；正文给课程、节次时间、地点、老师与还剩几分钟。",
+          "en": "A class from the imported timetable is about to start (15 minutes ahead by default); the text gives the course, its time, room, teacher and how many minutes are left."
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.yixue.envPrompt",
+        "title": "一起学 · 环境提示词",
+        "role": "envPrompt",
+        "content": "这个扩展盯着三个地方：雨课堂（长江、官服等服务器）、学习通（chaoxing.com），还有学生自己导入的课表。\n\n**作业与考试（雨课堂、学习通）**：每半小时左右（可配置）用登录 Cookie 拉一次课程列表和每门课的活动，挑出带截止时间、尚未完成的作业与考试。\n\n**课表（学生自己导入）**：来源可能是教务系统导出的表格、WakeUp 课程表的 CSV，或日历文件。它不是从网上拉的，是学生填进来导进来的，所以**可能过期**——调课、停课不一定会更新。\n\n事件有四种：\n\n- `yixue.new_item`：第一次发现一条新的未完成作业或考试，正文有平台（雨课堂/学习通）、课程、标题、截止时间和剩余时间。\n- `yixue.due_soon`：某条作业或考试进入提醒窗口（默认距截止 24 小时，以及 6 小时）时再来一次。\n- `yixue.class_soon`：课表里的一节课快开始了（默认提前 15 分钟），正文有课程、节次时间、地点、老师和还剩几分钟。\n- `yixue.session_expired`：某个平台的登录 Cookie 缺失或失效，那边的检查暂停；正文说明是哪一边、为什么。\n\n这些是事实，不是请求。要不要提醒、怎么开口，按你的人设和此刻的情况决定；也可以什么都不做。\n\n学生问「还有什么作业」「哪个快截止了」时，用 `yixue_check` 现查一次，回执按截止先后排好（雨课堂与学习通一起）。问课表——「今天有课吗」「下节是什么」「这周几节课」——用 `yixue_timetable`（today / tomorrow / week / next）。问配置、上次检查或为什么没提醒时，用 `yixue_status`。\n\n引用课表时带上「按课表」这种限定，别把课表当绝对事实：课表里没有的课不等于没上，课表里有的也可能已经调走了。\n\n登录由操作者在面板里完成：「雨课堂」面板有各服务器的登录按钮，「学习通」面板有学习通的登录按钮。点登录会在本机打开一个专用浏览器窗口，扫码或输入账号后自动保存登录态。Cookie 过期时，请操作者重新打开对应面板登录一次。\n\n课表也由操作者在「课表」面板里导入（选文件或粘贴），导入时设置学期第 1 周周一与节次时间；这些不能替你改，要改就让操作者去面板。\n\n只有操作者明确把 Cookie 直接贴给你时，才调用 `yixue_set_session` 保存雨课堂的 Cookie（只支持长江服务器）；学习通的登录走面板。Cookie 不要写进对话正文、记忆或其他文件。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.7.5": "- 导入页那两个按钮从「文字」变成真正的按钮（底色 + 边框），导出按钮改名「导出当前课表（CSV）」，旁边一行说明写清带了什么。\n- CSV 从「基础够用」补成「能完整备份」：\n  - 导出文件头带 `#` 元信息——学期开始日、表名、每一节的钟点；导入时自动读回来，换机器或重装后不用再手填。\n  - 需要时多导三列 `开始时间,结束时间,备注`（只有真用到才写，平时仍是 WakeUp 那七列）；导入也认这三列，教学班/自定义钟点不再丢。\n  - 模板里加了填写说明与节次示例。\n- 实测：把这台机器上那张 32 条的真课表导出再导回来，逐条一致、0 警告。",
+    "0.7.4": "- CSV 兜底补齐：导入页多了「下载 CSV 模板」（UTF-8 带 BOM，Excel 直接打开，含三行示例）和「把当前课表导出成 CSV」。导出用 WakeUp 的列顺序，改完能再导回来，也能搬去 WakeUp 用。\n- 去掉课程卡与详情页上那个「思/大/人/力」的大字图标；雨课堂、学习通两页一起改，卡片只留状态角标。\n- 修：导出时逗号、引号、换行会正确转义；单双周导出成 `1-4单` 这种 WakeUp 认的写法。",
+    "0.7.3": "- 「今天」那张卡改成状态卡：上完的课不再占位，「接下来」只列**今天**剩下的课（原来会把明天、后天的也列出来）。\n- 今天的课上完 → 显示结束文案；今天本来就没课 → 显示无课文案。两组文案各五句，按日期取一句，同一天刷新不会跳（文案由老大提供）。\n- 正在上的课在标签上标「上课中」。",
+    "0.7.2": "- 界面跟随 Coopanion 主题：三个面板的颜色全部改用宿主注入的主题变量（`--paper` / `--sheet` / `--ink` / `--line` / `--accent` 等），不再写死深色，也不再按 `prefers-color-scheme` 猜。主程序切浅色、深色或换配色方案，面板跟着变。\n- 变量缺失时回退到浅色值，不至于一块白板。",
+    "0.7.1": "- 课表周视图修三处：一节 38px（原来 52px 太大）、块内文字居中、**跨节的课用 `rowspan` 真占住 N 行**（原来只是把格子撑高，两节的课看起来只占一节）。\n- 块里直接显示这节课的真实钟点（`08:30-09:55`），不用再去左列对时间。\n- 重新导入不再把用户改过的节次表与学期起点冲掉（之前 ICS 导入会覆盖成默认 08:00）。\n- 左列的钟点只在节次表可信（用户填过或从上一份继承）时显示；还是默认那份时只写「第 N 节」，免得 08:00 这种错时间误导人。",
+    "0.7.0": "- 新页签「课表」，排在第一个：周视图（节次 × 星期，今天高亮）、今天与接下来几节课、按周翻页。\n- 三种导入来源，自动识别，不用选：\n  - 教务系统导出的 `.xls` / `.xlsx`（「第 N 大节 × 星期」网格，格子里是 `课程 / 教师(职称) / 周次([周])[节次] / 教室`，多门课用空行分开）；\n  - WakeUp 课程表的 CSV 模板（`课程名称,星期,开始节数,结束节数,老师,地点,周数`），也吃 Tab 分隔与自定义列名；\n  - 日历 `.ics`（`VEVENT` + `RRULE`，从最早的课反推学期开始日；WakeUp 导出的 `DESCRIPTION` 里带节次、`LOCATION` 是「教室 老师」、`UNTIL` 是 UTC 时刻，都按原样认）。\n- 解析在浏览器里完成，文件不出本机；导入前给预览与逐行警告，确认后才落盘到 `timetable.json`。\n- 面板里可改学期开始日、总周数与节次时间表（各校「第几节几点」不一样，必须能改）。\n- 新工具 `yixue_timetable`：读今天 / 明天 / 本周 / 某一周的课。\n- 新事件 `yixue.class_soon`：上课前 N 分钟（默认 15，配置项 `classRemindMinutes`，填 0 关掉）提醒一次，同一次课只报一遍；默认只排队不叫醒（`wakeOnClass`）。\n- 实测：示例大学教务导出的 `.xls` 与 WakeUp 导出的 `.ics` 都能解析（各 15 门课 / 33 与 32 个时段，差的一条是相邻两段被合并）；`xlsx` 依赖只打进 WebUI 包，服务端仍零依赖。",
+    "0.6.0": "- 改名：扩展从「长江雨课堂」改为「一起学」（Learn Together），包名 `cortico-world-yixue`，World id 改为 `yixue`；工具变成 `yixue_check` / `yixue_status` / `yixue_set_session`，事件合并为 `yixue.new_item` / `yixue.due_soon` / `yixue.session_expired`（正文标明来自雨课堂还是学习通）。\n- 配置段从 `worlds.yuketang.*` 改为 `worlds.yixue.*`；存档文件名从 `yuketang-state.json` 变为 `yixue-state.json`（第一次启动读旧文件，随后写到新名字）。账号文件与登录 profile 位置不变，登录态不用重做。\n- 修复学习通作业漏报：作业列表里 `<div class=\"titTxt\" data=\"0\">` 的 `data` 被当成作业 id，导致同一门课的待做作业全都撞成一把键、互相顶掉——「大学英语」的补充听力 2 因此消失。现在待做作业取标题 `<a>` 上的 `data`，已提交的取链接里的 `workId`，考试按标题区分。\n- 学习通作业/考试列表按 `page.showPage(当前页, 总页数)` 翻页（每页 12 条），之前只读第一页。\n- 用真实账号复核：5 门课 41 条作业与考试，键唯一；未完成未截止的 2 条（补充听力 2、课堂作业 4）都能报出来。",
+    "0.5.0": "- 学习通完成接入：读出课程下的作业与考试，按截止时间提前提醒（默认 24 小时与 6 小时），与雨课堂共用同一套提醒引擎；新增事件 `chaoxing.new_item` / `chaoxing.due_soon` / `chaoxing.session_expired`。\n- 学习通面板：登录后显示账号与课程，点课程进入详情，按截止先后列出作业与考试（含状态：待做/待批阅/已完成/已过期），已完成的不再提醒。\n- 用真实账号验证：账号信息、5 门课程、32 条作业与考试解析正确。\n- 只登录学习通、没有雨课堂账号时也会照常检查（旧逻辑在没有雨课堂登录时会整轮跳过）；提醒与状态文案按来源区分雨课堂/学习通。",
+    "0.4.0": "- 学习通接入第一步：学习通页签可登录（独立浏览器 profile，Cookie 存 chaoxing-account.json），登录后显示账号姓名、学校与已选课程。登录窗口与雨课堂共用一套自动化（调试端口 + 专用 profile）。\n- 作业与考试截止提醒下一步接：需要先用真实账号确认学习通的作业列表接口与截止字段。",
+    "0.2.10": "- 退出登录时一并清掉该服务器的「登录失效提醒」冷却，重新登录后账号真失效能立刻提醒。",
+    "0.2.9": "- 课程卡片和详情页显示班级名与学生数，同一门课开给多个班时能分清（如「工科数学分析（上）· 2026秋-2026计算机3班 · 214 人」）；提醒正文里的课程名也带上班级。",
+    "0.2.8": "- 雨课堂官服（www.yuketang.cn）用真实账号验证通过：课程列表、课程详情、作业截止时间都能正常解析，去掉「通用抓取」警告；荷塘与黄河仍未验证，保留警告。\n- 旧版单服务器存档的条目键补上 changjiang: 前缀，退出长江账号时这些遗留提醒也能清掉。",
+    "0.2.7": "- 核对其它三个服务器的兼容性：www/荷塘/黄河/长江共用同一份前端构建与同一接口族（/v2/api/web/courses/list 未登录错误一致），每台有独立登录与 profile；xtbz 请求头改为学校部署前端实际发送的 ykt。非长江服务器仍标注「通用抓取，不保证准确性」——活动字段只在长江用真实账号验证过。",
+    "0.2.6": "- 修好登录窗口「一闪就关」：从应用里拉起 Edge 时，启动进程会把请求转交给真正的浏览器进程后立即退出（exit 0），旧逻辑把它当成窗口关闭，随后重试又把真正的窗口杀掉。现在只认调试端口：端口连上就等你扫码，连接断开才补读 Cookie；关窗和清理也按调试连接与 profile 处理。",
+    "0.2.5": "- 修好「点登录后窗口一闪就关」：退出登录时 profile 删不掉会每 800ms 重试，可能恰好把新开的登录窗口连同 profile 删掉。现在重新登录前会取消排队中的删除；窗口在调试端口就绪前意外退出时会自动重开一次。",
+    "0.2.4": "- 修好登录窗口停在「已登录的旧窗口」、读不到调试端口的问题：打开登录窗口前先关掉仍占用同一个专用 profile 的 Edge/Chrome 进程（上次异常退出留下的窗口），再启动新的带调试端口的窗口。",
+    "0.2.3": "- 修好扫码后登录不上的问题：之前轮询每 2 秒一次，窗口在两次轮询之间被关掉就漏读了 Cookie。现在改成每 0.7 秒一次，并且窗口关掉后会再用同 profile 无头补读一次，扫完码顺手关窗也能登录成功。",
+    "0.2.2": "- 修好退出登录：框架拒绝写入空密钥，旧版 `.env` 里的 Cookie 清不掉，退出后又被当成登录态。现在旧 Cookie 只在第一次挂载时导入账号文件，之后退出登录只删账号，重启也不会再被环境变量带回登录态。",
+    "0.2.1": "- 退出登录真正生效：同时清掉账号记录、专用浏览器 profile 与这个服务器的提醒存档；按钮点击立即反馈。\n- 课程详情不再列出已结束的动态：截止已过、课堂已完成、课件结束时间已过的都过滤掉；没有截止时间的公告与讨论只留最近两个月。",
+    "0.2.0": "- 「雨课堂」「学习通」两个页签：多服务器登录、课程大栏、课程详情五类动态；非长江服务器标注「！通用抓取，不保证准确性」，学习通为预留页。\n- 自动登录：点服务器卡片会在本机打开独立浏览器窗口，完成登录后自动读取并保存 Cookie；登录态改为多账号存储。\n- 提醒与检查支持多个服务器，事件正文带服务器名。",
+    "0.1.0": "- 定时拉取长江雨课堂课程活动，把未提交作业/考试的截止时间以 `yuketang.new_item` 与 `yuketang.due_soon` 递给她。\n- 登录 Cookie 缺失或失效时发 `yuketang.session_expired`，同类提醒最多 12 小时一次。\n- 工具：`yuketang_check`、`yuketang_status`、`yuketang_set_session`。"
+  }
+}
