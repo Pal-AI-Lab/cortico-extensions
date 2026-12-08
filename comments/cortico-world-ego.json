@@ -2,14 +2,23 @@
   "schema": 1,
   "name": "cortico-world-ego",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/173",
-  "total": 15,
+  "total": 16,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BNFjN",
       "author": "Sugarfree0428",
       "avatar": "https://avatars.githubusercontent.com/u/74041793?s=64&v=4",
       "body": "为什么我执行脚本，被检测到有木马病毒",
-      "createdAt": "2026-12-07T14:44:40Z"
+      "createdAt": "2026-12-07T14:44:40Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BNJfT",
+          "author": "biliye",
+          "avatar": "https://avatars.githubusercontent.com/u/191478640?s=64&u=c06533188fab5a16d14adef98efa2bf8df4f1588&v=4",
+          "body": "这条可能是卡巴斯基的误报，不是真病毒。它报的通常是 Chromium 自带的 chrome_elf.dll（HEUR:Trojan.Win64.DllHijack.gen），或者 ego.exe 的 PDM:Trojan.Win32.Generic——后者是行为检测，脚本驱动浏览器容易被当成远控。官方已经向卡巴申诉过，卡巴确认是误报并修了库（issue #495 / #580）。\r\n处理顺序：先升到官网最新版（0.6.4）；还报的话，在卡巴里把整个安装目录和 ego 进程加进排除项，再去隔离区把被拦的文件恢复。别只给单个 dll 加白名单——#580 里那位就是这样，加完卡巴把整个程序删了。文件已经没了就重装/修复一次，装完先加排除再启动。",
+          "createdAt": "2026-12-08T04:15:20Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BJ0R1",

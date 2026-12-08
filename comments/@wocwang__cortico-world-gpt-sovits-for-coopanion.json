@@ -2,21 +2,46 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 105,
+  "total": 109,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BNHAJ",
       "author": "tangyuanyummy-alt",
       "avatar": "https://avatars.githubusercontent.com/u/244343787?s=64&u=a5d926e8a3a3be8185264eb365cdae2cd9fd9838&v=4",
       "body": "老大，云端是不是不支持桌宠发声啊，我接入只有QQ能发语音，可以加上云端桌宠发声吗",
-      "createdAt": "2026-12-07T19:13:24Z"
+      "createdAt": "2026-12-07T19:13:24Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BNIJ_",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "如果你接的是火山引擎，0.11.0 已支持 V3；npm 发布目前暂时受阻，可以从这里下载 tgz：\nhttps://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/releases/tag/v0.11.0\n\n下载后在 `data\\extensions` 下执行 `corepack pnpm add <tgz>`，或手动解压即可安装。\n\n云端桌宠发声这块，方便的话补充一下云端厂商、配置和日志，我们先确认具体情况。\n",
+          "createdAt": "2026-12-07T23:17:09Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNIPA",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "补充一个可以排查的点：插件里有一个「把整句语音交给其他插件」的开关，在「与其他插件联动」页，默认是关的。\n\n开启后，这一句的音频会作为工具回执的附件（[blob …] 句柄）交给其他插件；如果是给其他插件发送的句子，提示词会让 bot 以 silent 方式合成，本机就不出声。本机是否出声还要看「输出与保存」里的「本机外放」，默认是开的。\n\n方便的话检查一下是不是误开了这个开关，或者把「本机外放」关掉了；可以先把这个开关关掉、确认「本机外放」打开，再试一次。\n",
+          "createdAt": "2026-12-07T23:34:34Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BM_qj",
       "author": "wocwang",
       "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
       "body": "最近npm登不上，先已更新至0.11.0，各位可以在我的仓库里自行下包更新",
-      "createdAt": "2026-12-06T15:27:06Z"
+      "createdAt": "2026-12-06T15:27:06Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BNIKJ",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "补充一下 0.11.0 的下载和安装方式：\n\n- Release：https://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/releases/tag/v0.11.0\n- 资源：`wocwang-cortico-world-gpt-sovits-for-coopanion-0.11.0.tgz`\n- 在 `data\\extensions` 下执行 `corepack pnpm add <tgz>`；也可以手动解压。\n\n0.11.0 已支持火山引擎 V3，颜文字导致的整句无声也已修复。npm 发布目前仍暂时受阻，先用上面的 tgz 安装即可。\n",
+          "createdAt": "2026-12-07T23:17:26Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BM_on",
@@ -31,6 +56,13 @@
           "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
           "body": "可以在音色->台词与翻译->语音语言那里选日本语选项看看",
           "createdAt": "2026-12-06T15:25:42Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNIJ-",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "方便的话先确认一下插件版本：0.11.0 已经发布，npm 发布目前暂时受阻，可以从这里下载 tgz：\nhttps://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/releases/tag/v0.11.0\n\n下载后在 `data\\extensions` 下执行 `corepack pnpm add <tgz>`，或手动解压即可安装。\n\n如果更新后还是默认用中文念，麻烦补充一下插件版本、语音包名称、系统提示词，以及一段能看出实际朗读语言的日志/复现步骤，方便继续定位。\n",
+          "createdAt": "2026-12-07T23:17:08Z"
         }
       ]
     },
