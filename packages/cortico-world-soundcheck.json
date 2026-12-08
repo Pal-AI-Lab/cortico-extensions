@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "name": "cortico-world-soundcheck",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "audio_analyze",
+        "description": "分析本地音频/音乐：速度、调性候选、响度与能量、结构变化、时间线、人声与乐器候选。音频不出本机。长文件先试 brief=true（只回结论）。返回文本或 JSON；先说测量，再说推测。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "本地音频文件绝对路径（mp3/flac/wav/m4a/ogg）。"
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "text",
+                "json"
+              ],
+              "description": "text（默认，给人读）或 json（结构化证据）。"
+            },
+            "brief": {
+              "type": "boolean",
+              "description": "配合 json：只保留结论级字段（约 1/5 token）。长文件建议开。"
+            },
+            "detail": {
+              "type": "boolean",
+              "description": "返回完整测量明细（FIT、能量曲线、和弦骨架、声源）。只在需要原始数据时用。"
+            },
+            "blocks": {
+              "type": "number",
+              "description": "能量分块秒数。省略=按内容切段（推荐）；填数字=固定块。"
+            },
+            "stems": {
+              "type": "string",
+              "enum": [
+                "4s",
+                "6s"
+              ],
+              "description": "分轨分析（需另装组件）：4s=人声/鼓/贝斯/其他，6s=再加吉他/钢琴。"
+            },
+            "preview": {
+              "type": "boolean",
+              "description": "快速预览：自动选最响最密的片段，约 8 秒出结果。"
+            },
+            "preview_asr": {
+              "type": "string",
+              "enum": [
+                "tiny",
+                "base",
+                "small"
+              ],
+              "description": "预览时顺便听写一句（需听写组件）。"
+            },
+            "asr": {
+              "type": "string",
+              "enum": [
+                "tiny",
+                "base",
+                "small"
+              ],
+              "description": "歌词听写（需另装组件）。结果是候选，别当精确歌词。"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": "整首或片段的音乐证据"
+      },
+      {
+        "name": "audio_section",
+        "description": "只分析一个时间片段（如 1:30–2:10），时间戳是文件内的绝对位置。用于「这一段发生了什么」「副歌和主歌比谁更满」这类问题。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "本地音频文件绝对路径。"
+            },
+            "start": {
+              "type": "string",
+              "description": "起点：秒数或 1:30。"
+            },
+            "end": {
+              "type": "string",
+              "description": "终点：秒数或 2:10。"
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "text",
+                "json"
+              ],
+              "description": "text 或 json。"
+            },
+            "brief": {
+              "type": "boolean",
+              "description": "配合 json：只留结论。"
+            },
+            "detail": {
+              "type": "boolean",
+              "description": "完整测量明细。"
+            },
+            "blocks": {
+              "type": "number",
+              "description": "能量分块秒数。"
+            }
+          },
+          "required": [
+            "path",
+            "start",
+            "end"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": "针对一个时间片段的分析"
+      },
+      {
+        "name": "audio_bands",
+        "description": "分频段诊断：每段的能量占比、打击密度与规律性（cv）。适合判断「这是音乐还是环境录音」「有没有稳定的高频层」「哪个频段在主导」。测量是给推理用的，转述结论而不是数字。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "本地音频文件绝对路径。"
+            },
+            "start": {
+              "type": "string",
+              "description": "可选起点。"
+            },
+            "end": {
+              "type": "string",
+              "description": "可选终点。"
+            }
+          },
+          "required": [
+            "path"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": "频段与起音密度"
+      },
+      {
+        "name": "audio_provision",
+        "description": "安装、修复或补装本地分析引擎（Python 3.12 + MEE + 模型，约 1.3 GB，装在本机）。它只负责启动，进度在「音频分析」面板里看；装完之前不要声称分析过。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "stems": {
+              "type": "boolean",
+              "description": "补装分轨组件（人声/鼓/贝斯/其他）。"
+            },
+            "asr": {
+              "type": "boolean",
+              "description": "补装歌词听写组件（Whisper）。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": "安装或修复引擎"
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.soundcheck.envPrompt",
+        "title": "音频分析环境说明",
+        "role": "envPrompt",
+        "content": "## 本地音频分析\r\n\r\n- 用户分享歌曲/录音，或问「这首歌怎么样、什么调、BPM、哪里变了」时，先用工具量再回答，别凭文件名或印象猜。\r\n- 整首用 `audio_analyze`（`format:\"json\"` + `brief:true` 先看结论）；问某一段用 `audio_section`；判断「是不是音乐」用 `audio_bands`。\r\n- 分轨和听写慢（几十秒到几分钟），等结果再说话；听写结果是候选，不是精确歌词。\r\n- 测量（速度/调性/响度/结构）和推断（风格/情绪/乐手）分开说，推断要注明。\r\n- 工具返回 `ENGINE_NOT_INSTALLED` 就是引擎没装：直说没装、让她去「音频分析」面板，别假装听过。\r\n- 文件用绝对路径；只能翻工作区时，先向用户要路径。\r\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.0": "- 首个版本：`audio_analyze` / `audio_section` / `audio_bands` / `audio_provision` 四个工具，\n  调用本机 Music Evidence Engine。\n- 引擎独立装在 `<dataDir>/soundcheck`；本机已有 `dsh-soundcheck` 时可复制，不联网。\n- 世界页面板：状态、复制安装、安装/修复、自检。\n- 环境提示词放在 `worlds/soundcheck/ENV_PROMPT.md`，引擎状态按轮渲染。"
+  }
+}

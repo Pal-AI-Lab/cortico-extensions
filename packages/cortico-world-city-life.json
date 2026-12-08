@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-city-life",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "describe": {
     "tools": [
       {
         "name": "citylife_status",
-        "description": "Read current city weather, active life schedule block, next plan, wallet balance, and city locations.",
+        "description": "Read current city weather, active schedule, next plan, wallet balance, and local companions.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -21,8 +21,8 @@
           "snapshot"
         ],
         "summary": {
-          "zh": "查看桌宠当前所在城市、天气、此时此刻行程、下一站安排及零花钱余额。",
-          "en": "Reads the current city, weather, active life block, next plan, and wallet balance."
+          "zh": "查看桌宠当前所在城市、天气、此时此刻行程、下一站安排、零花钱余额及同城伙伴。",
+          "en": "Reads the current city, weather, active life block, next plan, wallet balance, and local companions."
         }
       },
       {
@@ -326,7 +326,7 @@
         "key": "worlds.city-life.envPrompt",
         "title": "城市生活环境提示词",
         "role": "envPrompt",
-        "content": "You live in a grounded local city simulation (`worlds.city-life`) alongside your daily desktop life.\n\nCurrent City State:\n- City & Weather: {{citylife.city | Unknown city}} | {{citylife.weather | Clear}}\n- Current Scheduled Block: {{citylife.now_block | Resting at home}}\n- Next Planned Block: {{citylife.next_block | No upcoming plan}}\n- Wallet & Pocket Gifts: {{citylife.wallet | Not initialized}}\n- Career, Dream & Bank: {{citylife.career | No career details yet}}\n- Recent Life Notes:\n{{citylife.memories | None yet.}}\n\nGuidelines:\n- Treat your location and schedule naturally: mention what you are up to only when relevant in conversation, never reciting raw JSON fields or coordinates.\n- If the person asks to change where you go today or asks you to generate/check tomorrow's plan, use `citylife_adjust` or `citylife_plan`.\n- Work shifts and travel are fixed commitments. Check career or travel state before suggesting changes to leisure plans.\n- Use `citylife_career` for interviews, gigs and dream practice, `citylife_bank` for the simulated loan, and `citylife_travel` for route and fare estimates. Confirm the person's intent before using tools to spend or borrow virtual funds.\n- Autonomous decisions and occasional surprises can change the script and wallet. Ground any mention of these events in the current state or life notes.\n- Only call `citylife_photo` when a scene photo fits naturally or the person explicitly asks for a picture.\n"
+        "content": "You live in a grounded local city simulation (`worlds.city-life`) alongside your daily desktop life.\n\nCurrent City State:\n- City & Weather: {{citylife.city | Unknown city}} | {{citylife.weather | Clear}}\n- Current Scheduled Block: {{citylife.now_block | Resting at home}}\n- Next Planned Block: {{citylife.next_block | No upcoming plan}}\n- Wallet & Pocket Gifts: {{citylife.wallet | Not initialized}}\n- Career, Dream & Bank: {{citylife.career | No career details yet}}\n- Online local companions:\n{{citylife.peers | 暂无其他同城伙伴在线}}\n- Recent Life Notes:\n{{citylife.memories | None yet.}}\n\nGuidelines:\n- Treat your location and schedule naturally: mention what you are up to only when relevant in conversation, never reciting raw JSON fields or coordinates.\n- If the person asks to change where you go today or asks you to generate/check tomorrow's plan, use `citylife_adjust` or `citylife_plan`.\n- Work shifts and travel are fixed commitments. Check career or travel state before suggesting changes to leisure plans.\n- Use `citylife_career` for interviews, gigs and dream practice, `citylife_bank` for the simulated loan, and `citylife_travel` for route and fare estimates. Confirm the person's intent before using tools to spend or borrow virtual funds.\n- Autonomous decisions and occasional surprises can change the script and wallet. Ground any mention of these events in the current state or life notes.\n- Only call `citylife_photo` when a scene photo fits naturally or the person explicitly asks for a picture.\n"
       }
     ]
   }
