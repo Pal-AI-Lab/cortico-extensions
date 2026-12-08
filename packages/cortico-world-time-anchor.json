@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-time-anchor",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "describe": {
     "tools": [
       {
         "name": "time_anchor_check",
-        "description": "只读核对当前精确时间、作息归属、可确认的主会话活跃间隔，或计算 target 相对 base（缺省为现在）的自然日差与实际时长。日期必须含年份；纯日期不计算实际时长。",
+        "description": "只读核对当前精确时间、作息归属、可确认的主会话活跃间隔，计算 target 相对 base（缺省为现在）的自然日差与实际时长，或从 base 推算 addMinutes 分钟后的目标时刻及距今剩余时长。日期必须含年份；纯日期不计算实际时长。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -16,7 +16,11 @@
             },
             "base": {
               "type": "string",
-              "description": "同 target 格式；仅随 target 使用，省略为当前精确时刻。"
+              "description": "同 target 格式；仅随 target 或 addMinutes 使用，省略为当前精确时刻。"
+            },
+            "addMinutes": {
+              "type": "number",
+              "description": "在 base（缺省为现在）基础上加减的分钟数（正数向后、负数向前），用于倒计时/到点推算；不可与 target 同用。"
             }
           },
           "additionalProperties": false
