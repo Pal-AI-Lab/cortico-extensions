@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-wecom",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "describe": {
     "tools": [
       {
@@ -356,7 +356,8 @@
         "description": {
           "zh": "长连接被另一处新连接接管（disconnected_event）等连接状态事件。",
           "en": "Connection lifecycle notice such as being displaced by a newer connection."
-        }
+        },
+        "trigger": "piggyback"
       }
     ],
     "prompts": [
@@ -369,6 +370,7 @@
     ]
   },
   "changelog": {
+    "0.1.2": "- 修复自建应用长文本切分乱序：连续 `message/send` / `appchat/send` 增加默认 1.1 秒跨秒串行保序间隔，防止企微异步队列下后半段抢先送达；Markdown 切分改用围栏感知分段，不再把代码块截断在两段之间。\n- 修复自建应用收发文件偶发丢失：媒体上传与下载超时提升至 60 秒、出口代理池收短空闲保活时间以避开代理 30 秒回收导致的半开断连，并补齐网络异常与 `40007`/`-1`/`45009` 瞬时重试、`sendMedia` 幂等去重、非 JPG/PNG 图片与非 MP4 视频自动降级普通文件、企微错误码拒收自动改发文件、`<= 5` 字节拦截、`unlicenseduser`/`invalidparty`/`invalidtag` 校验；入站修复含 `Content-Disposition` 的小体积 `.json`/`.txt` 附件被误判为接口错误、补齐 `<FileExt>` 扩展名与缺 `<MsgId>` 同秒去重冲突，并保留 `PicUrl` 下载回退与失败日志。\n- 修复自建应用短气泡文本残留 Markdown 语法：仅在自建应用 `text` 气泡模式（含图片说明与语音补发文字）自动剥离 Markdown 符号并保留代码块正文、链接与路径；智能机器人长连接卡片与自建应用 Markdown 模式原样保留。\n- 修复其他隐性缺陷：补通 `ffmpegProxyUrl` 代理 `dispatcher` 与路由释放、修复 `videoFrames` 缺省产生 `NaN`、修复 WebUI 轮询竞态与按钮防重入，并移除自建应用占位符中的个人域名。\n- 完成扩展合规标准化：落地 `src/locales/{zh,en}.json` 双层 i18n 与 `<dataDir>/wecom/locales/` 热覆写、补齐 5 项 `webUi().storage` 透明存储管理、接入本地 Phosphor Duotone SVG 图标与 12 位 SHA-256 内容哈希 WebUI 构建、显式声明 `wecom.link` `piggyback` 触发，并更新 512px 图标、双语 README 与 `ASSETS_LICENSE.md`。",
     "0.1.1": "- 修复自建应用 `media/upload` 在部分 Node / undici 版本（Node 22）下手动传入 `Content-Length` 请求头导致上传报 `InvalidArgumentError: invalid content-length header` 的兼容性问题，改由传输层按 `Buffer` 字节长度自动计算。\n- 配置 `publish.yml` 接入 npm Trusted Publishing（OIDC）自动发布与 GitHub Release 流水线。",
     "0.1.0": "- 首个版本：同时支持企业微信**智能机器人 WebSocket 长连接**（`wss://openws.work.weixin.qq.com`）与可选**自建应用模式**（`agentEnabled: false` 默认关闭，可独立运行或双开共存；双开时私聊默认走自建应用渲染头像和原生聊天气泡，白名单群聊继续走长连接）。\n- `BotID` / `Secret` 以及自建应用凭据（`WECOM_AGENT_CORP_ID`、`WECOM_AGENT_CORP_SECRET`、`WECOM_AGENT_TOKEN`、`WECOM_AGENT_AES_KEY`）全部经 `ctx.storeSecret()` / `ctx.secret()` 写入部署 `.env`，配合单人 `allowedUserId` 白名单与出站本地路径 `realpath` 校验。\n- 复用五档入站投递模式（`debounce` / `flush` / `preempt` / `interrupt` / `piggyback`）、纯图片补充说明窗口、`/status` 与 `/echo` 本地诊断指令、语义分段与 LaTeX 公式兜底。\n- 支持文字、图文混排、语音转写、图片、文件、视频及引用消息的下载与 AES-256-CBC 解密，落盘至 `<工作区>/wecom-inbox/{images,files,videos,voices}/`，并按 Provider MIME 能力投递附件、图片闸门或视频抽帧拼图。\n- 自建应用通道支持本地 HTTP 加解密回调监听（默认 `127.0.0.1:17799/plugins/wecom/agent`，支持 GET 验证与 POST XML 异步入站）、热重载可信 IP 出口代理 `agentEgressProxyUrl`、`60020` 可信 IP 探活、`agentBubbleMode`（`auto` 正常分段走 `text` 气泡、超限整段发送自动切换 `markdown`），以及 24 小时消息撤回工具 `wecom_recall`（支持 `#12` 等短编号）。\n- 支持随时主动推送消息与媒体附件，支持智能机器人流式思考占位与超时主动降级；自建应用 `media/upload` 原样写入 UTF-8 文件名避免中文文件丢失名称。\n- 支持默认关闭的群聊收发和六个可独立启用的办公域（邮件、微盘、日程、会议、待办、通讯录），办公面板只返回各域本地开关与接口权限状态。\n- 移植 WeChat Claw 语音合成与设置抽屉，支持 OpenAI 兼容接口、硅基流动模型及音色目录、GPT-SoVITS 局域网发现；自建应用生成 24 kHz 腾讯 SILK 语音气泡（合规现成 AMR-NB 可直接发送，超 60 秒或超 2 MB 改发普通文件），智能机器人长连接使用 AMR-NB 语音气泡；入站支持按内容识别腾讯 SILK 或经 FFmpeg 解码 AMR-NB/AMR-WB 为 PCM WAV 附给支持的模型并保留转写。\n- 流式思考占位与收语音原音频开关移入「开发区 / 调试」。"
   }
