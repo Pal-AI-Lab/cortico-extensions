@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "name": "coopani-world-fish-ride",
-  "version": "1.2.0",
+  "version": "2.0.3",
   "describe": {
     "tools": [
       {
         "name": "ride_quote",
-        "description": "查鱼鱼出行的打车/包车报价，同时看主人设的旅费预算和余额。主人问“打车多少钱”“预算够不够”“叫辆什么车”时先用它。不要凭空报价。",
+        "description": "查鱼鱼出行的打车/包车/租车报价，同时看主人设的旅费预算和余额。主人问“打车多少钱”“租车多少钱”“预算够不够”时先用它。不要凭空报价。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "to": {
               "type": "string",
-              "description": "目的地。必须是当前城市的地名或景点，例如「故宫」「龙门石窟」。"
+              "description": "普通目的地，必须是当前城市内的真实地点。跨城包车不要塞这里，改用 toCityId + distanceKm。"
             },
             "from": {
               "type": "string",
@@ -23,9 +23,10 @@
               "type": "string",
               "enum": [
                 "hailing",
-                "charter"
+                "charter",
+                "rental"
               ],
-              "description": "hailing = 打车，charter = 包车。缺省打车。"
+              "description": "hailing = 打车，charter = 包车，rental = 租车（房车按天）。缺省打车。"
             },
             "tier": {
               "type": "string",
@@ -34,9 +35,14 @@
                 "comfort",
                 "chauffeur",
                 "premium",
-                "business"
+                "business",
+                "campervan",
+                "overland",
+                "class-c",
+                "class-a",
+                "expedition"
               ],
-              "description": "价位档。缺省时由预算自动选舒适或经济。"
+              "description": "打车/包车用前五个；租车用 campervan/overland/class-c/class-a/expedition。不填时随机或按配置。"
             },
             "carId": {
               "type": "string",
@@ -47,6 +53,22 @@
               "minimum": 1,
               "maximum": 24,
               "description": "包车小时数（1–24），只在 service=charter 时使用；不填默认 8。自定义时长按比例计价。"
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7,
+              "description": "租车天数（1–7），只在 service=rental 时使用；不填默认 3 天。"
+            },
+            "toCityId": {
+              "type": "string",
+              "description": "跨城包车目标城市 id；传这个时同时传 distanceKm，且 to 填目标城市名。"
+            },
+            "distanceKm": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 5000,
+              "description": "跨城包车真实公路里程（公里），用于计算跨城费。"
             }
           },
           "required": []
@@ -55,20 +77,20 @@
           "read"
         ],
         "summary": {
-          "zh": "先查这一程多少钱。",
+          "zh": "先查这一程或租车多少钱。",
           "en": "先查这一程多少钱。"
         }
       },
       {
         "name": "ride_book",
-        "description": "替主人叫普通车。只在主人明确说“叫车/打车”时用；会先查预算，超预算不强行下单。包车和红旗 H9 不能直接下单，要先走 ride_request 让主人确认。",
+        "description": "替主人叫普通车或租房车。只在主人明确说“叫车/打车/租车”时用；会先查预算，超预算不强行下单。包车和红旗 H9 不能直接下单，要先走 ride_request 让主人确认。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "to": {
               "type": "string",
-              "description": "目的地。必须是当前城市的地名或景点，例如「故宫」「龙门石窟」。"
+              "description": "普通目的地，必须是当前城市内的真实地点。跨城包车不要塞这里，改用 toCityId + distanceKm。"
             },
             "from": {
               "type": "string",
@@ -78,9 +100,10 @@
               "type": "string",
               "enum": [
                 "hailing",
-                "charter"
+                "charter",
+                "rental"
               ],
-              "description": "hailing = 打车，charter = 包车。缺省打车。"
+              "description": "hailing = 打车，charter = 包车，rental = 租车（房车按天）。缺省打车。"
             },
             "tier": {
               "type": "string",
@@ -89,9 +112,14 @@
                 "comfort",
                 "chauffeur",
                 "premium",
-                "business"
+                "business",
+                "campervan",
+                "overland",
+                "class-c",
+                "class-a",
+                "expedition"
               ],
-              "description": "价位档。缺省时由预算自动选舒适或经济。"
+              "description": "打车/包车用前五个；租车用 campervan/overland/class-c/class-a/expedition。不填时随机或按配置。"
             },
             "carId": {
               "type": "string",
@@ -102,6 +130,22 @@
               "minimum": 1,
               "maximum": 24,
               "description": "包车小时数（1–24），只在 service=charter 时使用；不填默认 8。自定义时长按比例计价。"
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7,
+              "description": "租车天数（1–7），只在 service=rental 时使用；不填默认 3 天。"
+            },
+            "toCityId": {
+              "type": "string",
+              "description": "跨城包车目标城市 id；传这个时同时传 distanceKm，且 to 填目标城市名。"
+            },
+            "distanceKm": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 5000,
+              "description": "跨城包车真实公路里程（公里），用于计算跨城费。"
             }
           },
           "required": []
@@ -110,7 +154,7 @@
           "write"
         ],
         "summary": {
-          "zh": "叫一辆普通车。",
+          "zh": "叫一辆普通车或租一辆房车。",
           "en": "叫一辆普通车。"
         }
       },
@@ -123,7 +167,7 @@
           "properties": {
             "to": {
               "type": "string",
-              "description": "目的地。必须是当前城市的地名或景点，例如「故宫」「龙门石窟」。"
+              "description": "普通目的地，必须是当前城市内的真实地点。跨城包车不要塞这里，改用 toCityId + distanceKm。"
             },
             "from": {
               "type": "string",
@@ -161,6 +205,16 @@
             "at": {
               "type": "string",
               "description": "预约时间，ISO 8601 或 yyyy-MM-ddTHH:mm；按本地时间传，至少晚于现在 1 分钟。"
+            },
+            "toCityId": {
+              "type": "string",
+              "description": "跨城包车目标城市 id；传这个时同时传 distanceKm，且 to 填目标城市名。"
+            },
+            "distanceKm": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 5000,
+              "description": "跨城包车真实公路里程（公里），用于计算跨城费。"
             }
           },
           "required": [
@@ -185,7 +239,7 @@
           "properties": {
             "to": {
               "type": "string",
-              "description": "目的地。必须是当前城市的地名或景点，例如「故宫」「龙门石窟」。"
+              "description": "普通目的地，必须是当前城市内的真实地点。跨城包车不要塞这里，改用 toCityId + distanceKm。"
             },
             "from": {
               "type": "string",
@@ -223,6 +277,16 @@
             "at": {
               "type": "string",
               "description": "可选的预约时间，ISO 8601 或 yyyy-MM-ddTHH:mm；包车可以带，H9 不能带。"
+            },
+            "toCityId": {
+              "type": "string",
+              "description": "跨城包车目标城市 id；传这个时同时传 distanceKm，且 to 填目标城市名。"
+            },
+            "distanceKm": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 5000,
+              "description": "跨城包车真实公路里程（公里），用于计算跨城费。"
             }
           },
           "required": [
@@ -355,6 +419,60 @@
     ]
   },
   "changelog": {
+    "2.0.3": "- 主页点击档位只用于查看和报价预览；真正下单不再带入手动档位/车型，严格按配置页的优先档位和随机规则。\n- 红旗 H9、Cybercab 等特殊车型保留原有指定逻辑。",
+    "2.0.2": "- 主页手动点击档位只在当前面板会话内生效，不再持久化到下一次打开。\n- 重新打开面板后，打车/包车/租车都会重新按配置页的优先选项初始化。",
+    "2.0.1": "- 修复租车页手动选择档位（例如旗舰）后面板重挂又跳回偏好 A 型的问题。\n- 手动选择的租车档位会在本次面板会话中保留；切换服务时再回到配置偏好。",
+    "2.0.0": "- 租房车正式版：5 档 25 款房车，按天 1–7 天，车辆详情图和多图。\n- 租车偏好按“所选档位及以上随机”，预算不足自动降档。\n- 跨城包车：`toCityId` + `distanceKm`，按里程、时长、过路费和 20% 服务费计价。\n- 跨城包车超时自动延长并加收超时费。\n- 修复跨城目的地被当成市内包车。\n- 修复包车 `nextStop` 把风景描述当目的地。\n- 新增 `ride-live` 跨城字段和 `ride-pending` 跨城字段。",
+    "1.9.0": "- 新增跨城包车：传 `toCityId` + `distanceKm`，按包车时长、跨城里程、过路费和 20% 跨城服务费计价。\n- 跨城包车不改城市，城市切换由环游世界负责；`ride-pending` 带 `crossCity/fromCityId/toCityId/distanceKm`。\n- 普通 `to` 仍只接受当前城市地点。",
+    "1.8.0": "- 修复跨城目的地被当成市内订单：`ride_quote` / `ride_book` 现在校验目的地必须在当前城市。\n- 包车 `syncCharter` 只接受同城真实地点，忽略「成都平原平坦开阔」这类风景描述。\n- 工具描述和提示词明确：跨城请用环游世界 `journey_go_to`。",
+    "1.7.23": "- 沃尔沃 FMX 6x6 增加前脸和侧面外观，图库共 7 张。",
+    "1.7.22": "- 沃尔沃 FMX 6x6 图库换成高清图，增加外观、驾驶区、卧室、卫生间。",
+    "1.7.21": "- 纽马 Dutch Star 4369 换成 6 张高清实拍：外观、前脸、侧面、车尾、客厅、沙发厨房。",
+    "1.7.20": "- 蒂芬 Allegro Bus 45 OPP 换成 6 张高清实拍：外观、前脸、车尾、生活区、餐厅、侧面。",
+    "1.7.19": "- 福特 E450 换成 6 张高清实拍：外观、侧面、客厅、厨房、驾驶区。",
+    "1.7.18": "- 沃尔沃 FMX 6x6 换成 1080 宽高清图：外观、生活区、车尾。",
+    "1.7.17": "- 曼恩 TGM 18.320 外观换成两张 Unicat MD57 改装实拍。",
+    "1.7.16": "- 沃尔沃 FMX 6x6 远征房车加入 5 张诺马迪森征途者V实拍。",
+    "1.7.15": "- 曼恩 TGM 18.320 远征房车加入 4 张 Unicat MD57 实拍。",
+    "1.7.14": "- 曼恩 TGS 远征房车加入 5 张 Unicat MD77h 实拍。",
+    "1.7.13": "- 旗舰越野房车把曼恩 HX 换成曼恩 TGM 18.320，把依维柯 Trakker 换成沃尔沃 FMX 6x6，图片文件夹同步改名。",
+    "1.7.12": "- 曼恩 TGS 远征房车加入 5 张 Unicat MD77h 实拍：外观、餐厅、卧室、车库、驾驶区。",
+    "1.7.11": "- Zetros 6x6 图库增加侧面和车尾两张实拍，共 4 张。",
+    "1.7.10": "- 修正 Zetros 图片为六驱车型：外观换成真正的 Zetros 6x6，内饰保留厨房餐厅图。",
+    "1.7.9": "- 奔驰 Zetros 远征房车加入 5 张 Action Mobil 实拍：外观、前脸、越野、车尾、厨房餐厅。",
+    "1.7.8": "- 奔驰 Arocs 6x6 远征房车加入 5 张 SOD Peak 实拍：外观、车尾、驾驶区、前脸、车顶。",
+    "1.7.7": "- 旗舰越野房车把乌尼莫克 U5023 换成奔驰 Arocs 6x6 远征房车，图片文件夹同步改名。",
+    "1.7.6": "- Fleetwood Discovery 44S 加入 5 张实拍：外观、前脸、客厅、餐厅、沙发。",
+    "1.7.5": "- A 型房车把恩特格拉 Aspire 44B 换成 American Coach American Dream 45A，加入 5 张实拍。",
+    "1.7.4": "- 恩特格拉 Aspire 44B 加入官方外观和内饰图。",
+    "1.7.3": "- 批量导入用户新增的房车实拍：C 型、皮卡、A 型等 13 款车型，多图带标签。",
+    "1.7.2": "- C 型房车把依维柯 Daily C 型换成大众 Crafter C 型，图片文件夹同步改名。",
+    "1.7.1": "- C 型房车把上汽大通 MAXUS RV90 换成奔驰 Sprinter C 型，图片文件夹同步改名。",
+    "1.7.0": "- 导入用户上传的露营车实拍：大众 New California、福特 Nugget、奔驰 Marco Polo、雪铁龙 SpaceTourer、标致 Traveller。\n- 图片带「外观 / 内饰 / 床铺 / 升顶」等标签。\n- 露营车统一改为 4 人 / 4 行李。",
+    "1.6.9": "- 露营车把福特 Transit Trail 换成雪铁龙 SpaceTourer 露营车，图片文件夹同步改名。",
+    "1.6.8": "- 多图详情增加图片标签：大众 New California 显示「外观 / 座椅内饰 / 床铺」。",
+    "1.6.7": "- 车辆详情图片支持点击放大，全屏查看，点任意位置关闭。",
+    "1.6.6": "- 车辆详情去掉蓝色遮罩，保留白色弹窗；弹窗打开后不再随轮询重建，滚动位置不会自动跳回顶部。",
+    "1.6.5": "- 大众 New California 换成用户提供的三张实拍（外观、座椅、床铺），详情支持多图。",
+    "1.6.4": "- 按车型类别重新分配 25 张实拍，修正明显错配；图片标注为可替换参考。",
+    "1.6.3": "- 把 25 辆房车的真实照片直接内嵌进 webui，不再依赖远程图片；发布后其他用户也能看到。\n- 每辆车有独立照片。",
+    "1.6.2": "- 车辆详情改用真实房车照片（Wikimedia Commons，同类型实拍参考），不再使用自绘示意图。",
+    "1.6.1": "- 车辆详情弹窗改为不透明背景，去掉关闭按钮；点窗口外空白处返回。",
+    "1.6.0": "- 五个房车档位每档增加到五款，共 25 款。\n- 租车车型增加「查看详情」，弹窗显示车辆示意图、日租、乘坐/行李和特色。",
+    "1.5.8": "- A 型房车换成更大的豪华车型：恩特格拉 Cornerstone 45Z、蒂芬 Allegro Bus 45 OPP、纽马 Dutch Star 4369。",
+    "1.5.7": "- A 型房车替换为真正的 A 型：索尔 Axis 24.1、温尼巴格 Vista 29V，保留纽马 Dutch Star。",
+    "1.5.6": "- 福特 E450 按真实车型改为 6 人 / 6 行李、V8 7.3L、大油箱、双拓展、大水电。",
+    "1.5.5": "- C 型房车里的福特车型改为福特 E450。",
+    "1.5.4": "- 房车车型名去掉逐款年份，保留现代车型和配置。",
+    "1.5.3": "- 15 款房车全部换成 2025 款现代车型，配置更新为 48V 锂电、太阳能、智能中控、热泵空调等。",
+    "1.5.2": "- 租车偏好改为下限：在所选档位及以上随机，所选 A 型则 A/旗舰各 50%，默认 C/A/旗舰各 1/3。\n- 旅行资金不足时自动降一档，不够继续降；面板会显示降档原因。",
+    "1.5.1": "- 配置页新增「租车偏好」，可选五个房车档位，打开租车时默认选中该档。",
+    "1.5.0": "- 按 v2 对接文档实现房车文件桥：ready 心跳、quote/book/return 请求、响应、幂等、超时、驾照/城市/预算校验。\n- 房车成交通过 ride-pending 只记一笔，kind=rental；还车清 active。\n- 新增 23 个支持房车的城市心跳声明。",
+    "1.4.1": "- 五个房车档位每档增加到三款车型，共 15 款。\n- 每款车有独立日租、座位/行李和特色描述。\n- 租车页可在档位内选具体车型。",
+    "1.4.0": "- 首页新增「租车」，与打车/包车并列。\n- 房车分五档：露营车、皮卡房车、C 型房车、A 型房车、旗舰越野房车。\n- 按天计价，1–7 天；支持自定义天数。\n- 租车有独立报价、下单、进行中卡片和还车记录。\n- 租车不是包车，不显示司机。",
+    "1.2.3": "- Robotaxi 调到豪华档，价格按豪华档下调 25%，更接近美国 Robotaxi 实际价位。\n- Robotaxi 描述改为没有方向盘：空驾驶座、无方向盘、只有屏幕，由鱼自由发挥。",
+    "1.2.2": "- 新增 Robotaxi：仅美国拉斯维加斯、洛杉矶可打到，稀有车型。\n- Robotaxi 只能打车，不能包车；可以在面板指定。\n- 打到后鱼会自己描述无人驾驶的见闻，日记记录这次特殊经历。",
+    "1.2.1": "- 修复关闭 Coopani 时 `停止 World · fish-ride: Cannot read properties of undefined (reading 'then')`：`stop()` 改为返回 Promise。",
     "1.2.0": "- H9：北京火车站起点豪华车触发神秘人，88888 单独出钱；解锁后打车/包车均需预约。\n- H9：首次报车牌、免费 24 小时；机场飞机旁接送、行李已放好；火车站/景区直达。\n- H9：打车每次描述，包车只首次描述；中网警灯与路上特权低频随机。\n- 糯玉米：13% 路怒 + 魔王护彩蛋，两段鱼口吻消息与日记。\n- 配置页：真实时间流速开关。\n- 修复：旅行预算热改后鱼鱼出行仍显示旧值。\n- 包车界面移除蓝色竖线。",
     "1.1.15": "- H9 打车：每次上车都描述。\n- H9 包车：只在包车时段内第一次上车描述，后续不重复。",
     "1.1.14": "- H9 第一次上车的描述去掉「心里咯噔一下」等固定心理，改成鱼自己观察和描述。\n- 免费包车 24 小时时，鱼会明确告诉主人这 24 小时不用再付车费。",

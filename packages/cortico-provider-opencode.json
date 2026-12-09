@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-provider-opencode",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "describe": {
     "provider": {
       "protocols": [
@@ -50,6 +50,7 @@
     }
   },
   "changelog": {
+    "0.7.4": "修复 Chat Completions 协议下 `keepThinking` 历史思考回放失效，以及流式/非流式入站思考文本字段的兼容性解析问题。\n\n### Chat 协议思考链修复\n\n- 向 `OpenCodeChat` 透传宿主的 `keepThinking` 回调，并向 `renderMessagesWithMedia` 传递 `{ keepReasoning: spec.thinking }`，避免历史与当前轮次 `reasoning_content` 被无条件剥离。\n- 新增 `roundReasoning` 轮次裁剪：关闭历史保留时，以最新非 `head` 用户消息与 `external_event_frame`（含并入前一条纯文本回复的场景）为界移除已完成轮次推理，保留 `head` 合成开头与当前活跃工具回路；关闭思考（`reasoning.effort: \"none\"`）时不输出 `reasoning_content`，且跨协议 `encrypted_content` 不泄漏至 Chat 请求。\n- 为 `OpenCodeChat` 补齐 `OpenCodeChatAssembly` 与非流式归一化，在 `reasoning_content` 缺失时将 `reasoning`、`reasoning_text` 及 `reasoning_details` 中的 `reasoning.text` 明文归入 `reasoning_content`（忽略 `reasoning.encrypted`），修复 `hy4` 等路由流式仅下发 `delta.reasoning` 导致无法保存和回放推理的问题。",
     "0.7.3": "加固传输与目录缓存安全、修复面板异步竞态并解耦宿主样式、收口多语言与用户外部翻译槽位，并按 11 月 30 日后原价更新价目快照。\n\n### 安全与稳定性\n\n- 校验自定义服务地址时禁止公网明文 `http://` 传输密钥，仅允许本机回环与局域网使用明文 HTTP；错误正文截断前统一脱敏密钥、令牌前缀、代理凭证与邮箱 PII。\n- 声明 `handlesRefusedAttachments: true` 并接管 `413` 附件回退，避免与框架外层 `AttachmentFallback` 重复重试；补齐 Gemini `input token count ... exceeds` 上下文超长识别。\n- `OpenCodeGemini` 改为按 `AsyncLocalStorage` 隔离每请求路径，消除并发修改共享字段；`USER_AGENT` 直接同步 `package.json` 版本号。\n- 模型目录缓存改为 `0o700`/`0o600` 原子写入，补齐在途去重、`models.dev` 5 分钟失败退避、网关 5xx/断网降级、有界全局缓存与 `mtime` 签名防高频读盘，并实现 `ProviderInstance.stop()`。\n\n### WebUI、多语言、计费快照与发布资产\n\n- `allowance-panel` 与 `model-panel` 全面补齐 `ctx.signal.aborted` 卸载竞态守卫，声明 `allowance` 面板只读 `getMethods`；重构为 `.un-opencode-*` 轻融合样式、拨动开关与等宽数字排版，并在面板渲染后自动隐藏当前 OpenCode 页上方重复的「接受图片」开关以统一接管 `multimodal`。\n- 全部操作者文案收口至 `src/locales/{zh,en,zh-Hant}.json` 单一真源，补齐此前漏翻译的校验与面板报错，并支持 `<stateRoot>/_locales/opencode/<lang>.json` 五道护栏外部用户 AI 翻译覆写。\n- 按 2026 年 11 月 30 日后恢复原价同步 `gemini-4-argon` 与 `gemini-4-carbon` 价目快照；Gemini 音频附件识别 MP3 别名并保留 Ogg Opus 与带 ID3 的 AAC。\n- 升级 512×512 Provider 图标至 `assets/icon.png`，补齐市场封面截图、中英双语 README、`ASSETS_LICENSE.md`、CI 与 `.tgz` 打包校验。",
     "0.7.2": "修复 Gemini 对话卡顿、OpenCode Go 费用统计和并发请求中的会话与密钥轮转问题。\n\n### Gemini 对话稳定性\n\n- 将紧跟工具回执的用户文字合并到同一个用户轮，保留并行工具回执的顺序。\n- 流式请求遇到 `MALFORMED_RESPONSE` 或 `MALFORMED_FUNCTION_CALL` 时，若模型还未输出内容，等待 1 秒补试一次。有原生附件时，本次补试移除附件并保留文字和工具回执。无原生附件时原样补试。\n- 补试仍遇到同类错误时，将本轮标记为未完成。已生成内容时直接保留流式正文、丢弃未确认的工具调用。失败尝试也记录上游提供的用量和响应 ID，便于查账和排错。\n\n### Go 计费与额度\n\n- 在宿主设置页新建 OpenCode Go 端点时，默认将订阅折算额同步到「实际支出」。已有端点可在面板按需开启，手填的实际支出费率优先，同步只计入后续请求。\n- 订阅额度面板只累计折算额，避免同步到「实际支出」后重复计入。Go 超额转余额扣费时，「实际支出」优先记录 OpenCode 报告的实际美元金额，该笔费用排除在 Go 额度估算之外。\n\n### 会话与密钥轮转\n\n- Chat、Responses、Anthropic Messages 和 Gemini 的传输重试沿用各自请求的 `x-opencode-session`，避免并发时串用会话标识。\n- 收到 `401` 或 `403` 时，根据实际被拒的密钥决定是否轮转。并发请求收到同一把密钥的拒绝时，共用已选出的备用密钥，避免跳过可用密钥。",
     "0.7.1": "Bug 修复：减少历史媒体的重复输入。\n\n- 图片、音频、视频、PDF 等原生附件只随最新一批投递发送；同批工具循环保留，下一批到来后只保留旧附件说明、引用与已有分析文字。\n- 兼容用户消息与 Core 外部事件的合成工具帧；同批连续输入合并判断，合成 head 提示不切换批次，尚未给模型看的工具附件不会被提前剔除。\n- 旧 blob 和内嵌媒体均在读取／解码前过滤，不计入本次大小与图片数量限制；存储历史不变，新事件或工具回执重新附带原句柄即可再次分析。\n- 验证：245 项测试、Node/Web 类型检查通过；微信 → 真实 Core → 本地模拟 Gemini 验证旧媒体在下一批移除、重新上传 PDF 可恢复原生输入。",

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-private-companion",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "describe": {
     "tools": [
       {
@@ -650,7 +650,7 @@
       },
       {
         "name": "qq_send",
-        "description": "通过原生 QQ 通道发一条文本消息。target_type=private 用 QQ 号，group 用群号。",
+        "description": "通过 QQ 通道发文字，或设 voice=true 用已配置的 GPT-SoVITS 发送语音。target_type=private 用 QQ 号，group 用群号。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -670,6 +670,10 @@
             "text": {
               "type": "string",
               "description": "要发的内容"
+            },
+            "voice": {
+              "type": "boolean",
+              "description": "明确要发 QQ 语音时设为 true，正文最多 200 字。省略时发文字。"
             }
           },
           "required": [
@@ -681,7 +685,7 @@
         "tags": [
           "speak"
         ],
-        "summary": "通过原生 QQ 通道发文本。"
+        "summary": "通过 QQ 通道发文字或语音。"
       },
       {
         "name": "bili_search",
@@ -1802,6 +1806,7 @@
     ]
   },
   "changelog": {
+    "0.12.0": "- 移除启动时从其他扩展自动读取 B 站 Cookie、观看历史、主人 UID、OneBot 配置和 DeepSeek 凭据的逻辑。新扫码登录和新填 QQ Token 通过宿主密钥存储。QQ 群聊触发的内部事件只带固定提示。\n- `qq_send` 增加可选 QQ 语音，复用 GPT-SoVITS 的语音预览。记忆检索零命中也写入日志，GitMem 多词查询优先返回整句和关键词覆盖更多的行。\n\n升级后，原先借用其他扩展登录态的用户需在本扩展重新扫码或显式配置自己的 Cookie。QQ 语音转写和按需联网使用部署环境中的 `COMPANION_DEEPSEEK_API_KEY`。",
     "0.11.1": "- B 站字幕按当前分 P 的时长校验，跳过时间轴明显异常的字幕轨，回退到已启用的本地语音转写或画面字幕识别。字幕和画面均无法取得时，提示正片内容未确认，避免写成已观看。",
     "0.11.0": "- B 站「观看记录」把鱼鱼自己看的记录和 B 站账号历史按时间放在同一列表，每条显示来源和部署时区的日期时间。账号历史暂时取不到时，鱼鱼自己的记录仍可读取。\n\n- B 站自己看支持续上一次的兴趣。鱼鱼可以在看完后留一句想继续的事，七天内随闲时活动一起考虑。可搁置、换片或重看，确实接续后收起旧想法。分享时机照常由主动联系系统处理。\n\n- 日记按部署时区一天一页，普通日记、梦和生活手记保留各自的原文和时间。旧日记可直接翻阅，无需迁移。鱼鱼能读当天已经写过的条目，再决定追记什么。日记内容随下次正常刷新进入陪伴上下文。",
     "0.10.1": "- QQ 与桌宠之间切换或写入普通记忆时，「最近」「今天」和用户画像里的近期统计随下次陪伴上下文一起更新。规则、身份偏好、情绪回声、待复核话头和生活状态仍可触发刷新。无需迁移数据。",
