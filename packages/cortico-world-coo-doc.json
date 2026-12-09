@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-coo-doc",
-  "version": "0.4.3",
+  "version": "0.4.5",
   "describe": {
     "tools": [
       {
@@ -70,6 +70,8 @@
     ]
   },
   "changelog": {
+    "0.4.5": "- 示例里的称呼改成「对方」：包里不再假设使用者叫什么。",
+    "0.4.4": "- package.json 补上 author：市场里「作者」那一行不再空着。",
     "0.4.3": "- 时间按本机时区显示。之前存的是 UTC，`list` 里那句「扫于」、文档开头的「快照：扫描时（…）」、`index.md` 的「刷新时间」都比本地时间早 8 小时，看着像上午扫的。\n- 覆盖文件开头加一行记号，说明这行由说明书写、换回手边时会整份删掉。\n- 同步时清掉已卸载扩展留在 `worlds/<id>/ENV_PROMPT.md` 的覆盖文件：那些世界已经不会加载，留着只是一堆指向不存在文件的影子。",
     "0.4.2": "- 库改放 Coopanion 的数据目录（`data/home/companion/data/coo-doc`），不再放扩展包目录里：从市场升级扩展时 pnpm 会替换整个包目录，放里面的 `docs/`、`state.json` 会一起丢。第一次启动会把旧位置的东西搬过去。\n- 收进库的覆盖文件和 `docs-tool-stub.json` 改写成绝对路径。之前写的是 `docs/prompts/<id>.md`，引擎在部署目录渲染这段，那边没有这个相对路径，机器人照着找不到文件。\n- 每次同步清掉已卸载扩展留下的旧文档：之前只写不删，卸掉的扩展还能被 `read`、`find` 读到。\n- `docs-tool-stub.json` 每次整张重写，不再一条条增删：卸载掉的扩展不会留下同名旧条目，留手边的工具也不会带着半句描述。\n- 扫描别人的扩展时，`dataDir` 用真实的数据目录，不再编一个 `botDir/data/<id>`。\n- 覆盖文件里补一句 `coodoc_run` 的取法，单看这段也知道怎么取。",
     "0.4.1": "- 内置世界的扫描补 macOS 的 `<app>/Contents/Resources/app/node_modules`，两种打包层级都试。\n- 安装脚本随包发在 `install/` 下：`install.ps1` 给 Windows，`install.sh` 给 macOS 和 Linux，各自带双击入口。\n- 脚本找包改成按「同目录 → 上一层」的顺序试，zip 里的老布局（`install/` 旁边放 `coo-doc/`）和 npm 包里的新布局都认。\n- README 的安装一节补上三个系统的入口和「不打补丁也能用」的说明。\n- 安装器按「脚本同目录 → 上一层」找包，从 `install/` 里直接跑不会找错；copy 模式把 `describe.json`、`icon.svg`、README、CHANGELOG 和 `install/` 一起带上。",

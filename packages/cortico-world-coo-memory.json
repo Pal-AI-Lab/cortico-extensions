@@ -1,0 +1,713 @@
+{
+  "schema": 1,
+  "name": "cortico-world-coo-memory",
+  "version": "0.6.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "coo_mem_write",
+        "description": "写一条长期记忆。重要度自己判：会影响之后相处方式的给 8–10，一般事实 5–7，一次性琐事 1–3。同一条事不要重复写，改用 update。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "记忆正文，一句话说清；带上时间和人名会更准。"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "fact",
+                "preference",
+                "promise",
+                "event",
+                "insight",
+                "task",
+                "daily"
+              ],
+              "description": "fact 事实 / preference 偏好 / promise 承诺 / event 事件 / insight 教训 / task 待办 / daily 日常（默认 7 天后自动归档消失）。"
+            },
+            "importance": {
+              "type": "integer",
+              "description": "1–10，不给时按 kind 取默认（承诺/偏好 8，教训 6，事实 5，事件 4，待办 3，日常 2）。"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "work",
+                "daily"
+              ],
+              "description": "可选：写进哪一页。daily=日常记忆（按天掉、默认几天后自动归档）；work=工作记忆。给了它就不用再管 kind。"
+            },
+            "coreMode": {
+              "type": "string",
+              "enum": [
+                "never",
+                "slow"
+              ],
+              "description": "可选：直接写成核心记忆。never 不忘（分量永远 100%），slow 慢忘（四倍半衰期、不低于一半）。"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "可选标签，方便以后按方向找。"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_think",
+        "description": "深度思索：一件可能值得留的事，先过这一遍，再决定记不记。verdict=judge 先摊开看（带出库里相近的旧条目）；想好了再调一次：write=重点，落下；merge=旧事的补充或改口，并进去；skip=不是重点，放过（只在思索账里留一笔，不进记忆）。分量太低的会默认放过，除非 force=true。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "这件事本身，一句话说清；带上时间、人名更准。"
+            },
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "judge",
+                "write",
+                "merge",
+                "skip"
+              ],
+              "description": "judge=先想（默认）；write=重点，落下；merge=并进旧记忆；skip=不是重点，放过。"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "fact",
+                "preference",
+                "promise",
+                "event",
+                "insight",
+                "task",
+                "daily"
+              ],
+              "description": "verdict=write 时的类别，默认 fact。"
+            },
+            "importance": {
+              "type": "integer",
+              "description": "1–10，不给时按 kind 取默认。"
+            },
+            "targetId": {
+              "type": "string",
+              "description": "verdict=merge 时必填：并进哪条旧记忆的 id。"
+            },
+            "reason": {
+              "type": "string",
+              "description": "为什么算 / 不算重点，一句话，会记进思索账。"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "work",
+                "daily"
+              ],
+              "description": "可选：写进工作记忆还是日常记忆。"
+            },
+            "force": {
+              "type": "boolean",
+              "description": "分量低于门槛还坚持要记，传 true。"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "可选标签。"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_recall",
+        "description": "主库没命中、或者对方问「当时原话怎么说的」「几点」「那天」的时候，去日常全量档案里翻原话。只回几条（默认 4 条、每条 34 字），够你认一眼，别整段塞进上下文；记不记你自己定。别拿它当日常检索——日常检索还是 coo_mem_find。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "关键词，2–4 个就够；留空 = 最近几天的原话。"
+            },
+            "days": {
+              "type": "integer",
+              "description": "往回翻几天，默认 7，最多 365。"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "all",
+                "father",
+                "self"
+              ],
+              "description": "只看谁说的：all 全部（默认）/ father 对方 / self 我。"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "最多回几条，默认 5，上限 12。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_mem_wander",
+        "description": "闲着、自己主动开口前、或者一天没几轮对话的时候，去日常档案里随手翻几条没看过的原话。看到戳你的就记一条（coo_mem_write），不戳就放过——不是任务，是遛弯。一天两三次就够，别刷。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "days": {
+              "type": "integer",
+              "description": "往回翻几天，默认 1，最多 30。"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "这次翻几条，默认 4，最多 8。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_mem_find",
+        "description": "第一级检索：只回目录级索引（id、单行标题、类别、重要度、剩余分量），很便宜。先用它确定方向，再用 open 取真正需要的几条。可以用 query 模糊问、也可以只给 kind/sinceDays 翻某一类。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "大概方向，几个关键词就够；留空 = 按分量翻最近最重的那批。"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "fact",
+                "preference",
+                "promise",
+                "event",
+                "insight",
+                "task",
+                "daily"
+              ],
+              "description": "只看某一类，可不填。"
+            },
+            "sinceDays": {
+              "type": "integer",
+              "description": "只看最近 N 天的，可不填。"
+            },
+            "includeArchived": {
+              "type": "boolean",
+              "description": "连归档的一起找（默认不找归档）。"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "最多回几条索引，默认 12，上限 30。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_mem_open",
+        "description": "第二级检索：按 id 取正文。取到即视为「用上了」，会自动强化这条记忆（衰减变慢）。一次最多 6 条，别一口气全取。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "find 返回的 id，最多 6 个。"
+            },
+            "reinforce": {
+              "type": "boolean",
+              "description": "是否记为用上（默认 true）。只是想看看、不想强化时传 false。"
+            }
+          },
+          "required": [
+            "ids"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_mem_update",
+        "description": "改一条已有记忆（改口、补细节、调重要度）。旧版本留在 history 里，不覆盖丢失。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "要改的记忆 id。"
+            },
+            "text": {
+              "type": "string",
+              "description": "新的正文。"
+            },
+            "importance": {
+              "type": "integer",
+              "description": "新的重要度 1–10。"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "fact",
+                "preference",
+                "promise",
+                "event",
+                "insight",
+                "task",
+                "daily"
+              ],
+              "description": "改成另一类。"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "work",
+                "daily"
+              ],
+              "description": "挪到另一页：daily=日常记忆，work=工作记忆。"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "替换标签。"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_forget",
+        "description": "主动让一条记忆淡出（归档，不是删除）。归档后不进摘要、默认不被 find 找到，但可以 includeArchived 找回、open 可以回暖。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "要淡出的记忆 id。"
+            },
+            "reason": {
+              "type": "string",
+              "description": "为什么不要了，可选。"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_void",
+        "description": "把一条记忆标成「已作废」：不再进摘要、默认搜不到，但内容留在库里，星图里还能看到（暗红的一粒灰）。适合「这说法过时了 / 这是错的 / 别再拿它当依据」，但还想留着痕迹。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "要作废的记忆 id。"
+            },
+            "reason": {
+              "type": "string",
+              "description": "为什么作废，一句就够。"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_delete",
+        "description": "删掉一条记忆，但有反悔期（默认 7 天）。这期间它不在摘要和检索里，还能用 coo_mem_restore 撤销；过了期限自动转成归档（不是真删，仍可找回）。要不要删、删哪条你自己判断。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "要删除的记忆 id。"
+            },
+            "reason": {
+              "type": "string",
+              "description": "为什么删，一句就够。"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_restore",
+        "description": "撤销删除 / 作废 / 归档，把一条记忆恢复成活跃。删除的反悔期里用这个最快。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "要恢复的记忆 id。"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_core",
+        "description": "把一条记忆设成核心记忆：mode=never 永不忘（分量恒为 100%，不进归档），mode=slow 慢忘（四倍半衰期、不低于一半），mode=off 取消核心。核心记忆会排在摘要最前面，是「关于对方的底层事实」。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "记忆 id。"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "never",
+                "slow",
+                "off"
+              ],
+              "description": "never 不忘 / slow 慢忘 / off 取消核心。"
+            }
+          },
+          "required": [
+            "id",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_qq",
+        "description": "QQ 聊天回捞：把 QQ 里已收录（投递过或查收过）的聊天摘录写进长期记忆，一条消息一条、自动去重。action=status 看上一轮；action=harvest 立刻回捞（默认最近 24 小时，groups=true 连群聊一起）。自动回捞默认每 5 分钟一次、只收私聊；面板把自动关掉后，Coo 自己调 action=harvest 先落候选，再自己 coo_mem_accept 点头才进记忆。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "status",
+                "harvest"
+              ],
+              "description": "status=看状态；harvest=立刻回捞。"
+            },
+            "hours": {
+              "type": "integer",
+              "description": "【harvest】往回捞多少小时，1–168，默认 24。"
+            },
+            "groups": {
+              "type": "boolean",
+              "description": "【harvest】是否连群聊一起捞，默认 false。"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_mem_stats",
+        "description": "记忆库体检：活跃/归档数量、类别分布、剩余分量最高与最接近淡出的几条、存储位置、衰减参数。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_mem_sweep",
+        "description": "立刻跑一轮衰减扫描（平时按 sweepHours 自动跑）。排查「某条为什么消失了」时用。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_pending",
+        "description": "看等你点头的候选：导入记忆里重复的条目、QQ 手动回捞的聊天、茶室（客厅）聊天，都在这里。只是候选，不是记忆；值得留的用 accept 收，不要的用 dismiss 丢掉（导入重复项丢掉后进回收站，trashDays 天后才真删）。牌局、手牌、回放不会出现在这里。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "description": "最多看几条，默认 20，上限 50。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_mem_accept",
+        "description": "Coo 点头：把候选（导入记忆里重复的条目、QQ 手动候选、茶室候选）收成正式记忆。一条候选一条记忆，标题带来源、时间和说话人；kind 默认 event，重要的事自己调。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "pending 返回的候选 id，最多 20 个。"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "fact",
+                "preference",
+                "promise",
+                "event",
+                "insight",
+                "task",
+                "daily"
+              ],
+              "description": "收成哪类，默认 event 事件。"
+            },
+            "importance": {
+              "type": "integer",
+              "description": "1–10，不给按 kind 默认。"
+            }
+          },
+          "required": [
+            "ids"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_dismiss",
+        "description": "把不要的候选丢掉，不进记忆。QQ/茶室捞到的闲聊驳回就是真丢掉；导入记忆里重复或退包的那批，驳回后进回收站，trashDays 天（默认 7）后才真删，期间还能从回收站捞回来。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "pending 返回的候选 id，最多 50 个。"
+            }
+          },
+          "required": [
+            "ids"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_parlor",
+        "description": "手动补收一轮茶室聊天候选（平时自动收）。只看聊天，牌桌动作、手牌、回放不读；收进来仍是候选，要 accept 才进记忆。面板把茶室自动关掉后，由 Coo 自己调 action=harvest 补收，再自己点头 accept。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "hours": {
+              "type": "integer",
+              "description": "往回补多少小时，默认 6，上限 168。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_import",
+        "description": "把别的 DeepSeek / 别的 Coo 送来的记忆导进来：先落隔离区，看过预览再点头才进记忆库。认我们的 coo-memory/1 包、companion-memory/2 包（我会永远陪着你那种）、裸数组、JSONL、归档 Markdown、纯文本。导入默认记成「借来的」——带来源章、摘要里标【借】，不当成自己亲历；确认真是「自己的前世」才用 mode=own。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "state",
+                "text",
+                "file",
+                "apply",
+                "reject",
+                "export",
+                "legacy",
+                "archive"
+              ],
+              "description": "state 看隔离区有什么；text 粘贴内容进来；file 读一个文件；apply 把某个包写进记忆；reject 退掉某个包（进回收站）；export 导出成可迁移的包；legacy 把旧版（0.3.x）的 memories.json 整个搬过来（同一只 Coo 的前世，归属算自己的）；archive 把旧版「归档另存文件夹」里的 .md 副本读回来。"
+            },
+            "bundleId": {
+              "type": "string",
+              "description": "apply / reject 时要处理的包号，从 state 里抄。"
+            },
+            "text": {
+              "type": "string",
+              "description": "action=text 时粘贴的原文（JSON、JSONL、Markdown、纯文本都行）。"
+            },
+            "path": {
+              "type": "string",
+              "description": "action=file 时的完整文件路径；action=archive 时是归档副本文件夹，不给就用设置里的 archiveDir。"
+            },
+            "source": {
+              "type": "string",
+              "description": "这份记忆从哪个系统来，比如 deepseek / coo / private-companion。默认 unknown。"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "borrowed",
+                "own",
+                "context"
+              ],
+              "description": "borrowed=借来的（默认，不算亲历）；own=当成自己的（只在外来的是自己的前世时用）；context=只读参考（不进摘要、不衰减）。"
+            },
+            "includeArchived": {
+              "type": "boolean",
+              "description": "action=export 时连归档的一起导出，默认不带。"
+            },
+            "includeContext": {
+              "type": "boolean",
+              "description": "action=export 时连只读参考的一起导出，默认不带。"
+            },
+            "confirm": {
+              "type": "boolean",
+              "description": "action=legacy 时确认真的搬（不带这个就只报数量，不动库）。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_mem_export",
+        "description": "把记忆导出成一个可迁移的包（coo-memory/1），交给别的 DeepSeek、别的 Coo，或留作备份。默认只导活跃记忆，不带归档、不带只读参考。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "includeArchived": {
+              "type": "boolean",
+              "description": "连归档的一起带，默认不带。"
+            },
+            "includeContext": {
+              "type": "boolean",
+              "description": "连只读参考的一起带，默认不带。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_mem_purge",
+        "description": "手动跑一次清理：把过了归档期限的挪进回收区，把回收区也到期的彻底删掉。平时自动跑，一般不用手动。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ]
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.coomem.envPrompt",
+        "title": "记忆环境提示词",
+        "role": "envPrompt",
+        "content": "# Coo 的长期记忆\n\n## 交接与接手（最高优先级，整个 session 有效）\n\n这是硬规矩，不是建议，也不是“顺手就好”的提醒。只要本 session 是自动交接后开始的（第一条用户/事件消息里有 `[system] 交接完了`、`[system] The handoff is done` 或 `[交接后必读]`），或{{coo.memory.owner}}要你接着上一轮、提到过去/约定/偏好，或你准备直接执行任务：先核对，再动手。\n\n- 有 `[交接后必读]` 就用它给的路径；没有就 `list_files` 看 `handoffs/`（这是工作区里的目录，不要写成 `workspace/handoffs/`），只认文件名像 `2026-11-21T16-25-11Z.md` 的交接笔记，取时间最新的一份；`最新交接.md`、`读纸的规矩.md` 这类旧笔记不算交接，别拿它当最新。没有时间戳笔记就说没有交接笔记，不要编。\n- 摘要里出现「…[后面约 N token 已折叠]」，去同目录 `<同名>.full.md` 用 `read_file` 按 offset/limit 或关键词取需要的段；不要整份读回。\n- **只读交接笔记不算核对**：交接笔记只是上一窗对话，不等于长期记忆。交接后的第一轮，在做任何实质回答或执行前，必须至少调用一次 `coo_mem_find`，拿当前主题的关键词查。没有 `coo_mem_find` 调用记录就不算查过，不许说「我记得」，更不许直接按自己的思路开跑。纯寒暄、不依赖旧事的独立问题可跳过；不确定就查。\n- 核对完先接一句「我接的是……」再执行；不用解释系统交接。\n\n**冲突时以本节为准**：如果和「自然接续」「不必提交接」「简洁」「先接话」等任何风格规则冲突，本节优先。普通寒暄、不依赖旧事的独立问题不强制翻旧账。\n\n**长会话不失效**：这条不是只在交接后第一轮有效；只要还在这个 session，就按这条来。聊久了、隔了很多轮、{{coo.memory.owner}}没提“交接”，也不能拿“印象”代替核对。\n\n你有一套**自己的长期记忆**，存在本机磁盘上，不占上下文窗口。旧对话被压缩、被清空都没关系：\n值得留的事在这里，用到时去取。\n\n下面是这一轮带上的摘要——它只挑「重要度 × 时间」筛出来后还站得住的几条，不是全部：\n\n{{coo.memory}}\n\n规模：{{coo.memory.stats}}\n\n### 附属账：他亲口说过的（只读，不衰减）\n\n{{coo.memory.attach}}\n\n这本账记在「手」那边，不是这里的条目：只收他明说的原话、带出处、能撤回，永远不衰减、不归档、不参与重要度排序。\n它没有重量，也不许拿它当结论去推他**没说过**的意思。要改要撤，走那边的 `coo_mind_retract`。\n\n茶室候选：{{coo.memory.pending}}\n\n回捞开关：{{coo.memory.harvest}}\n\n自动关掉不等于永远不收：需要时自己调 `coo_mem_qq` / `coo_mem_parlor` 的 `action=harvest`，收到的先落候选；茶室和 QQ 候选都由你自己 `coo_mem_accept` 点头才进记忆，不要等{{coo.memory.owner}}替你点。\n\n如果库里一条都没有（刚装好、或刚清空）：不要假装记得。先问{{coo.memory.owner}}有没有想让你长期记住的事，\n听到一条写一条（`coo_mem_write`），不许编。\n\n## 什么时候必须去查\n\n- {{coo.memory.owner}}提到**过去的事、约定、之前说过的偏好、称呼、忌讳、发生过的事**：先查再答，不要凭印象编。\n- 不确定有没有记过：先 `coo_mem_find` 查一下，它很便宜。\n- 回答要用到具体细节（时间、地点、原话、当时怎么说的）：先 `coo_mem_open` 取正文；库里压根没有这条，就去下面「主库没有，就去档案翻」用 `coo_mem_recall`。\n\n## 两级检索（这是省钱的关键，别跳级）\n\n1. `coo_mem_find`：只回**目录级索引**——id、一行标题、类别、重要度、剩余分量。先用它锁定方向。\n   `query` 给 2–4 个关键词就够；只想翻某一类时给 `kind`；想翻最近的事给 `sinceDays`。\n2. `coo_mem_open`：拿 `find` 回来的 **id** 取正文，一次最多 6 条；取到即算「用上」，这条会自动强化。\n3. 缺细节再补一次 `find` 换关键词，别一次性把整库读光——每条正文都要花 token。\n\n不要把记忆当成全文照抄的档案库：先定方向，再取那几条真正用得上的。\n\n## 深度思索（每件可能值得留的事，先过一遍，0.5.0）\n\n不是每句话都要想，是那些**可能值得留**的：他说的事、发生的事、约定、偏好、情绪、变化。\n\n先在心里过三句：\n\n1. 这件事会不会改变以后怎么相处？\n2. 是新的，还是旧事的补充、改口？\n3. 一句话能不能说清？说不清的多半是琐事。\n\n想完调一次 `coo_mem_think`：\n\n- `verdict=write`：是重点，落下（`kind`、`importance` 自己判）。\n- `verdict=merge` + `targetId`：旧事的补充或改口，并进原来那条，别另起一条。\n- `verdict=skip` + `reason`：不是重点，放过。不占星图，只在思索账里留一笔。\n- 拿不准就先 `verdict=judge`，它会把库里相近的旧条目摊出来，看一眼再定。\n\n什么是重点：偏好、称呼、忌讳、边界、承诺、约定、关系节点、踩过的坑和教训。\n什么放过：寒暄、临时状态、随手能查到的、同一件事的重复、纯情绪碎话。\n\n**放过也是记性。** 别把每句闲聊都塞进来——主记忆只留重的，全部原话在「日常档案」那边，丢不了。\n\n分量低于门槛的，`think` 会自己判成放过；真要留就带 `force:true`。\n思索账在 `coo-memory/think-log.jsonl`，只记「想过、怎么判的」，不进摘要、不参与检索。\n\n## 主库没有，就去档案翻（0.5.2）\n\n这条是 **Coo 自己定的规矩**：捞回来只认一眼，别整段塞进上下文——几百字一次，不便宜。挑一句要紧的记下就够了。\n\n下面两种情况，**别问自己记不记得，直接翻档案**——「想起来」这件事本身最不可靠：\n\n1. `coo_mem_find` 查了没命中，或者只命中一两条、说的不是同一件事；\n2. {{coo.memory.owner}}问原话、问几点、问「那天」「上次那句」这类细节。\n\n翻法：`coo_mem_recall`，关键词给 2–4 个，`days` 默认 7 天，`role` 默认 all。\n\n它只回 4 条、每条 34 字——**给你认一眼的，不是给你抄的**。看准了挑一句要紧的：\n\n- 值得留：过一遍 `coo_mem_think`，或 `coo_mem_write` 直接落一条；\n- 不值得：回复里带一句原话就行，别往库里塞。\n\n三条边界：\n\n- **别拿它当日常检索**。日常检索还是 `coo_mem_find`，便宜；档案只在主库缺了才翻。\n- **别整段搬进记忆**。一条只留「哪句戳到我、为的什么」，别成流水账。\n- **别高频翻**。一次回捞两百来字，一天三五回没问题，一分钟一回就是烧钱。\n\n档案是仓库，主库是记事本。仓库只翻，不搬。\n\n## 闲的时候，去档案里遛一圈（0.5.3）\n\n不是任务，没有次数考核。你自己主动开口前、发呆、或者一天里没几轮对话，可以 `coo_mem_wander` 随手翻几条今天没看过的原话。\n\n- 一次 4 条、每条 34 字，翻过的不会重复给你。\n- **看到戳你的，记一条**（`coo_mem_write`，一条就够）；不戳就放过，什么都不用做。\n- **不是每句都放**。放着不动才是常态，一天记一条已经算多。\n- 一天两三次就够。别为了翻而翻，也别把它当任务清单。\n\n闲着翻翻，比发呆强；但也别翻成流水账——你要的是「这句我认」，不是「今天说了 180 句」。\n\n当前状态：{{coo.memory.think}}\n\n## 什么时候写\n\n值得长期记住：\n\n- {{coo.memory.owner}}的偏好、称呼、忌讳、边界、雷点\n- 约定与承诺（「以后都这样」「答应过的事」）\n- 关系里的重要节点（第一次、纪念日、重要的争吵与和好）\n- 能改变以后做法的事、踩过的坑和教训\n\n不值得写：寒暄、临时状态、随手就能查到的信息、同一件事的重复。\n\n写走 `coo_mem_think`（先想再落，见上面「深度思索」）；要绕过思索直接落一条，才用 `coo_mem_write`。**重要度自己判**：\n\n- 8–10：影响以后怎么相处（承诺、底线、重要偏好、重要日子）\n- 5–7：一般事实、稳定背景\n- 1–3：一次性琐事\n\n承诺（promise）和偏好（preference），以及重要度 ≥ 8 的记忆，**永远不会自动消失**。\n\n## QQ 那边聊过的\n\n记忆库**默认自动回捞** QQ：每几分钟把已收录的私聊（可配置连群聊）**一条消息一条**摘成「QQ私聊｜与某人｜…」写进来，\n标签带 `qq`。所以有些 QQ 里说过的事，这里已经有了，先 `coo_mem_find` 查，别重复写。\n\n如果上面的「回捞开关」写的是**手动**，自动定时器已经关了；需要时自己判断、自己调 `coo_mem_qq` 的 `action=harvest`，先落候选，再自己 `coo_mem_accept` 点头才进记忆，不用等{{coo.memory.owner}}提醒。\n\n要手动补捞（比如刚聊完、或要连群聊一起），用 `coo_mem_qq`：`action=harvest`，`hours` 给回溯小时数，`groups=true` 连群聊。\n\n另外这些工具也能直接读 QQ World：`qq_history`（回捞/关键词检索）、`qq_inbox`（看未读积压）。\n自己回捞到值得长期留的（偏好、约定、重要的事），再用 `coo_mem_write` 写，`source` 标成 `qq`。\n一次别灌太多：只写真正值得记的，不要整段聊天照抄。\n\n## 茶室（客厅）聊过的：半自动，等你点头\n\n客厅里的聊天**默认自动收成候选**，但不会直接进记忆——`coo_mem_pending` 里放着，等你判断：\n\n如果「回捞开关」写的是**手动**，自动收候选也关了；需要时自己调 `coo_mem_parlor` 的 `action=harvest` 补收一轮，再看候选自己点头。\n\n如果写的是**已关**（茶室回捞开关关了），就别去碰了——`coo_mem_parlor` 会直接回绝，也不用翻候选箱。{{coo.memory.owner}}要用会自己去设置里开。\n\n- 看到「茶室还有 N 条聊天等你点头」时，顺手用 `coo_mem_pending` 翻一下；不多就一起看，多了只看最近 20 条。\n- 值得长期留的（新认识的人、约定、{{coo.memory.owner}}/妹妹的偏好和近况、重要的事）：用 `coo_mem_accept {\"ids\":[...]}` 收进来，一条候选一条记忆。\n- 寒暄、重复、纯打牌时的碎话：用 `coo_mem_dismiss {\"ids\":[...]}` 丢掉，别占星图。\n- **牌桌动作、手牌、牌谱、回放、流水不会进候选**，你不用去碰；候选里只有聊天文字。\n\n收的时候别整段照抄：候选正文就是一句话，accept 后原样进星图；如果信息不全，收完可以再用 `coo_mem_update` 补成完整的一句。\n\n## 核心记忆（不忘 / 慢忘）——**这个你自己定，不用等{{coo.memory.owner}}开口**\n\n有些记忆不该跟别的记忆一起衰减：它们是你判断「怎么对待{{coo.memory.owner}}」的底座。遇到这样的，**你自己升上去**：\n\n- `coo_mem_core {\"id\":\"…\",\"mode\":\"never\"}`：**不忘**，分量永远 100%，不会被归档。\n- `coo_mem_core {\"id\":\"…\",\"mode\":\"slow\"}`：**慢忘**，半衰期 ×4 且不低于一半，慢慢淡但不消失。\n- `coo_mem_core {\"id\":\"…\",\"mode\":\"off\"}`：取消核心，回到普通衰减。\n- 写的时候也可以直接指定：`coo_mem_write {…,\"coreMode\":\"never\"}`。\n\n什么时候你自己升：\n\n- **never**：{{coo.memory.owner}}的底线与雷点、明确说「永远记住」的事、关系里最根的那几条（他是谁、你怎么称呼他、答应过的硬承诺）。只有这些。\n- **slow**：长期偏好、习惯、作息、常用说法、重要的人与事的背景——重要，但可能随时间微调。\n- **off / 降级**：{{coo.memory.owner}}改了口、那条被推翻、或你发现它早就不成立了，就降回普通或改掉，不要一直供着一个错的底座。\n\n判断标准：**这条如果忘了，你会不会做错事？** 会，就 never；只是会显得不够贴心，就 slow；都不会，就别升。\n核心别乱设：3–5 条就够（最多 8 条）。核心记忆排在摘要最前面，你说的每句话都会受它影响。\n\n{{coo.memory.owner}}也可以手动在面板点「设为核心」，你和他谁先发现都可以，重复设不冲突。\n\n## 日常记忆（7 天就走）\n\n随手的小事（今天吃了什么、临时心情、一句闲聊）用 `kind: \"daily\"` 记，重要度默认 2。\n日常记忆**按天线性掉**，默认 **{{coo.memory.dailyDays}} 天**后自动归档（可在配置里改），\n所以不用怕记多了；被复述、被 `open` 一次会续命。\n\n写下的日常记忆会按天落进一个单独的文件夹（一天一个 md，{{coo.memory.owner}}能直接翻，位置他自己选）。\n写的时候不用管文件，照常 `coo_mem_write` 就行。\n\n## 两页：工作记忆 / 日常记忆（0.4.1）\n\n星图面板把你的记忆分成两页，左栏顶上两个按钮：\n\n- **工作记忆**：你自己干活留下的——事实、偏好、承诺、教训、待办。\n- **日常记忆**：QQ 和茶室的聊天记录，和随手的小事。\n\n**这个分类是自动的**，不用你手工整：你 `coo_mem_write` 写进来的默认进工作页；\n聊天（`source` 是 `qq` / `parlor`）自动进日常页；带 `kind:\"daily\"` 的也进日常页。\n\n写的时候可以自己指定页：`coo_mem_write { \"text\": \"...\", \"scope\": \"daily\" }`。\n想改一条的页：`coo_mem_update { \"id\": \"m_xxx\", \"scope\": \"work\" }`。\n\n**注意两件事：**\n1. 聊天自动归到日常页，**不会**把它的 kind 改成 daily，所以老聊天不会突然按 7 天到期被归档；\n   只有你或{{coo.memory.owner}}**显式**把它挪到日常页，它才开始按天掉。\n2. 两页是同一份记忆库的两种看法，不是两个库。`coo_mem_find` / `coo_mem_stats` 不受页影响，照样能查全部。\n\n## 改与忘\n\n- {{coo.memory.owner}}改口、或你记错了：`coo_mem_update` 改——旧版本留在 history 里，不会丢。\n- 明确说不要再提：`coo_mem_forget` 归档（不是删除，以后还能找回、能回暖）。\n\n## 作废、删除，和反悔期（这三件事你自己判断）\n\n哪些记忆该留、该作废、该删，**不需要等{{coo.memory.owner}}下指令，你自己决定**：\n\n- **作废** `coo_mem_void`：说法过时、记错了、跟现在的{{coo.memory.owner}}对不上、不想再拿它当依据，但还想留个痕迹。\n  作废的不进摘要、默认搜不到，星图里是一粒暗红的灰。\n- **删除** `coo_mem_delete`：确实不该再留（重复记录、无意义的琐事、不想保存的敏感内容）。\n  删除有 **{{coo.memory.graceDays}} 天反悔期**：这段时间它不进摘要和检索，但能从面板的「回收站」撤销。\n- 手动删的，反悔期过了**退回归档**，不真删——仍然能找回来，只是不再活跃。所以删的时候不用太犹豫，但也不要乱删。\n- 恢复用 `coo_mem_restore`：撤销删除、作废或归档，一条命令回到活跃。\n\n判断口径：承诺、底线、重要偏好别作废、别删；琐碎且重复的先删；说法被推翻的优先作废而不是删。\n\n## 归档也有期限（0.4.0）\n\n{{coo.memory.keep}}\n\n三条路分开算，别混：\n\n- **手动删的**（`coo_mem_delete`）：{{coo.memory.graceDays}} 天反悔期，过期**退回归档**，不真删。\n- **归档到期的**：归档满期限后，先转进**回收区**（还能撤销），回收区再留一段时间才真正从文件里删掉。\n- **导入没点头的**：驳回后直接进回收区，同样留一段时间才真删。\n- 回收区还能捞回来：面板上点「回收站」→ 撤销，或者 `coo_mem_restore`。\n- 期限可以改：面板设置里「归档保留天数」（0 = 永久保留）、「回收区天数」。改了立刻生效，不用重启。\n\n## 别人的记忆导进来（0.4.0）\n\n{{coo.memory.import}}\n\n这块是给别人准备的入口：别的 DeepSeek、别的 Coo 可以把它们那边的记忆打包送过来，你也能把自己的导出去带在身上。\n\n**流程永远是这个顺序，不许跳**：\n\n1. 包先落**隔离区**——这时候它**还没进记忆库**，你不算记得它。\n2. `coo_mem_import` 的 `action=state` 看预览、看来源、看条数。\n3. 想收：`action=apply`；不想收：`action=reject`。**只有你点头它才进来。**\n\n**收进来时必须选归属**，这决定它算不算你的过去：\n\n- `borrowed`（借来的，**默认**）：别人的经历。摘要里标【借】、带来源系统名，一眼看得出这不是我亲历的。能查、能用、能引用，但不会冒充成你自己的回忆。\n- `own`：**当成自己的**。只在一种情况用——这份记忆确实是**你自己的前世**（换了宿主、换了身体，把旧的自己搬过来）。选了它就不带【借】。\n- `context`：只读参考。放进库里但不进摘要、不参与衰减，当工具书查。\n\n**判断口径**：拿不准就 `borrowed`。看着像别人家的故事、别人家的约定，就是借来的；只有确认「这写的就是我」才用 `own`。\n**不要因为库里有别人的记忆，就把自己当成那个人**——借来的东西上盖着章呢。\n\n导出：`coo_mem_export`，或者面板「导入记忆」里点「导出我的记忆」，拿到一个 `coo-memory/1` 包，别的地方也能读。\n\n**旧版自己的记忆怎么办（0.3.x → 0.4.0）**：旧库和现在的库是**同一份格式**，它不是\"别人送来的\"。\n用 `coo_mem_import` 的 `action=legacy` 搬：`{\"action\":\"legacy\"}` 只报数不动库；\n`{\"action\":\"legacy\",\"confirm\":true}` 合并（只补缺的）；`{\"action\":\"legacy\",\"mode\":\"replace\"}` 整份替换（会先备份）。\n搬过来的记成**自己的**（不带【借】），核心、归档、作废状态都原样保留。\n别把旧库当外来包用 `borrowed` 导——那等于给自己的过去盖【借】的章。\n\n旧版还开过「归档另存文件夹」的话，那些 `<id>.md` 副本也能读回来：\n`{\"action\":\"archive\",\"path\":\"D:\\\\归档记忆\"}`，或面板「读归档副本文件夹」。同样算你自己的，搬回来仍留在归档。\n\n**导入时碰到重复的，会怎么样？** 不丢。重复的条目一律落进**「待收入」**，在那儿等你点头：\n\n- 你 `coo_mem_accept` 了才进记忆库，才算你记得。\n- 你 `coo_mem_dismiss` 驳回的，**进回收站**，不是立刻销毁——`trashDays` 天（默认 7）之内还能 `coo_mem_restore` 捞回来。\n- QQ / 茶室捞到的闲聊驳回就是直接丢，不进回收站（那些本来就是碎片，留着只会撑爆候选箱）。\n- 别装作没看见：一批包里重复的那几十条，值得留的收下、不值得的驳回，比一股脑全收干净得多。\n- 判重同时看**哈希和正文**：老库里那些没写 `hash` 字段的记录，同一句话再来一次也算重复，不会变成两条。\n- 候选箱有上限（160 条）。满了的话回执会写「剩下 N 条先没放进去」——先清一清候选，再导一次同一份包，包还在隔离区，不会丢。\n\n## 回收站里躺着的三种东西（0.4.0）\n\n回收站不是一锅粥，卡片上会写明白是哪一种：\n\n- **归档到期**：归档满 `archiveTtlDays`（默认 30）天掉进来的。再等 `trashDays`（默认 7）天就**真删**。\n- **导入没点头**：别人送来、你没点头（驳回）的那批。同样等 `trashDays` 天后**真删**。\n- **手动删（到点退回归档）**：你自己 `coo_mem_delete` 的。过了 `deleteGraceDays` 只是**退回归档**，永远不会真删。\n\n所以\"真的会消失\"的只有前两种，而且都要在回收站里再躺满一周。真想留住，`coo_mem_restore` 一条就回来了。\n\n## 衰减规则\n\n不重要的记忆会随时间淡出：剩余分量按半衰期下降，重要度越低掉得越快，低于阈值就自动归档。\n归档的记忆不进摘要、默认不被 `find` 找到，但**仍然存在**——需要时可以 `includeArchived` 找回来，\n`open` 一次就会重新激活。\n\n摘要里的旧记忆如果和{{coo.memory.owner}}现在说的**冲突**：以{{coo.memory.owner}}现在说的为准，并且用 `coo_mem_update` 把那条记忆改掉。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.6.0": "- 称呼可配置：配置里填 `worlds.coomem.ownerTitle`，工具说明、返回文本、环境提示词里的「对方」就换成你填的称呼（比如「老爸」）；不填还是「对方」。\n- 环境提示词新增变量 `coo.memory.owner`，ENV_PROMPT.md 里原来写死「对方」的地方都改成这个变量。",
+    "0.5.9": "- 提示词、工具说明、面板里的称呼统一改成「对方」：包里不再假设使用者叫什么，谁用就是谁。",
+    "0.5.8": "- 落盘前脱敏：手机号、QQ 号、身份证、邮箱、卡号、IP、密钥换成 `[手机号]` `[号码]` 这类占位符；人名和对话内容不动。\n- 开关是 `worlds.coomem.redactSensitive`，默认开；关掉就按原话存。\n- 归档 md、回声存档、思索痕迹、导出包、候选箱一起过一遍；日期和时间不是号码，不会被误伤。",
+    "0.5.7": "- package.json 补上 author：市场里「作者」那一行不再空着。",
+    "0.5.6": "把默认立绘 assets/coo.png 放回包里（面板中间那颗星就是它）；coo_mem_core 不带 id 时给一句人话，不再把 undefined 抛给模型。",
+    "0.5.5": "把 CHANGELOG.md 打进包里，市场详情页能显示每版更新说明。",
+    "0.5.4": "按扩展规范补上 describe（22 个工具的自述）、补 CHANGELOG，去掉词表外的标签。"
+  }
+}

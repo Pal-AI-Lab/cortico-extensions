@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "name": "cortico-world-house-call",
+  "version": "1.0.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "housecall_status",
+        "description": {
+          "zh": "看她的症状、三项服务开关、今天各用了几次。只读。",
+          "en": "Read her conditions, the three service switches and today's usage. Read-only."
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看上门服务状态。",
+          "en": "Read house-call status."
+        }
+      },
+      {
+        "name": "housecall_massage",
+        "description": {
+          "zh": "叫上门按摩（299 元 / 占 1 小时，只扣自有钱）：精力 +40、清洁 +20、饱腹 −10。",
+          "en": "Book a home massage: energy recovers without sleeping."
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "上门按摩回精力。",
+          "en": "Home massage restores energy."
+        }
+      },
+      {
+        "name": "housecall_party",
+        "description": {
+          "zh": "办同城派对（300 元 / 占 8 小时，只扣自有钱）：精力 −40、清洁 −30、饱腹 +50、娱乐 +50、社交 +50。需要精力 ≥ 40 且手上没事。",
+          "en": "Throw a same-town barbecue at home (requires the multi-town hub). Restores social and mood."
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "同城派对。",
+          "en": "Same-town party."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.house-call.envPrompt",
+        "title": "上门服务 · 环境提示词",
+        "role": "envPrompt",
+        "content": "「鱼生同城」三项，都只扣她自己的钱（零花钱不动）：\n- 医生上门：500 元 / 占 10 小时 —— 清除全部负面状态。**这项只有主人能叫，她自己不能主动请医生；她可以提醒主人「要不要请个医生」，但不要自己调。**\n- 上门按摩：299 元 / 占 1 小时 —— 精力 +40、清洁 +20、饱腹 −10。她自己想按就能叫。\n- 同城派对：300 元 / 占 8 小时 —— 精力 −40、清洁 −30、饱腹 +50、娱乐 +50、社交 +50；需要精力 ≥ 40、手上没事，且连上多城联机。她自己想热闹就能办。\n\n叫之前先看 housecall_status，自有钱不够 / 次数用满 / 开关关着 / 没连 Hub / 有事务在身，都照实说明。花钱和占时间都是真的。"
+      }
+    ]
+  }
+}

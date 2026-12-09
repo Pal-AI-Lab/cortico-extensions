@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "name": "cortico-world-coo-daily-archive",
+  "version": "0.3.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "coo_daily_recall",
+        "description": "翻日常全量档案（原话，按天一个文件）。可只给关键词，也可指定日期或最近几天；返回带日期时间的原文片段。对方提到过去的事、约定、原话时用它，不要凭印象。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "关键词，空格或逗号分隔多个词，命中任意一个即可。不填则按时间列最近的。"
+            },
+            "date": {
+              "type": "string",
+              "description": "某一天：2026-11-29 / today / yesterday / 前天。"
+            },
+            "days": {
+              "type": "number",
+              "description": "最近 N 天（1-365），与 date 二选一。"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "user",
+                "assistant"
+              ],
+              "description": "只看对方说的、或只看 Coo 说的。"
+            },
+            "limit": {
+              "type": "number",
+              "description": "最多返回多少条，默认 30，上限 200。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_daily_note",
+        "description": "往日常全量档案里补一条（比如某句没抄上）。只追加，不改旧内容；这不是主记忆，重要的还是另外写 coo_mem_write。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "要存的原话。"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "user",
+                "assistant"
+              ],
+              "description": "谁说的，默认 assistant。"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "coo_daily_stats",
+        "description": "看日常全量档案存了多少（天数、条数、最近几天分布）。",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "coo_daily_set_dir",
+        "description": "改日常全量档案的存放目录（写到 Coo 数据目录的 coo-daily-archive/settings.json，优先于 config）。换目录不会自动搬旧记录。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "dir": {
+              "type": "string",
+              "description": "新目录的绝对路径，例如 D:/日常/coo。"
+            }
+          },
+          "required": [
+            "dir"
+          ]
+        },
+        "tags": [
+          "write"
+        ]
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.cooarchive.envPrompt",
+        "title": "日常全量档案 · 环境提示词",
+        "role": "envPrompt",
+        "content": "# 日常全量档案（附属记忆）\n\n你有一份**全量**的日常聊天档案，和「Coo 的记忆」分开：那边只放重要的，这边把所有原话都留着。\n\n位置：`D:\\日常\\coo`（安装时可以换成别的盘），按天一个 jsonl（`2026-12-01.jsonl` 这样），{{coo.archive.owner}}和你的话都在，不做筛选、不改写。\n\n## 什么时候必须查\n\n- {{coo.archive.owner}}提到「上次 / 之前 / 以前 / 那天 / 记不记得 / 我们聊过」这类旧事，先调 `coo_daily_recall`，再答。\n- 要核对某个日期具体说了什么，用 `coo_daily_recall` 的 `date` 参数（支持 2026-12-01 / today / yesterday / 前天）。\n- 只是普通寒暄、不牵旧事，不用翻。\n\n## 边界（很重要）\n\n- 档案是原文，可以直接读、直接引用给{{coo.archive.owner}}，引用时带上日期和时间。\n- **不要**用 `coo_mem_write` 把档案里的内容写成主记忆，除非{{coo.archive.owner}}明确说「这条记住」。主记忆只放重要结论，这里放全部。\n- 档案只增不删；不要手动改文件，要补记用 `coo_daily_note`，要换目录用 `coo_daily_set_dir`。"
+      }
+    ]
+  },
+  "changelog": {
+    "0.3.0": "- 称呼可配置：配置里填 `worlds.cooarchive.ownerTitle`，统计、提示词里的「对方」就换成你填的称呼；不填还是「对方」。\n- 环境提示词新增变量 `coo.archive.owner`。",
+    "0.2.5": "- 提示词、工具说明里的称呼统一改成「对方」：包里不再假设使用者叫什么。",
+    "0.2.4": "- 落盘前脱敏：手机号、QQ 号、身份证、邮箱、卡号、IP、密钥换成占位符；人名和对话内容不动。\n- 开关是 `worlds.cooarchive.redactSensitive`，默认开。",
+    "0.2.3": "- package.json 补上 author：市场里「作者」那一行不再空着。",
+    "0.2.2": "自动挑目录时把决定写进 settings.json，记忆那边能直接探到；默认目录改成中性的 D:/coo-daily-archive。",
+    "0.2.1": "把 CHANGELOG.md 打进包里，市场详情页能显示每版更新说明。",
+    "0.2.0": "按扩展规范补上 describe（4 个工具的自述）、默认不启用（enabled: false）、补 CHANGELOG，去掉词表外的标签。"
+  }
+}

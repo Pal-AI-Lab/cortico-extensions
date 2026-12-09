@@ -2,14 +2,30 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 110,
+  "total": 116,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BNPpY",
+      "author": "wocwang",
+      "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+      "body": "**0.12.1 已发布**，包含云端模式语音状态判断的修复：`stateFor()` 先按引擎分流，云端由 `cloudReady()` / `cloudIssue()` 决定，不再因为本地推理服务没启动而把云端判成不可用。提示词里的 `sovits.state` 和 HTTP 接口状态会一起恢复。\n\n0.12.0 的内容也都在：按档位的播放预缓冲默认值、实测 RTF 与首包延迟显示、引擎推荐（支持「不再提醒」），以及 PyTorch 档的关闭流式输出开关。\n\nRelease：\nhttps://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/releases/tag/v0.12.1\n\n扩展管理不支持直接选 tgz。下载 `wocwang-cortico-world-gpt-sovits-for-coopanion-0.12.1.tgz` 后，在 `data\\extensions` 目录执行：\n\n```powershell\ncorepack pnpm add \"file:<tgz 的绝对路径>\"\n```\n\n也可以手动解压到扩展目录。npm 暂不可用，目前请走 Release 包。\n",
+      "createdAt": "2026-12-09T02:33:13Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BNMv4",
       "author": "miles851",
       "avatar": "https://avatars.githubusercontent.com/u/151312910?s=64&v=4",
       "body": "佬，大肥鱼最近语音经常截断怎么办",
-      "createdAt": "2026-12-08T16:08:06Z"
+      "createdAt": "2026-12-08T16:08:06Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BNPYx",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "方便具体描述一下使用的档位、配置（如果本地）、截断的具体表现、截断常发生的场景吗？",
+          "createdAt": "2026-12-09T01:32:13Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BNHAJ",
@@ -31,6 +47,34 @@
           "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
           "body": "补充一个可以排查的点：插件里有一个「把整句语音交给其他插件」的开关，在「与其他插件联动」页，默认是关的。\n\n开启后，这一句的音频会作为工具回执的附件（[blob …] 句柄）交给其他插件；如果是给其他插件发送的句子，提示词会让 bot 以 silent 方式合成，本机就不出声。本机是否出声还要看「输出与保存」里的「本机外放」，默认是开的。\n\n方便的话检查一下是不是误开了这个开关，或者把「本机外放」关掉了；可以先把这个开关关掉、确认「本机外放」打开，再试一次。\n",
           "createdAt": "2026-12-07T23:34:34Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNPgg",
+          "author": "tangyuanyummy-alt",
+          "avatar": "https://avatars.githubusercontent.com/u/244343787?s=64&u=a5d926e8a3a3be8185264eb365cdae2cd9fd9838&v=4",
+          "body": "老大，昨天发邮箱给你显示邮箱已满投递失败，补充前天 Coopanion 重启后桌面无声的排查情况，供定位：\n\n当前环境：扩展 @wocwang/cortico-world-gpt-sovits-for-coopanion 0.10.5；ttsEngine=cloud，云端厂商=Volcengine，接口=https://www.google.com/url?q=https://openspeech.bytedance.com/api/v1/tts&source=gmail&ust=1796838604699000&sa=E，cloudModel 留空（使用默认值），voiceId=ICL_uranus_zh_female_jinglingxiangdao_tob；playLocally=true，audioBackend=directsound。为安全起见未包含 App ID 或密钥。\n\n现象：本机播放测试曾经有声；重新打开 Coopanion 后桌面无声。DirectSound 配置仍在，playLocally 也为 true。\n\n排查发现，扩展的 stateFor() 在云端引擎没有本地 url() 时把语音状态判成“未安装/不可用”，启动注入给模型的提示词也因此表示语音不可用，模型就不调用 sovits_speak。看起来不是 DirectSound 没有打开或配置重置。\n\n本地临时修复是在 stateFor() 增加 cloud 引擎分支：cloudReady() 时报告可用。修复后 /api/worlds 的状态提示变为“可用”；本机面板测试返回 Speaking，内容为 “Hello from Coopanion”，lastError=null。core.log 相关记录（本机时间）：\n[23:00:41.552] 音频输出已打开：DirectSound\n[23:00:41.556] 云端一句合成完\n\n这次验证是本机面板播放，没有通过 QQ。我们没有确认“把整句语音交给其他插件”开关的有效值；不过这次定位到的是可用状态误判，修复后本机播放正常。\n\n请问 0.11.0 是否已经包含云端模式下 stateFor() 的可用性判断修复？另外，若方便的话，也请确认该状态是否应该由 cloudReady() 而不是本地 url() 决定。",
+          "createdAt": "2026-12-09T02:00:57Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNPkq",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@tangyuanyummy-alt 收到了，这边已在修复，谢谢反馈！",
+          "createdAt": "2026-12-09T02:16:45Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNPpS",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "你的判断是对的，`stateFor()` 确实没有云端分支，之前一直是先看本地参考音频和 `url()`，所以云端模式下没有本地推理服务时会被判成「未安装」，提示词里的语音状态也跟着错，模型就不调 `sovits_speak`。\n\n我确认过：`v0.11.0` 不含这个修复，`v0.11.0` 和 `v0.10.8` 里的 `stateFor()` 完全一致。这个问题在 **0.12.1** 已修：云端引擎现在由 `cloudReady()` / `cloudIssue()` 决定状态，提示词里的 `sovits.state` 和 HTTP 接口的 `stateText` 都调用同一个 `stateFor()`，会一起恢复。你本地那个补丁可以撤掉，升级后不需要了。\n\nRelease 和 tgz 在这里：\nhttps://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/releases/tag/v0.12.1\n\n扩展管理不支持直接选 tgz。下载 `wocwang-cortico-world-gpt-sovits-for-coopanion-0.12.1.tgz` 后，在 `data\\extensions` 目录执行：\n\n```powershell\ncorepack pnpm add \"file:<tgz 的绝对路径>\"\n```\n\n也可以手动解压到扩展目录。npm 目前仍然登不上，所以暂时只能走 Release 包；恢复时间我这边没法承诺。\n",
+          "createdAt": "2026-12-09T02:32:59Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNPsd",
+          "author": "tangyuanyummy-alt",
+          "avatar": "https://avatars.githubusercontent.com/u/244343787?s=64&u=a5d926e8a3a3be8185264eb365cdae2cd9fd9838&v=4",
+          "body": "感谢修复，等回去更新测试一下",
+          "createdAt": "2026-12-09T02:44:30Z"
         }
       ]
     },
