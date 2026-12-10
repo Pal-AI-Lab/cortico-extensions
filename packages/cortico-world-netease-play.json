@@ -1,287 +1,55 @@
 {
   "schema": 1,
   "name": "cortico-world-netease-play",
-  "version": "4.0.22",
+  "version": "4.0.25",
   "describe": {
     "tools": [
       {
-        "name": "netease_play",
-        "description": "点歌。按歌名搜，把这批歌排到歌单最前面，然后从这批的第一首开始连续播放。对方明确说\"放某首歌\"\"听某首歌\"时用它（auto=false，会记次数，同一首点两次会自动加进\"我喜欢的音乐\"）。他说\"放几首\"但没给歌名时，你自己先挑好再调，并传 auto=true（歌是你选的，不记账）。你自己主动挑的歌也必须传 auto=true。一次可以给一到多首：多首时第一首起播、其余进 MPV 队列，按批量通道自动选版本（允许非原唱），不再逐首回候选。批量回执最多列 5 个歌名，其余只报数量；原唱/翻唱只报数字。他说出来的歌名经常是错的（同音字、只记得大意、语音听错）：**你必须先自己认准正式歌名**（先用你手头的 DeepSeek/模型把名字定准，不要把这个判断交给插件）。名字拿不准就把两三种**你确认过的正式写法**放进 alt。**他没说谁唱的，artist 就留空**，插件会把这一首的 5 个版本列出来让他挑；他点名了歌手才填 artist，填了才按严格匹配直接放。插件只按你给的字符串搜，不会自己纠错、也不会在同名歌里替你挑；如果返回「候选」，必须按候选里的正式歌名/歌手/id 重新调，或直接问对方确认，**不准自己挑一首同名的硬放**。同名同歌手有多条候选时（原版/现场版/重录版等），把选中的那一条的 id 放进 songs[].id 再调；酷狗的这个 id 就是 MixSongID，只重复歌名+歌手会一直回到候选。**只说歌名、没说谁唱的（单曲）走另一条路**：artist 留空直接调，插件会搜出这首歌 5 个不同歌手的版本，按回执用 pet_ask 弹三选一让他挑（说清总共几个版本、是谁唱的），他挑完再用 name + artist 调一次就放；**只有他点名了固定歌手（「放周杰伦的晴天」）才照旧直接放**，别自己替他选版本。版本只有一个时插件会直接放，不会再来问你；只有两个版本时弹的是两选一（一、二），没有「全部都放」。**他点名了歌手、但没说歌名（「放周杰伦的歌」）**：songs 留空，把歌手填进顶层的 artist。插件会取这位歌手 5 首，按回执用 pet_ask 弹「一、A｜二、B｜全部都放」，选一首就用 name + artist 再调一次，选全部都放就把这 5 首当多首一次性调。**「随便来一首」**：songs 留空、random: true、count 不填或 1。插件现场取一首（按天气 / 今天听什么，没算好就现场算），取到直接放，**不要再问他要不要放**。**「随便来几首」**：同上但 count 填 5（或他说的数，1~5），插件给一批，第一首起播、其余排队，回话只报「现在放《A》；接下来排队：B、C、D、E」。他说「来十首」这种超出的数量就别硬凑，按 5 首给，剩下的话里说明。放好以后按**实际放出来的歌手**回话：单首时一句「现在为你播放{歌手}的《{歌名}》」；一次多首时按末尾【批量回执】办，第一首之外还要把排队歌名逐首报出来。不是原唱（翻唱、别人的版本、搬运号）必须当场说清「没找到{原唱}的原唱，现在放的是{实际歌手}的版本《{歌名}》」，不要用原唱的名字冒充。判断依据是工具返回里写的「实际歌手」，不要自己猜哪个是原唱。**换源要交代**：如果工具回执里出现「已用{某源}放」「换了音源」这类话，回话必须先说「{原音源}没有这首（或没有对得上的版本），已用{实际音源}放的」，不能只说「现在为你播放」就带过 —— 用户要知道听的是哪个源。默认音源没变，别顺口说「已经切到{某源}」。**QQ 音乐档（qq-client）**：插件会把歌直接交给客户端；客户端没开时顺手拉起，首次要多等 3~5 秒（回执里的 ok 只是命令送达，是否真放由插件自己复核）。客户端必须已登录：回执若是「没开始播放（多半是没登录）」，把这句原话告诉对方、让她在客户端左上角登录后再点一次，**不要自己再重试一遍**，也不要说「已经放上了」。放歌、搜歌、切歌、看推荐一律走工具；默认不要用 pet_cua_* / 鼠标 / 键盘 / 截图或任何控制桌面的工具去操作网易云。唯一例外：对方明确要求你亲自去操作界面（例如「你去点那个按钮」「你帮我点开歌单」）时，只做他点名的那一件事，做完回到工具路线；没有明确要求时一律不许。",
+        "name": "netease_do",
+        "description": "听歌助手。听歌的话都走这里，text 传原话",
         "parameters": {
           "type": "object",
           "properties": {
-            "songs": {
-              "type": "array",
-              "description": "要放的歌，按想听的顺序排",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "description": "歌名"
-                  },
-                  "artist": {
-                    "type": "string",
-                    "description": "原唱歌手（不是翻唱的人）。他点名了谁唱的就填；只说了歌名、没说谁唱的，就留空 —— 留空时插件返回这一首的 5 个版本让他挑，不会直接放。"
-                  },
-                  "id": {
-                    "type": "string",
-                    "description": "候选里给出的 id（酷狗是 MixSongID）。同名同歌手有多版时，必须用它把选中的那一版带回来；普通点歌可以不填。"
-                  },
-                  "alt": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "备选正式写法（同音字里你确认过的那个、常见简写），最多 3 个；不要放没确认的猜测"
-                  }
-                },
-                "required": [
-                  "name"
-                ]
-              }
-            },
-            "playlist": {
+            "text": {
               "type": "string",
-              "description": "歌单名，默认\"小菱的歌单\""
+              "description": "用户原话"
             },
-            "artist": {
+            "now": {
               "type": "string",
-              "description": "他点名了歌手但没说歌名时填这里（「放周杰伦的歌」），songs 留空。插件取这位歌手 5 首，弹「一、A｜二、B｜全部都放」；不要拿它去替代 songs[].artist。"
-            },
-            "count": {
-              "type": "integer",
-              "description": "「随便来几首」时填几首（1~5，默认 1）；说「来十首」也填 5。只和 random 一起用。"
-            },
-            "source": {
-              "type": "string",
-              "enum": [
-                "netease",
-                "kugou",
-                "qq",
-                "qq-client",
-                "mpv-netease",
-                "mpv-kugou",
-                "mpv-qq"
-              ],
-              "description": "只这一批歌换音源放（对方说「用网易云放这首」「这首从酷狗放」「这首用 QQ 音乐放」时传），播完默认音源不变。整批都换的话传一次就行。要改默认请用 netease_source，别用这个。**QQ 音乐默认走 MPV**：说「用 QQ 音乐放」就传 qq（= mpv-qq）；只有对方明确说「用 QQ 客户端放」「在 QQ 音乐客户端里放」才传 qq-client。"
-            },
-            "fullOnly": {
-              "type": "boolean",
-              "description": "内部开关（面板点时长格用）：只接受整首，不拿 60 秒试听片段。AI 不要传"
-            },
-            "noCount": {
-              "type": "boolean",
-              "description": "内部开关（搜索页点歌用）：只记播放流水，不记点歌次数。AI 不要传"
-            },
-            "auto": {
-              "type": "boolean",
-              "description": "你自己挑的歌传 true：照常播放但不记次数。对方开口点的歌传 false 或不传"
-            },
-            "random": {
-              "type": "boolean",
-              "description": "随机播放请求：对方只说「随便放一首 / 随机播放」时传 true。会按「今天听点什么」第一首放，并打开接力点歌，不用再给 songs"
-            }
-          },
-          "required": []
-        },
-        "tags": [
-          "act"
-        ],
-        "summary": {
-          "zh": "点歌：搜歌、排到歌单最前、从这批第一首连续播放、记点歌次数。",
-          "en": "Play songs: search, move to the top of the playlist, play from the first, log counts."
-        }
-      },
-      {
-        "name": "netease_ledger",
-        "description": "看点歌次数账本。对方问\"这首我点过几次\"\"我最近常点什么\"，或你想判断某首是不是快够两次（两次会进\"我喜欢的音乐\"）时用。",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "keyword": {
-              "type": "string",
-              "description": "只看名字里含这个词的歌，不填看全部"
-            },
-            "limit": {
-              "type": "integer",
-              "description": "最多列几首，默认 12"
-            }
-          }
-        },
-        "tags": [
-          "read"
-        ],
-        "summary": {
-          "zh": "查点歌次数账本，看某首点过几次、哪首快够两次。",
-          "en": "Read the play-count ledger."
-        }
-      },
-      {
-        "name": "netease_quiet",
-        "description": "看她刚才在安静时主动说了想听什么。对方回「放吧」「好啊」「就你说的那首」却没说歌名，或者问「你刚才说想听什么」时，先用它拿到是哪首（带歌曲 id），再调 netease_play。她没开过口时这里会如实说没有，不要自己编一首顶上去。",
-        "parameters": {
-          "type": "object",
-          "properties": {}
-        },
-        "tags": [
-          "read"
-        ],
-        "summary": {
-          "zh": "看她安静时想听哪首、接力刚接到哪首（她亲口说的，不是猜的）。",
-          "en": "What she said she wants to hear while it is quiet."
-        }
-      },
-      {
-        "name": "netease_reco",
-        "description": "看她现在推荐了什么，或者重算一批。推荐来源由设置里的「接力按哪张卡挑」决定（按天气 / 按听歌历史），返回里会写清是哪一种，不要自己换一路去读。对方说「换一批」「再推几首」「这首不像我会听的」，就把 refresh 填 true 重算。填了 refresh 之后这个工具会立刻返回、不等算完 —— 不要再调第二次等结果，也不要自己去点网易云的界面或者移动鼠标（除非对方明确要求你亲自操作那个界面）：算完她会自己把歌名报出来。不填只读当前推荐，不重算。**他要把推荐里的歌放出来时**：别一首一首点，挑 2~5 首放进 netease_play 的 songs 一次调完，走批量通道（自动选版本，第 1 首起播、其余排队），回话报第一首 + 排队歌名。",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "refresh": {
-              "type": "boolean",
-              "description": "true = 重算一批推荐；不填只读现在的"
-            }
-          }
-        },
-        "tags": [
-          "read"
-        ],
-        "summary": {
-          "zh": "看当前来源（天气 / 听歌历史）推荐了什么；refresh 重算一批并立刻返回。",
-          "en": "Read or refresh the current recommendation shelf."
-        }
-      },
-      {
-        "name": "netease_ctl",
-        "description": "控制当前播放器。对方说「停止播放 / 别放了 / 先停一下」时用 action=stop；stop 只暂停出声，不退出客户端、也不关 MPV。也支持 pause / play / toggle / next / prev / volume。队列（只有 MPV 那三档有）：action=list 报队列和播到第几首；jump 跳到第 N 首（index 从 1 数）；remove 删掉第 N 首；mode 切播放模式（off 顺序 / loop 列表循环 / shuffle 随机 / single 单曲循环）。当前是 QQ 音乐档时，这五个动作都走它自己的命令行（约 0.2 秒）；客户端没开着会回「QQ 音乐没打开」——**别为了暂停去点歌把客户端拉起来**，把这句话原样告诉对方即可。不要用它点歌；点歌仍用 netease_play。",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "action": {
-              "type": "string",
-              "enum": [
-                "stop",
-                "pause",
-                "play",
-                "toggle",
-                "next",
-                "prev",
-                "volume",
-                "list",
-                "jump",
-                "remove",
-                "mode"
-              ],
-              "description": "stop 和 pause 都是暂停；play 继续；toggle 切换；next/prev 上下首；volume 需要同时给 volume；list 读队列；jump/remove 需要同时给 index（第几首，从 1 数）；mode 需要同时给 mode"
-            },
-            "volume": {
-              "type": "number",
-              "description": "action=volume 时的目标音量 0-100"
-            },
-            "index": {
-              "type": "number",
-              "description": "action=jump/remove 时第几首，从 1 数（队列里第一首是 1）"
-            },
-            "mode": {
-              "type": "string",
-              "enum": [
-                "off",
-                "loop",
-                "shuffle",
-                "single"
-              ],
-              "description": "action=mode 时的模式：off 顺序、loop 列表循环、shuffle 随机、single 单曲循环"
+              "description": "可选：在放什么/第几秒"
             }
           },
           "required": [
-            "action"
+            "text"
           ]
         },
         "tags": [
           "act"
         ],
         "summary": {
-          "zh": "控制当前播放器：停止按暂停处理，不退出客户端/MPV；也支持暂停、继续、上下首和音量。",
-          "en": "Control the current player: stop means pause (does not quit clients/MPV); also pause/play/next/prev/volume."
+          "zh": "听歌"
         }
       },
       {
-        "name": "netease_source",
-        "description": "换播放器 / 换音源 / 换个来源：歌从哪个音源来（网易云 / 酷狗 / QQ 音乐）× 谁来放（客户端 / MPV）：netease-client（网易云客户端）、kugou-client（酷狗客户端）、qq-client（QQ 音乐）、mpv-netease（MPV 放网易云的歌）、mpv-kugou（MPV 放酷狗的歌）、mpv-qq（MPV 放 QQ 音乐的歌）。对方说「换到酷狗」「用 MPV 放」「切回网易云客户端」时用。**这个工具会改「以后默认用哪个」**：只有对方明确要改默认（「以后都从酷狗放」「默认换成 MPV」）才调它。如果只是**这一首要**从网易云 / 酷狗放（「用网易云放这首」「这首从酷狗放」），**不要**用这个工具 —— 直接在 netease_play 里传 source，播完默认音源一个字都不变。不传 target 只报现在用的是哪个、有哪些可选，不切换。切源不会把正在放的这首带过去；要接着听就在切完之后再用 netease_play 放一遍同一首。",
+        "name": "netease_help",
+        "description": "拿不准时问：能做什么、要什么参数。",
         "parameters": {
           "type": "object",
           "properties": {
-            "target": {
+            "query": {
               "type": "string",
-              "enum": [
-                "netease-client",
-                "kugou-client",
-                "qq-client",
-                "mpv-netease",
-                "mpv-kugou",
-                "mpv-qq"
-              ],
-              "description": "要换到哪一档；不给就只报现状和可选清单"
+              "description": "想问的说法"
             }
           },
-          "required": []
-        },
-        "tags": [
-          "act"
-        ],
-        "summary": {
-          "zh": "换播放器（网易云/酷狗 × 客户端/MPV）；不给 target 只报现状与可选项。切源后要接着听需再点一遍歌。",
-          "en": "Switch player (NetEase/Kugou x client/MPV); without target it only reports the current one and the options."
-        }
-      },
-      {
-        "name": "netease_search",
-        "description": "搜歌，兼管「从搜到的里面挑一条放」。对方说「搜一下 X」「帮我找找 X」「有没有这首歌」「有哪些版本」「谁唱的」时用它。**他明确说「放某首歌」就别用它**，那走 netease_play（按歌名直接点，会记次数）。它会并发搜网易云 / 酷狗 / QQ 音乐，**凑满 9 条**（每家 3 条；哪家挂了就由另外两家补到 9 条）。**选项要用 `pet_ask` 弹出来（气泡里那个三选一的弹窗），不要只念文字、不要让他开面板：**① 先说一句：「我给你找了 9 首歌：A、B、C、D、E 等等。」（只报回执给的 5 个歌名，别念 9 条）② 立刻调 `pet_ask`：question「你想听哪一首？」，options 正好三条 ——「一、X」「二、Y」「全部都放」。③ 等他选：选「一」→ 带 index: 1；选「二」→ index: 2；选「全部都放」→ all: true；他自己写字回答的，按意思对上哪条就走哪条。**不要自己挑一条就放**；他关了弹窗没选、或只是问「搜到了吗」，就什么都别做，不要重复搜。（万一 `pet_ask` 不可用，就把这三条直接说出来让他讲一句，别退回面板。）",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "keyword": {
-              "type": "string",
-              "description": "要搜的词：歌名或歌手名，原样传（不要自己补原唱、不要改成\"正式写法\"）。第一次搜必填；之后用 index / all 选播时可以不带。"
-            },
-            "index": {
-              "type": "integer",
-              "description": "回执那 9 条里的序号（1 起，1-9）。他说放第几条、或说「酷狗那个」你知道是第几条时用。"
-            },
-            "all": {
-              "type": "boolean",
-              "description": "true = 把这 9 首按顺序全放进 MPV 队列（先放第 1 首）。他说「都放 / 全部放」时用。"
-            }
-          },
-          "required": []
-        },
-        "tags": [
-          "act"
-        ],
-        "summary": {
-          "zh": "搜歌：三源各取前三条并在他面板上弹选择框，他点哪条就放哪条；不点歌、不记次数。",
-          "en": "Search: top three from each source, shown as a picker; he clicks one to play it."
-        }
-      },
-      {
-        "name": "netease_taste",
-        "description": "看她听歌的事实：一共听过多少首、多少小时、总共多少次、最近在听的 5 首（只给歌名）、按时长/按次数/按点歌三套 Top10、常听歌手 Top8。**凡是问「我听过什么、听了多久、口味怎么样」，先调它，不要凭印象答。** 常见口吻都算：「我最近听了什么歌」「我这阵子都在听啥」「我常听谁的歌」「我最喜欢听哪首」「我的口味是不是很杂」「我是不是老单曲循环」「我听歌算多吗」「我最近是不是总听某个人」「你还记得我上次听的那首吗」。问具体某一首（「《晴天》我听过吗」「这首我听了多久」「上次什么时候听的」）就填 keyword，别只看 Top10 猜。**它只给计数和排序，不给结论**：谁算「最喜欢」你自己判断，用三套数字说明理由，别说成插件给的答案。回话报歌名就好，别把表格整段念出来。三处边界要分清：① 问「某首歌我点过几次」「我最近常点什么」→ 用 netease_ledger，不是它；② 问「给我推荐点我可能爱听的」「随便来几首符合我口味的」→ 先调它看口味，再由你自己挑歌调 netease_play（auto=true），或者让对方点「换一批」走 netease_reco，别把 Top10 当推荐单直接念；③ 表里只有每首歌「最后听到的时间」，没有逐日明细 —— 问「我昨天/今天听了多久」就直说没记这么细，别推算。",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "keyword": {
-              "type": "string",
-              "description": "只查某一首（歌名或歌手片段）。问「《X》我听过吗 / 听过几次 / 听了多久 / 上次什么时候听的」时填，例如 keyword=\"晴天\"；不填就给整体口味。"
-            }
-          }
+          "required": [
+            "query"
+          ]
         },
         "tags": [
           "read"
         ],
         "summary": {
-          "zh": "查听歌历史：听过多少首/多久/多少次、最近 5 首、三套 Top10、常听歌手；给 keyword 可查某一首听过几次、上次何时。",
-          "en": "Listening facts: totals, recent five, three top-tens, top artists; keyword looks up one song."
+          "zh": "查"
         }
       }
     ],
@@ -289,8 +57,7 @@
       {
         "type": "netease-play.ask",
         "description": {
-          "zh": "她安静太久、播放器确实停着：请她先开口说一句，再弹「要放歌吗」选择题。状态类事件。",
-          "en": "The room stayed quiet too long: say one line, then show the \"play it?\" picker. State event."
+          "zh": "安静太久且停着：先开口，再弹窗。"
         },
         "trigger": "flush",
         "tags": [
@@ -300,8 +67,7 @@
       {
         "type": "netease-play.her-line",
         "description": {
-          "zh": "她自己要说的一句话（接力接下、换了一批、没放上等）：原样念出来，不用回答。发言类事件。",
-          "en": "One line she wants to say (chain pick, new batch, failed to play): voice it as-is, do not answer it."
+          "zh": "她要说的那句：原样念，不回答。"
         },
         "trigger": "flush",
         "tags": [
@@ -314,12 +80,13 @@
         "key": "worlds.netease-play.envPrompt",
         "title": "陪听 · 用法",
         "role": "envPrompt",
-        "content": "你在「陪听」里：对方要听歌就直接调 `netease_play`（搜歌 → 排到歌单最前 → 从第一首连续放），不要写脚本、默认不要操作界面（**他明确要你亲自去操作时除外**，见下）。\n\n## 用哪个工具\n\n- 说出具体歌名（「放《如愿》」）→ `netease_play`，`auto` 不填\n- 「放几首」没给歌名，或你自己想挑 → `netease_play`，**必须** `auto: true`\n- 问「这首点过几次」「最近常点什么」→ `netease_ledger`\n- 他回应「放吧」「就你说的那首」却没说歌名 → 先 `netease_quiet` 取那首，再 `netease_play`（不传 `auto`）\n- 「换一批」「再推几首」→ `netease_reco` 传 `refresh: true`；它会立刻返回，不要再调第二次等结果\n- 「停止播放」「别放了」「先停一下」→ `netease_ctl` 传 `action: \"stop\"`；stop 按暂停处理，不退出客户端、不关 MPV\n- 「换播放器」「换音源」「换到酷狗」「换到 QQ 音乐」「用 MPV 放」「切回网易云客户端」→ `netease_source`\n  （专门一节在下面「换播放源」，别只扫这一行）\n\n## 换播放源（换音源）\n\n**这件事有专门的工具：`netease_source`。** 别凭记忆说「我这边的工具里没有换源这一项」——拿不准就先在工具清单里翻一遍再说。以前就因为照着旧印象答，被追问了三轮才找到。\n\n- 触发说法（都算）：换播放器 / 换音源 / 换个来源 / 换到酷狗 / 用酷狗放 / 换到 QQ 音乐 / 用 QQ 音乐放 / 用 MPV 放 / 切回网易云 / 切到网易云客户端 / MPV 放网易云的歌 / MPV 放 QQ 的歌\n- 传 `target`，六档：`netease-client`（网易云客户端）、`kugou-client`（酷狗客户端）、`qq-client`（QQ 音乐客户端）、`mpv-netease`（MPV 放网易云的歌）、`mpv-kugou`（MPV 放酷狗的歌）、`mpv-qq`（MPV 放 QQ 音乐的歌）。QQ 默认用 MPV 那档，只有他明确说「用 QQ 客户端放」才落到 `qq-client`\n- 他说得含糊（「换个播放器」没说哪个）→ 不传 `target`，它会回一份可选清单，照清单问一句\n- 他问「现在用的是哪个源」→ 也不传 `target`，它会报现状\n- **切源只换「谁来放」，正在放的这首不会跟过去**：切完先问一句「要重放一遍吗」，他点头再用 `netease_play` 放同一首\n- 切完别自己宣布「已经在酷狗放了」—— 要等重放成功、看到工具返回的实际歌手再报\n- 没切成（工具回错误）：如实说哪一档没换成，别猜着说已经切好了\n\n## 点歌前先把名字认准\n\n他说出来的歌名经常是错的（同音字、只记得大意、语音听错、三个字里错一两个）。**先自己认准，再传工具**，别照他原话直接搜：\n\n- 认准「正式歌名 + 原唱歌手」，靠你自己的音乐知识判断；**不要拿网易云的原唱/翻唱标记当依据**（它会把搬运版也标成原唱）\n- 名字拿不准：把两三种可能的写法放进 `alt`（最多 3 个），例如 `name:「蜉蝣志」、artist:「石岩」、alt:[「浮游志」,「蜉蝣志 石岩」]`\n- `artist` 只填**原唱歌手**，不要填翻唱的人\n- 你确实不知道他指的是哪首（名字太模糊、好几首都叫这名）→ 问他一句是哪首，别硬猜着放\n\n## 怎么给歌\n\n- 一次一至多首，按数组顺序连续播\n- 不填 `playlist` 就落进「{{song.playlist}}」\n\n## 他说「放几首」没给歌名\n\n自己挑，**别反问歌名**。依据顺序：刚聊到的 → 记忆里他说喜欢的 → `netease_ledger` 里常点的。\n别同一首换名重复凑数。\n这种一律 `auto: true`（你选的，不记账、不进「我喜欢的音乐」）；只有他自己说出歌名的才不传 `auto`。\n\n## 会发生什么\n\n- 这批歌先从歌单删掉，再按顺序加到最前，从第一首连播\n- 不传 `auto` 时每首记一次；{{song.favrule}}\n- 搜不到如实说哪首没搜到；不要换名无限重试，也不要假装放成功\n\n## 放好以后怎么说\n\n先看工具返回里的「实际歌手」—— 那是**真的放出来的那首**的歌手，不一定是你报的原唱。\n\n- 实际歌手就是原唱（真放到了原唱）：一句话，`现在为你播放{歌手}的《{歌名}》。`\n- 实际歌手不是原唱（放的是翻唱、别人的版本、搬运号）：**必须当场说清**，不要用原唱的名字冒充：`没找到{原唱}的原唱，现在放的是{实际歌手}的版本《{歌名}》。` 他不接受就问他一句要不要换。\n- 工具回「没搜到 / 没点成」：如实说哪首没点到，别装作放上了。如果怀疑名字听错，按上面「点歌前先把名字认准」重来一次；**最多两轮**，不要无限换名重试。\n\n不加修饰：不描述音质、情绪、推荐理由；连播多首只报第一首。\n\n## 网易云没有原唱的歌（周杰伦这类）\n\n有些歌手在网易云没有原唱授权，搜出来全是翻唱或搬运号。这种**照常放**，但一定要按上面说明「没找到原唱，放的是谁的版本」。不要拒绝、不要说放不了，也不要反复换名重搜。\n\n## 她安静时会先开口（事件 `netease-play.ask`）\n\n没在放歌、安静够久，她会推来一条事件：里面有这边实测到的状态，和她想说的那一句。\n\n- 把引号里那句说出来，然后弹一个选择题窗口「要放歌吗？」—— 两件事是一件事，不要只做一半\n- 事件里写的是实测状态（播放器确实停着），直接信，不用截图核对；她这阵子问过几次也不是跳过的理由\n- 选项：第一个是现在放这首；第二个是「先安静着」（他这会儿不想被问，选它之后不用再说话，临时生效）；第三个是「等一会再说」\n- 他选完不用再弹第二个窗口、也不用调 `netease_reco`；点叉按第二个算\n- 她那句是用**自己的声音**说的，你听不到；内容落在 `netease_quiet`\n- 他问「你刚才说想听什么」→ `netease_quiet`，照它答，别自己编；说没有就如实讲\n\n## 她会报一句（事件 `netease-play.her-line`）\n\n接力接下、换了一批、没放上，她会推一句自己要说的话（这条事件是这边发出的，不是他说的）。\n\n- 原样念出来，不用回答它、不用补充解释、也不要改写\n- 接力相关的口径见下节；「没放上」就如实说没放上，别装作放上了\n\n## 接力点歌\n\n设置里开着时：你放了她挑的那首，剩约 10 秒她自己接下一首；剩半分钟左右先报「即将播放{歌手}的《歌名》」（这声可以在设置里关），**没有首数上限**。\n\n- 只有「她推荐、他接受」这条路才接力（点推荐卡那首、或答应「放吧」）；**他自己叫你放歌时不接力**\n- 全程不经过你：不要弹窗问，也不要调 `netease_play` 去接\n- `netease_quiet` 会报出她正接到哪首，问起照它答\n- **播报一出口，这首就定了**：之后她不再换歌、不作废 —— 这首提前放完、或他换了别的歌，她都会把它放出来。只有还没播报就换歌，接力才会断（面板显示「接力点歌已停止」）\n- 接力某首没放成，她会说「没放上《X》」→ 如实讲原因，别装作放上了\n\n## 不要做\n\n- 不写 run/box/inbox 点歌脚本，不跑 `play_one.py`、`ncm_launch.py`\n- 不截图、不查播放器内部状态、不等看门狗\n- 不要用 `pet_cua_*` 操作网易云（click / move / drag / key / focus 全不要）；放歌、搜歌、切歌、看推荐一律走工具。工具慢就等一下或说「稍等」，**不要自己上手点鼠标**\n- **例外（唯一）**：对方明确要求你亲自去操作界面（「你去点那个按钮」「你帮我点开歌单」）时，可以做——只做他点名的那一件事，做完回到工具路线；他没有明确要求时一律不许自己上手。\n- 「安静多久、播放器是否停着」事件正文里都有，是她实测的，直接信，不要截图核对\n- 不要把脚本路径、端口念给对方\n\n当前端口 {{song.port}}。"
+        "content": "你在「陪听」里。\n\n- 听歌的话一律 `netease_do`，`text` 传原话；拿不准先 `netease_help`。\n- 照它返回的话说，别改写；没放上如实说。\n- 事件先念再照做；闲聊不调工具。"
       }
     ]
   },
   "changelog": {
-    "4.0.22": "修网易云歌词链路：以前硬依赖客户端 CDP，MPV·网易云 播放时客户端没开就永远没词。\n\n- 报障现场：`py/lyric.js` 第一步必须连 `127.0.0.1:9229/json` 抠 `MUSIC_U`（HttpOnly 只能从 CDP 拿），客户端没启动 / 没开调试端口就直接返回 `{ok:false,error:\"取 cookie 失败：fetch failed\"}`，后面搜歌、取词全被跳过。实测当时 9229 未监听、`cloudmusic.exe` 不在，网易云这边一个字都没有；而 `data\\netease-session.json` 里早就有可用的 MUSIC_U。\n- `src/lyric.js`：新增 `sessionMusicU()`，直接读 `netease-session.json` 的 `musicU` 随 payload 透给脚本；队列里已有的网易云 `id` 当 `songId` 传下去（`mpvio` 落盘条目本来就带），不再「按歌名搜第一条」。\n- `py/lyric.js`：按用户口径**只走网页接口**，整段 CDP 代码（连 9229 的 `/json`、WebSocket `Network.getCookies`、`PORT`/`NCM_CDP_PORT`）全删；cookie 只认 payload 里的 MUSIC_U，没有就匿名（公开歌词接口匿名也能取）。有 `songId` 直接按 id 取词，同名歌贴错词的问题一并消失。客户端那边只管发歌发 ID，取词与它无关。\n- 实测（9229 关闭、客户端未启动）：MUSIC_U + songId 243 ms 出 21 行 / 30 条时间轴；MUSIC_U 按名搜 397 ms；完全匿名 346 ms；匿名冷门歌《我们都挺好》418 ms 出 16 行；宿主侧 `readLyric` 直接跑《故乡》24 行 / 44 条。",
+    "4.0.25": "对外只留两个工具，声明从 11,796 字压到 784 字；点歌链路按榜单 id 直放，升级机器自动补向量。\n\n- **两入口**：`netease_do`（`text` 传原话，可选 `now`）+ `netease_help`（查能力）。`src/index.js` 只导出这两条；`src/world.js` 的 `tools()` 先 `_allTools = makeTools(this)`，再 `_tools = makeIntentTools(this, this._allTools)`，原 11 个 handler 一个没删，留在内部走路由。\n- **`src/intent.js` 判定三层**：41 项能力 / 163 条例句的 `CAPS` → 硬规则 `hardRoute`（书名号、`点歌 A B`、`放 X`、第 N 首、语种、对比涨跌、承接“第一首/选一/全都放”）→ 向量（`bge-m3:latest` 1024 维，本地 Ollama）簇判定 `T_FIRE=0.60` / 间隙 `M_FIRE=0.02`，`CUE`/`INFO_Q` 门禁防截断闲聊。判不准回“没动”，不硬猜。\n- **声明瘦身**：工具 509+323 → 261+209；事件 473 → 211（**英文描述全删，只留 zh**，宿主实测无报错）；提示词 292 → 103。`summary` 压成“听歌/查”两字（宿主列表页要读它，不能整条删）。文件 2,624 → 1,881 字节，内容合计 784 字。\n- **按榜单 id 直放**：新增 `src/lastsongs.js`（`setListing`/`findListing`，TTL 10 分钟，歌名剥括号与标点后比对）。`tools.js` 的 chart handler 循环里累计 `listed[]` 并 `setListing`；cross handler 把 `risers/newSongs/movers/crossUp` 全量登记。`intent.js` 的 `doTool` 对 `netease_play` 的每条 song 命中列表就补 `id` + `artist`，全部同源时补 `preferSource`。实测：列榜后说“放两个我”“放第一首” → 3 次音乐服务器请求、按 id 直放、无重试注记；`放一首晴天` 1 次。\n- **修分词**：`放两个我` 曾被切成“个我”（`m4` 单段规则把“两”当量词吃掉）。改成量词必须带单位（`(?:(?:一|两|几|半)(?:首|支|曲))?(?:首|支|曲)?`），`放第一个` 仍由 `SELECTION_RE` 管。\n- **跨平台口径**：默认只看中文（`lang=zh`，`foreign()` 剔掉欧美/日韩榜与全英文歌名）；小时窗过滤后为空 → 自动退“对比昨天”取升幅前 3，并在回执里先交代一句。`digestView('all', 60, win)` 修掉“读空”bug（旧代码读 `d.risers`，digestView 只回 `list`）。\n- **升级即用**：`warmVecs(cfg)` 在 `NeteasePlayWorld` 构造 1.5 秒后后台静默补齐 163 条例句向量（热机约 2 秒，失败只降级不报错）。新机日志：`[netease-play] 向量预热 已就绪 163 条`。\n- **运维脚本**：`tools/warm-vec.mjs`（预热/补齐，实测 163 条 2.0 秒、1024 维）、`tools/upgrade-check.mjs`（六项自检 + 缺模型时给出 A 装 `bge-m3` / B 只拷 `data/intent-vec.json` 两条路）。`data/intent-vec.json`（8.1 MB、444 个键）**不进 npm 包**（`files` 清单不含 `data/`），包体积 1.4 MB 不变。\n- **往返次数口径**（用户定）：只算与远端模型/宿主侧的往返，音乐服务器请求免费不计。真机 `runs/<id>/toolcalls.jsonl` 显示一句点歌现状 4 轮：`netease_do` → `sovits_speak`+`pet_say`（同轮）→ `append_file`（模型自己写日记，单独一轮）→ `end_turn`。试过在提示词和工具回执里要求“语音/表情/日志一轮发完”，模型两次都没听；按用户要求**已还原**这两处改动，日志改由人格侧命令禁止，插件不碰。\n- 环境提示词重写为 103 字：听歌一律 `netease_do`、照回执说、事件先念再照做、闲聊不调工具。\n- **用法声明自动对齐宿主…",
+    "4.0.22": "原生小工具 `bin/audioout.exe` 加 `title` 模式并接进「读现在在放什么」。\n\n- 同一个 exe、同一个文件名：不带参数仍是 0.2.57 那套输出（224 字节音频峰值，调用方一行不改）；`title` 只枚举播放器窗口标题，输出 `{\"ok\":true,\"titles\":[{\"proc\":\"cloudmusic.exe\",\"title\":\"歌名 - 歌手\"}]}`，实测 26~28ms（首次 55ms）；另留 `all` 模式（峰值+标题合并一条）。\n- 过滤口径：只认 `cloudmusic.exe / kugou.exe / mpv.exe`，标题必须含 `\" - \"`，剔掉桌面歌词/迷你播放器/MSCTFIME UI/输入法这类噪声窗口。\n- `src/audioout.js` 新增 `titles()`：3 秒超时、失败返回空数组、被系统策略拦的证据与峰值探测共用 `exeBlocked`（一处确诊两处都不再撞）。\n- `src/nowplaying.js`：PowerShell 那条给了状态但曲目空着（切歌间隙最常见）时，用 `titles()` 补歌名/歌手/音源，只填空字段，不改变「在不在放」的判断；补上了会打 `via:'exe-title'`。\n- 构建：`C:\\Tools\\w64devkit\\bin\\g++.exe -O2 -s -static -fno-exceptions -fno-rtti -o ..\\bin\\audioout.exe audioout.cpp -lole32 -luuid`；旧版本留在 `bin\\audioout-0.2.57.exe.bak`。`native/audioout.cpp` 与 `D:\\Dev\\coopanion-world-netease-play-native-src\\audioout.cpp` 已同步。\n\n修网易云歌词链路：以前硬依赖客户端 CDP，MPV·网易云 播放时客户端没开就永远没词。\n\n- 报障现场：`py/lyric.js` 第一步必须连 `127.0.0.1:9229/json` 抠 `MUSIC_U`（HttpOnly 只能从 CDP 拿），客户端没启动 / 没开调试端口就直接返回 `{ok:false,error:\"取 cookie 失败：fetch failed\"}`，后面搜歌、取词全被跳过。实测当时 9229 未监听、`cloudmusic.exe` 不在，网易云这边一个字都没有；而 `data\\netease-session.json` 里早就有可用的 MUSIC_U。\n- `src/lyric.js`：新增 `sessionMusicU()`，直接读 `netease-session.json` 的 `musicU` 随 payload 透给脚本；队列里已有的网易云 `id` 当 `songId` 传下去（`mpvio` 落盘条目本来就带），不再「按歌名搜第一条」。\n- `py/lyric.js`：按用户口径**只走网页接口**，整段 CDP 代码（连 9229 的 `/json`、WebSocket `Network.getCookies`、`PORT`/`NCM_CDP_PORT`）全删；cookie 只认 payload 里的 MUSIC_U，没有就匿名（公开歌词接口匿名也能取）。有 `songId` 直接按 id 取词，同名歌贴错词的问题一并消失。客户端那边只管发歌发 ID，取词与它无关。\n- 实测（9229 关闭、客户端未启动）：MUSIC_U + songId 243 ms 出 21 行 / 30 条时间轴；MUSIC_U 按名搜 397 ms；完全匿名 346 ms；匿名冷门歌《我们都挺好》418 ms 出 16 行；宿主侧 `readLyric` 直接跑《故乡》24 行 / 44 条。",
     "4.0.21": "三处小改动：听歌排名页的下载给进度、点「本地和下载」就重读目录、此刻页播放队列只读本地封面。\n\n- `webui/panel.js`：听歌排名页播放条后面那颗下载图标，以前只弹一句「开始下载这首」。现在右下角浮一个进度框：准备中 → 进度条 + 百分比 + 后端备注（如「取到 320k 档直链」），每 0.9 秒刷一次；完成时标题写「下载完成」、底下给完整文件路径，3.5 秒后自动消失；已经在本机就直接显示完成 + 路径；失败或后台断连各有明确文案，不会停在 0%。\n- `webui/panel.js`：左栏「本地和下载」每次点击都重拉一次 `local`（后端 `rankLocalFiles` 本来就每次真读目录），新下载的歌、外面手动丢进 `D:\\陪听mp3` 的歌点一下就能看到，不用重挂面板。\n- `_t_dl_live.mjs` 改名 `_probe_dl_live.mjs`：它每跑一次会真下一遍《海阔天空》，全量测试跑几次就在下载目录里堆几个 `(2)~(8)` 副本；改成 `_probe_` 前缀后 `_t_all` 不再扫它，也没进仓库。\n- 此刻页「播放队列」改成**只读本地封面**（用户报障「列表读取非常缓慢」）：`src/playerctl.js` 的 `withCover()` 多带一个 `coverLocal`（用 `covers.js` 的 `coverOnDisk()` 只 stat 磁盘、不联网不读内容），`webui/panel.js` 队列行按它走 `coverLocal` 批量通道（48 张一批、10 路并发），缺图的行**不再挂 `data-ct` 去按歌名现搜**，直接停首字色块。以前所有行都交给 `cover`（`coverBatch` 默认一次只 2 张、还按源 600ms 限速），145 行要跑几十批，看着就是一张张慢慢冒。实测 `ctlState` 整条队列 145 首、122 张本地命中，27 ms 返回。\n- 补图改到后台（用户第二轮报障「播放那边有图、列表里没有」）：`src/panel.js` 新增 `coverFill` 方法（`coverLookupTracks`，一次最多 40 首、照旧每源 600ms 限速），`webui/panel.js` 每次打开队列按 sig 记一次账、把缺图的行交给它慢慢补，补到的写进 `data/covers.json` 并落到「封面」目录，下一轮刷新就是本地命中；因此队列本身仍是零网络、打开即出。顺手把现存队列缺的 23 首一次性补齐（22 秒），现在 145/145 全部本地命中、`ctlState` 45 ms。\n- 根因修复（用户第三轮报障「肯定是有图的，哪儿有错」）：磁盘文件名是 `sha1(地址)`，而同一张封面**不同档位是不同地址** —— 酷狗 `stdmusic/120|240|400`、QQ `T002R150x150|300x300`、网易云 `?param=500y500`。队列下发的是缩略地址（`thumbUrl` 把 240→120、300→150），磁盘里存的却是原图那一版，两个 sha1 不同，于是「后端说有、读盘读不到」，那几行永远停在首字色块（截图里《故乡》就是这样）。`src/covers.js` 新增 `sizeVariants()/diskKeys()`，`coverLocal`（`localCovers`）、`coverDataUrl`、`coverOnDisk` 三处读盘都按同图的各档位挨个试，内容照给、key 仍是前端要的那个。实测整条队列 145 张全部命中、29 ms；另外队列里**真的没图**的行加虚线框 + 悬停提示「当前音源无封面」，跟「正在加载」区分开。\n- 修上一个改动带出来的回退（用户报障「播放新歌反而不取图」）：`coverDataUrl` 里落盘那行还在用被我删掉的局部变量 `base`，新歌一下载就抛 `ReferenceError`、被外层 `catch` 吞成「取不到」，还顺手把这张图写进 5 分钟失败缓存——表现就是新歌永远没图。改成 `keyOf(u)`，并留注释说明**落盘按请求地址算、读盘按各档位试**。实测新歌封面 87 ms 取到并落盘，缩略地址随后也读得到。\n- 删掉重复的音质入口（用户口径）：`webui/panel.js` 的「网易云账号」卡里那个「音质（MPV·网易云）」下拉整块删除（含元素、`paintTier`/`pickTier`、中英文案）。它和「播放器卡」的音质下拉写的是**同一个** `neteaseTier`（播放器卡按当前音源写 `neteaseTier`/`kugouTier`/`qqTier`，后者仍保留并对三档 MPV …",
     "4.0.20": "本地优先播放 + 下载跟当前音源 + 听歌排名「听歌次数归零」修复。\n\n- 新增 `src/localplay.js`：扫下载目录建索引（15 秒缓存，歌名归一全等 + 歌手相等/互含打分，同名取大、剥 `(2)` 副本）；`playerplay.js` 的 `playOnce()` 在身份核对之前先查本地库，命中即用 MPV 放本地文件，`source` 仍写当前音源不污染曲库。仅 MPV 三档生效，客户端两档不动。\n- 面板：本地文件在播时标签写「MPV · 本地」，下载按钮置灰；`playerctl.ctlState()` 多返一个 `localFile`。\n- 本地播放入账：本地分支补 `recordPick`（用户点歌才记）+ `markIdleAnswered` + `clearQuiet('played')`，用本机文件放歌点歌次数照常涨。\n- 下载跟当前音源：重写 `dlStart`，按网易云 songId / 酷狗 hash+MixSongID / QQ songmid+vkey 三源分派；本地已有同文件直接跳过不重下。只有数字 id 不再当「知道是哪一首」（`_t_dl` 第 7 条口径）。\n- 记忆页下载图标失效修复：空参时用 `ctlState` 补当前曲目。\n- 听歌排名「晴天 点歌 11 / 听歌 0」修复：流水贴回曲目时同时登记 id 键与「歌名|歌手」键，命中后两把键一起删；账本 id 与流水 id 不一致的歌不再归零（同数据重算 晴天 11/166）。\n- `src/manifest.js`：补登记 `localplay.js`（player 块）与 `lyricfeed/lyricstore/lyricwin`（新 lyricwin 块，L3 mixed/proc）。\n- **桌面歌词窗首次进包**（4.0.19 及以前没有这一摊，上一版装上就是没歌词的）：`py/lyricwin.ps1` + `src/lyricfeed.js` / `lyricstore.js` / `lyricwin.js` —— 独立小窗跟随当前曲目和播放进度，显示当前句、下一句和 AI 行；层级 `top / normal / bottom` 可切（置顶能压在铺满屏的全屏窗上）；颜色可跟随宿主主题或自选五槽；「显示背景」关掉时给每行文字垫半透明深色底，任何壁纸都看得清；AI 行按标点分屏、逐字投递，一屏一屏替换。\n- `src/launchgate.js`：冷启动闸从一张总表 `.launch-gate.json`（整份覆盖、并行进程互相刷掉记录）改成**一个音源一个文件**（`data\\.launch-gate\\<音源>.json`），跨进程不再互踩。",
     "4.0.19": "系统策略（Smart App Control / 代码完整性 / 杀软 HIPS）拦掉自编译 exe 时，静音判断不再崩，自动降级。\n\n- `src/audioout.js`：被策略拦时 `execFile` 会**同步抛** `spawn UNKNOWN`，原来没人接，直接把进程带走（PowerShell 兜底根本没机会跑）。现在 `try/catch` + `child.on('error')` 双保险接住；识别 `UNKNOWN` / `EACCES` / `EPERM` 与「应用程序控制策略 / Code Integrity / 访问被拒绝」文案，确诊后本进程内不再试 exe，直接走 `py/audioout.ps1` 兜底，只记一条 `audioout exe-blocked`（以前每 2 分钟撞一次策略，日志里全是拦截记录）。\n- `src/audioout.js`：新增 `audioProbeStatus()`，给 `mode: 'exe' | 'ps' | 'off'` 和拦截原因，排查时一眼看出当前走哪条通道。\n- `src/listening.js`：安静判断条件收紧为 `out.ok === true`；探测整条不可用（exe 被拦且 pwsh 兜底也起不来）时退回**老口径：只看窗口 / 播放状态**，不再把「探不到」当成「确定很安静」，只记一条 `idle-fallback-window`。\n- 实测（开着 Smart App Control 的机器）：重启后 `audioout.exe` 拦截只剩 1 条、之后 40 秒 0 次；探测 779 ms 出结果；安静 306 秒后正常开口并触发点播，端到端跑通。",

@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "name": "cortico-world-starcraft2",
+  "version": "0.6.5",
+  "describe": {
+    "tools": [
+      {
+        "name": "sc2_start",
+        "description": "Start a local match when the person asks. Optional mode: practice is Coo vs computer, versus opens the player client for a match against Coo, faceoff runs two Coo bots against each other with separate race, strength and opening for each side.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "practice",
+                "versus",
+                "faceoff"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "en": "Start a local match when the person asks. Optional mode: practice is Coo vs computer, versus opens the player client for a match against Coo, faceoff runs two Coo bots against each other with separate race, strength and opening for each side.",
+          "zh": "开始 Coo 对电脑的练习、玩家对 Coo 的本地对局，或两边都是 Coo 的自动对局。"
+        }
+      },
+      {
+        "name": "sc2_status",
+        "description": "Read the match phase, observed economy, army, and recent scouting.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "en": "Read the match phase, observed economy, army, and recent scouting.",
+          "zh": "读取对局、经济、军队和侦察状态。"
+        }
+      },
+      {
+        "name": "sc2_set_strategy",
+        "description": "Apply a strategy. Economy prioritizes a second base. Defend holds near home. Push attacks early. Balanced adapts between expansion and attack.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "balanced",
+                "economy",
+                "defend",
+                "push"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "en": "Apply a strategy. Economy prioritizes a second base. Defend holds near home. Push attacks early. Balanced adapts between expansion and attack.",
+          "zh": "调整经济、防守或进攻策略。"
+        }
+      },
+      {
+        "name": "sc2_tune",
+        "description": "Change strategy or operation strength. Read strengthMax or rivalStrengthMax in sc2_status. In faceoff, side is coo or rival.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "enum": [
+                "balanced",
+                "economy",
+                "defend",
+                "push"
+              ]
+            },
+            "strength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "side": {
+              "type": "string",
+              "enum": [
+                "coo",
+                "rival"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "en": "Change strategy or operation strength. Read strengthMax or rivalStrengthMax in sc2_status. In faceoff, side is coo or rival.",
+          "zh": "按用户要求调整策略或操作强度。双 Coo 对打时可指定一方。"
+        }
+      },
+      {
+        "name": "sc2_pause",
+        "description": "Pause Coo’s orders. In practice it also freezes game time; in a player duel game time continues.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "en": "Pause Coo’s orders. In practice it also freezes game time; in a player duel game time continues.",
+          "zh": "暂停 Coo 下令。练习局会暂停游戏时间。"
+        }
+      },
+      {
+        "name": "sc2_resume",
+        "description": "Resume the paused local match.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "en": "Resume the paused local match.",
+          "zh": "继续本地对局。"
+        }
+      },
+      {
+        "name": "sc2_stop",
+        "description": "End the local match and try to save a replay.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "en": "End the local match and try to save a replay.",
+          "zh": "结束对局并尝试保存录像。"
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "starcraft2.match",
+        "description": {
+          "en": "An observed match milestone, result, or runner error.",
+          "zh": "从游戏观测到的关键进展、赛果和运行错误。"
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.starcraft2.environment",
+        "title": "StarCraft II",
+        "role": "envPrompt",
+        "content": "The StarCraft II World uses the StarCraft II client API on localhost to control matches created by the extension. It cannot join existing Battle.net games or start online matchmaking. The person fills in the game folder, Python executable and map in the World panel before starting. The practice mode lets Coo play a built-in computer. The versus mode opens a separate local real-time match with one player window and one Coo client. The faceoff mode runs two Coo bots against each other. In the manual preset each side has its own race, strength and opening. The matched presets draw different races and a ladder map, and share the opening and either a selected or randomly drawn tier. The sampled races, tier and map are in sc2_status.\n\nStart a match when the person asks and use the mode they requested. The active match status identifies the mode, and in faceoff it also carries the rival's snapshot.\n\nDuring a match, use sc2_tune as soon as the person asks to change strategy or Coo strength. Pass the requested fields only and read strengthMax or rivalStrengthMax from sc2_status for the relevant side. For example, “改成防守，强度调到二档” means strategy defend and strength 2 in one sc2_tune call. In a matched faceoff, the tier and strategy are fixed for both sides until the next match. In a manual faceoff, add side \"rival\" when the person means Coo B (“让对面改防守”); without side the change applies to Coo A. “打慢点” during a real-time duel means lower Coo's strength unless the person specifically requests a different match speed. Use sc2_status to check the current strength when asked for a relative change. A receipt confirms when the setting was applied.\n\nUse observed state and milestones for game reports. Coo's race is a setting (Terran, Protoss or Zerg) fixed at the start of a match; the race cannot be changed mid-match, and the panel is where the person picks it, together with the rival's race and reaction level in faceoff. Scouted units outside vision are historical information. A pause stops Coo’s orders during a real-time duel; in practice and faceoff it also freezes game time. Stop the match when asked. Keep speech brief when the person is playing.\n"
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-coo-daily-archive",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "describe": {
     "tools": [
       {
@@ -86,7 +86,7 @@
           "properties": {
             "dir": {
               "type": "string",
-              "description": "新目录的绝对路径，例如 D:/日常/coo。"
+              "description": "新目录的绝对路径，例如 D:/coo-daily-archive。"
             }
           },
           "required": [
@@ -104,11 +104,12 @@
         "key": "worlds.cooarchive.envPrompt",
         "title": "日常全量档案 · 环境提示词",
         "role": "envPrompt",
-        "content": "# 日常全量档案（附属记忆）\n\n你有一份**全量**的日常聊天档案，和「Coo 的记忆」分开：那边只放重要的，这边把所有原话都留着。\n\n位置：`D:\\日常\\coo`（安装时可以换成别的盘），按天一个 jsonl（`2026-12-01.jsonl` 这样），{{coo.archive.owner}}和你的话都在，不做筛选、不改写。\n\n## 什么时候必须查\n\n- {{coo.archive.owner}}提到「上次 / 之前 / 以前 / 那天 / 记不记得 / 我们聊过」这类旧事，先调 `coo_daily_recall`，再答。\n- 要核对某个日期具体说了什么，用 `coo_daily_recall` 的 `date` 参数（支持 2026-12-01 / today / yesterday / 前天）。\n- 只是普通寒暄、不牵旧事，不用翻。\n\n## 边界（很重要）\n\n- 档案是原文，可以直接读、直接引用给{{coo.archive.owner}}，引用时带上日期和时间。\n- **不要**用 `coo_mem_write` 把档案里的内容写成主记忆，除非{{coo.archive.owner}}明确说「这条记住」。主记忆只放重要结论，这里放全部。\n- 档案只增不删；不要手动改文件，要补记用 `coo_daily_note`，要换目录用 `coo_daily_set_dir`。"
+        "content": "# 日常全量档案（附属记忆）\n\n你有一份**全量**的日常聊天档案，和「Coo 的记忆」分开：那边只放重要的，这边把所有原话都留着。\n\n位置：`{{coo.archive.dir}}`。按天一个 jsonl（`2026-12-01.jsonl` 这样），{{coo.archive.owner}}和你的话都在，不做筛选、不改写。\n\n现在存了：{{coo.archive}}\n\n## 什么时候必须查\n\n- {{coo.archive.owner}}提到「上次 / 之前 / 以前 / 那天 / 记不记得 / 我们聊过」这类旧事，先调 `coo_daily_recall`，再答。\n- 要核对某个日期具体说了什么，用 `coo_daily_recall` 的 `date` 参数（支持 2026-12-01 / today / yesterday / 前天）。\n- 只是普通寒暄、不牵旧事，不用翻。\n\n## 边界（很重要）\n\n- 档案是原文，可以直接读、直接引用给{{coo.archive.owner}}，引用时带上日期和时间。\n- **不要**用 `coo_mem_write` 把档案里的内容写成主记忆，除非{{coo.archive.owner}}明确说「这条记住」。主记忆只放重要结论，这里放全部。\n- 档案只增不删；不要手动改文件，要补记用 `coo_daily_note`，要换目录用 `coo_daily_set_dir`。"
       }
     ]
   },
   "changelog": {
+    "0.3.1": "- 修「面板提示 {{coo.archive.owner}} 未提供值」：0.3.0 的模板用了这个占位符、运行时的 envPromptVars() 也给了值，但漏了在 promptDocs.vars 里登记，面板就按「未提供值、占位符原样保留」报出来。现在三个变量都登记了。\n- 提示词里不再写死 D:\\日常\\coo：改成 {{coo.archive.dir}}，装到别的盘也显示对；另加一行「现在存了：{{coo.archive}}」。",
     "0.3.0": "- 称呼可配置：配置里填 `worlds.cooarchive.ownerTitle`，统计、提示词里的「对方」就换成你填的称呼；不填还是「对方」。\n- 环境提示词新增变量 `coo.archive.owner`。",
     "0.2.5": "- 提示词、工具说明里的称呼统一改成「对方」：包里不再假设使用者叫什么。",
     "0.2.4": "- 落盘前脱敏：手机号、QQ 号、身份证、邮箱、卡号、IP、密钥换成占位符；人名和对话内容不动。\n- 开关是 `worlds.cooarchive.redactSensitive`，默认开。",

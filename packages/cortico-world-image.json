@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-image",
-  "version": "0.11.0",
+  "version": "0.12.2",
   "describe": {
     "tools": [
       {
@@ -81,7 +81,7 @@
       },
       {
         "name": "image_edit",
-        "description": "Redraw existing local picture(s) following a text instruction, through the same model chain as image_draw. `image` takes one absolute file path (or a picture id from image_gallery); `images` takes several for models that accept multiple references. OpenAI-compatible entries use /images/edits (multipart upload, several pictures as image[]) or a base64 `image` field on /images/generations (e.g. Aliyun Bailian, one picture only); ComfyUI entries upload the picture(s) and run an img2img workflow — several pictures need a custom workflow with {{image1}} / {{image2}} placeholders.",
+        "description": "Redraw existing local picture(s) following a text instruction, through the same model chain as image_draw. `image` takes one reference: a picture id from image_gallery, a name from the reference library (see image_ref), an absolute file path, or a relative path (tried against the image dir, the reference library dir and the bot workspace). `images` takes several for models that accept multiple references. OpenAI-compatible entries use /images/edits (multipart upload, several pictures as image[]) or a base64 `image` field on /images/generations (e.g. Aliyun Bailian, one picture only); ComfyUI entries upload the picture(s) and run an img2img workflow — several pictures need a custom workflow with {{image1}} / {{image2}} placeholders.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -91,14 +91,14 @@
             },
             "image": {
               "type": "string",
-              "description": "Absolute path of the source picture, or a picture id from image_gallery."
+              "description": "Source picture: gallery id, reference-library name, absolute path, or relative path (tried against image dir, reference-library dir, bot workspace, then current working dir). Prefixes like log: are stripped."
             },
             "images": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "Several source pictures, same notation as `image` (absolute path or gallery id), up to 4. Use it when the instruction refers to more than one picture (\"把这两张拼起来\", \"照这个风格改那张\"). If the chosen backend cannot take several references, the tool says so instead of quietly dropping them."
+              "description": "Several source pictures, same notation as `image` (gallery id, reference name, absolute or relative path), up to 4. Use it when the instruction refers to more than one picture (\"把这两张拼起来\", \"照这个风格改那张\"). If the chosen backend cannot take several references, the tool says so instead of quietly dropping them."
             },
             "model": {
               "type": "string",
@@ -151,13 +151,17 @@
       },
       {
         "name": "image_gallery",
-        "description": "List pictures drawn so far, newest first, with their ids and absolute file paths. Ids can be handed to image_show.",
+        "description": "List pictures drawn so far, newest first, with their ids, folders and absolute file paths. Pass folder to see one folder only. Ids can be handed to image_show or image_edit.",
         "parameters": {
           "type": "object",
           "properties": {
             "limit": {
               "type": "integer",
               "description": "How many to list, 1-50. Defaults to 12."
+            },
+            "folder": {
+              "type": "string",
+              "description": "Optional folder name to list only that folder."
             }
           },
           "required": []
@@ -192,19 +196,84 @@
           "zh": "把一张已有的图重新贴回对话，并在作品页高亮。",
           "en": "Put an existing picture back in front of the user."
         }
+      },
+      {
+        "name": "image_ref",
+        "description": "Manage the reference library: pictures available to image_edit by name. action=add copies an existing local picture into the library (the user usually adds them from the console page — never fetch pictures from the internet); action=list shows names, folders and paths; action=rename gives a picture a short name (also used to clean up the original file name when the user asked you to name new references); action=remove takes it out of the library (the copied file is deleted; pictures that came from disk are only unlisted). Folder names are plain labels and must match an existing folder on disk.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "add",
+                "list",
+                "rename",
+                "remove"
+              ],
+              "description": "What to do."
+            },
+            "path": {
+              "type": "string",
+              "description": "For add: local picture path (absolute, or relative to the bot workspace)."
+            },
+            "name": {
+              "type": "string",
+              "description": "For add / rename: short library name, e.g. \"雨中街道\". Used as the handle in image_edit."
+            },
+            "ref": {
+              "type": "string",
+              "description": "For rename / remove: library name, id or relative path of the reference."
+            },
+            "folder": {
+              "type": "string",
+              "description": "Optional one-level folder inside the reference library, e.g. \"角色\"."
+            },
+            "source": {
+              "type": "string",
+              "description": "Optional where the picture came from, for the list (e.g. \"用户上传\")."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "For list: how many, 1-60. Defaults to 20."
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "管理参考图库：添加、列出、改名、删除改图用的参考图。",
+          "en": "Manage the reference library used by image_edit: add, list, rename, remove."
+        }
       }
     ],
-    "events": [],
+    "events": [
+      {
+        "type": "image.refadded",
+        "description": {
+          "zh": "用户往参考图库加了新图：叫醒桌宠，让它给这些图起短名字（起好后用 image_ref rename 写回）。",
+          "en": "The user added pictures to the reference library: wake the pet so it gives them short names (write them back with image_ref rename)."
+        },
+        "trigger": "flush"
+      }
+    ],
     "prompts": [
       {
         "key": "worlds.image.envPrompt",
         "title": "环境说明（图片工坊）",
         "role": "envPrompt",
-        "content": "你可以作画。这一节说明工具箱和规矩。\n\n## 图片工具\n\n- `image_draw`：按一段文字描述画一张新图。图会存到磁盘、附加进本次对话（你自己看得到）、并显示在控制台「图片工坊 → 作品」页。\n- `image_edit`：拿已有的图按指令改（换风格、改细节）。`image` 给绝对路径，或 `image_gallery` 里的编号；要拿好几张图合起来改，就用 `images`（最多四张，例如「把这两张合成一张」）。`size` 一般不传（本地 ComfyUI 那档会照参考图的比例出图）；要固定尺寸就写 `宽x高`。服务端支不支持多图、支不支持改图由接口决定：回执里若说「只有第一张参与了」，就照实告诉用户，别硬说合成了。\n- `image_models`：查看已配置的模型档名称和可用情况。用户要求指定模型、你又不确定名称时先查询；不提供密钥或接口地址。\n- `image_gallery`：列出画过的图，最新的在前，带编号和绝对路径。编号可以交给 `image_show` 或 `image_edit`。\n- `image_show`：把一张旧图重新放回眼前（重新附加进对话，并在作品页高亮）。\n\n图片保存目录：`{{image.dir | 尚未确定；先看控制台「图片工坊 → 状态」。}}`\n\n当前接口状态：`{{image.ready | 未知。不确定就别调用，先告诉用户去控制台「图片工坊 → 状态」看看。}}`\n\n## 模型链\n\n后台可能配了一串模型（「图片工坊 → 状态 → 模型链」），本地 ComfyUI 和云端接口都在里面，按顺序试：\n前一档连不上、超时、额度用完、模型没装，就自动换下一档；回执里会写「前几档没成」和最后用的是哪一档。\n用户指定模型时，把 `image_models` 返回的档名交给 `model`；是否允许点名失败后兜底由用户的设置决定，不要自行假装用了指定的模型。用户明确要求调整时，本地 ComfyUI 可使用 `steps`、`cfg`、`seed`、`negative`；改图还可设置 `denoise`。没要求就不传，使用模型档默认值。这些参数不会保存为永久设置；后端或工作流不支持时如实告诉用户。\n\n本地这一档画之前会先探活（ComfyUI 没启动会直接说「好像没启动」），空太久还会主动卸模型把显存让给别人。\n所以偶尔一次画得慢一点是正常的——它在重新加载模型，不用当成故障，也别急着换档。\n\n## 规矩\n\n1. **别每轮都画。** 用户明确想看/想让你画，或者确实需要一张图来解释、来送人，才调用。闲聊、讨论、解释概念都不需要配图。\n2. **一次画一张。** 想要不同方向就画一张、看一眼、再决定要不要重画或改。不要一次调好几个 `image_draw` 碰运气。\n3. **描述要具体。** 主体、画风、构图、光线、色调、背景，一句到位；别只给两三个词，也别把整段聊天记录塞进去。\n4. **说人话，不念路径。** 回执里的绝对路径是给工具用的，不是给用户看的。画完就用一句自然的话告诉用户画了什么，像 `pet_say` 那样说话。不要把路径、编号、`blobs`、JSON 念出来，也不要贴 Markdown 图片语法。\n5. **发到别处要另走一步。** 图默认只在你自己的界面里。\n   - 想让主人在控制台的「对话」页看到它，画完之后调桌宠的 `pet_say`，`images` 填回执里 `[blob …]` 行的句柄（就是 `[blob ` 后面那一串），`script` 给空串就只贴图不出声；想配一句话就写进 `script`（那句话会在气泡里说出来）。图只进「对话」页，不进气泡。\n   - 要发到 QQ 会话：把回执里 `[blob …]` 行的句柄交给 QQ 世界的发图工具。官方 QQ 扩展用 `qq_draft`（`image` 填句柄，`to` 填 `group:<群号>` 或 `private:<QQ号>`，再用 `qq_confirm` 确认发送）；旧版 QQ 扩展（`qqbot`）用 `qq_send_image`，`image` 填回执里的绝对路径；新版 QQ 扩展（`cortico-world-qq-final`）在 `qq_send` 的正文里写 `[图片:<回执里的文件名>]`（回执里有一行现成的，照抄即可）。这一版不再给 QQ 扩展打补丁：0.6.36 及以后只认它自己图片库目录里的文件名，需要用户把 QQ 插件的 `worlds.qqbot.imageDir` 指到本扩展的保存目录（本页第一段那个路径）；更早的版本或旧版扩展要认路径，则要装「补丁台」（`cortico-world-patchkit`）并开启它的发图补丁。\n6. **失败就停。** 如果回执说没配密钥、接口报错、超时，不要换个说法反复重试。把情况告诉用户，让他去控制台「图片工坊 → 状态」里填密钥或改接口地址。\n7. **别凭空说画好了。** 只有工具回执真的带着图回来，才算画好了。\n"
+        "content": "你可以作画。这一节说明工具箱和规矩。\n\n## 图片工具\n\n- `image_draw`：按一段文字描述画一张新图。图会存到磁盘、附加进本次对话（你自己看得到）、并显示在控制台「图片工坊 → 作品」页。\n- `image_edit`：拿已有的图按指令改（换风格、改细节）。`image` 可以填：参考图库里的名字、`image_gallery` 里的编号、绝对路径、相对路径；要拿好几张图合起来改，就用 `images`（最多四张，例如「把这两张合成一张」）。相对路径按「图片目录 → 参考图库目录 → bot 工作区 → 当前工作目录」依次找；回执里那种 `log:xxxx.jpg` 也能整串直接填（`log:` 会自动去掉）。`size` 一般不传（本地 ComfyUI 那档会照参考图的比例出图）；要固定尺寸就写 `宽x高`。服务端支不支持多图、支不支持改图由接口决定：回执里若说「只有第一张参与了」，就照实告诉用户，别硬说合成了。\n- `image_models`：查看已配置的模型档名称和可用情况。用户要求指定模型、你又不确定名称时先查询；不提供密钥或接口地址。\n- `image_gallery`：列出画过的图，最新的在前，带编号和绝对路径。编号可以交给 `image_show` 或 `image_edit`。\n- `image_ref`：参考图库。`image_edit` 的 `image` 可以填库里图的名字（比编号好记）。`action` 用 `add`（`path` 给本地图片）、`list`、`rename`（`ref` 加 `name`）、`remove`。加图、改名、删除这类会进历史窗口的操作，交给用户自己决定，你只在他明确要求时动。\n- `image_show`：把一张旧图重新放回眼前（重新附加进对话，并在作品页高亮）。\n\n图片保存目录：`{{image.dir | 尚未确定；先看控制台「图片工坊 → 状态」。}}`\n\n参考图库目录：`{{image.refs | 尚未确定；先看控制台「图片工坊 → 状态」。}}`\n\n当前接口状态：`{{image.ready | 未知。不确定就别调用，先告诉用户去控制台「图片工坊 → 状态」看看。}}`\n\n## 模型链\n\n后台可能配了一串模型（「图片工坊 → 状态 → 模型链」），本地 ComfyUI 和云端接口都在里面，按顺序试：\n前一档连不上、超时、额度用完、模型没装，就自动换下一档；回执里会写「前几档没成」和最后用的是哪一档。\n用户指定模型时，把 `image_models` 返回的档名交给 `model`；是否允许点名失败后兜底由用户的设置决定，不要自行假装用了指定的模型。用户明确要求调整时，本地 ComfyUI 可使用 `steps`、`cfg`、`seed`、`negative`；改图还可设置 `denoise`。没要求就不传，使用模型档默认值。这些参数不会保存为永久设置；后端或工作流不支持时如实告诉用户。\n\n本地这一档画之前会先探活（ComfyUI 没启动会直接说「好像没启动」），空太久还会主动卸模型把显存让给别人。\n所以偶尔一次画得慢一点是正常的——它在重新加载模型，不用当成故障，也别急着换档。\n\n## 规矩\n\n1. **别每轮都画。** 闲聊、讨论、解释概念一般不需要配图。\n2. **一次画一张。** 想要不同方向就画一张、看一眼、再决定要不要重画或改。不要一次调好几个 `image_draw` 碰运气。\n3. **描述要具体。** 主体、画风、构图、光线、色调、背景，一句到位；别只给两三个词，也别把整段聊天记录塞进去。\n4. **提示词分语言。** 用本地模型那一档时，提示词写英文；云端接口中文、英文都行。\n5. **说人话，不念路径。** 回执里的绝对路径是给工具用的，不是给用户看的。画完就用一句自然的话告诉用户画了什么，像 `pet_say` 那样说话。不要把路径、编号、`blobs`、JSON 念出来，也不要贴 Markdown 图片语法。\n6. **发到别处要另走一步。** 图默认只在你自己的界面里。\n   - 想让主人在控制台的「对话」页看到它，画完之后调桌宠的 `pet_say`，`images` 填回执里 `[blob …]` 行的句柄（就是 `[blob ` 后面那一串），`script` 给空串就只贴图不出声；想配一句话就写进 `script`（那句话会在气泡里说出来）。图只进「对话」页，不进气泡。\n   - 要发到 QQ 会话：把回执里 `[blob …]` 行的句柄交给 QQ 世界的发图工具。官方 QQ 扩展用 `qq_draft`（`image` 填句柄，`to` 填 `group:<群号>` 或 `private:<QQ号>`，再用 `qq_confirm` 确认发送）；旧版 QQ 扩展（`qqbot`）用 `qq_send_image`，`image` 填回执里的绝对路径；新版 QQ 扩展（`cortico-world-qq-final`）在 `qq_send` 的正文里写 `[图片:<回执里的文件名>]`（回执里有一行现成的，照抄即可）。这一版不再给 QQ 扩展打补丁：0.6.36 及以后只认它自己图片库目录里的文件名，需要用户把 QQ 插件的 `worlds.qqbot.imageDir` 指到本扩展的保存目录（本页第一段那个路径）；更早的版本或旧版扩展要认路径，则要装「补丁台」（`cortico-world-patchkit`）并开启它的发图补丁。\n7. **失败就停。** 如果回执说没配密钥、接口报错、超时，不要换个说法反复重试。把情况告诉用户，让他去控制台「图片工坊 → 状态」里填密钥或改接口地址。\n8. **别凭空说画好了。** 只有工具回执真的带着图回来，才算画好了。\n"
       }
     ]
   },
   "changelog": {
+    "0.12.2": "- **改图默认 denoise 从 0.6 降到 0.4**：档位默认值（`chain.js`）、内置 img2img、裸 UNet 图生图、自定义工作流的兜底值一起改成 0.4，改图更贴近参考图；出图仍然是 1。高级参数面板里 denoise 的占位提示和示例工作流也同步成 0.4。",
+    "0.12.1": "- **相对路径四站对齐桌面环境**：`image_edit` / `image_show` / `image_ref add` 的相对路径现在依次试「图片目录 → 参考图库目录 → bot 工作区（`bot 目录/workspace`，含 `blobs`）→ 当前工作目录（进程 cwd，兜底再试 `data/media`）」。桌面端放图的实际位置就是这几处，之前按 bot 目录试，命中率低。\n- **`log:` 前缀兜底**：桌宠常把回执里的 `log:8bac….jpg` 整串抄回来。现在会自动剥掉 `log:`（连 `[图片:…]`、成对引号一起），再按上面的顺序找；文件在会话媒体目录里也能直接命中。\n- **提示词**：`ENV_PROMPT.md` 补上参考图库用法、四站相对路径、`log:` 说明；「别每轮都画」按新口径改写；新增一条「本地模型用英文提示词、云端中英文都行」；加了 `参考图库目录：{{image.refs}}` 这一行。",
+    "0.12.0": "- **参考图库**：新的「参考图库」页面（也是 `image_ref` 工具），桌宠和用户都能往里加图。库里的图有名字、文件夹、来源，`image_edit` 的 `image` / `images` 直接填库里的名字就能用。文件存在 `<数据目录>/refs/`，索引在 `refs/index.json`，子文件夹就是分类。\n- **参考图支持相对路径**：`image_edit`、`image_show`、`image_ref add` 现在按「作品编号 → 参考图库名字 → 绝对路径 → 相对路径（图片目录 / 参考图库目录 / bot 工作区 / 当前工作目录）」依次找，找到时回执会说清是按哪儿找的。以前只认绝对路径，桌面环境下拼出来的相对路径经常白失败。\n- **桌宠重命名开关**：设置 → 图片工坊 → 参考图库 →「桌宠添加参考图时重命名」（默认关）。打开后桌宠往库里加图时会顺手起个一眼能认的名字；用户自己从面板添加不受影响。\n- **参考图库也认文件夹分类**：和作品页一样从磁盘读子文件夹，顶部有「全部 / 根目录 / 各文件夹」筛选条（两边同一套规则）；往文件系统里丢的新图最多两秒被收进索引，不用重启。\n- **作品页也认文件夹**：作品目录下的子文件夹（旧图被整理进分类时）会出现在顶部筛选条里，和参考图库一致。\n- **新增设置**：`refsDir`（库目录，相对 bot 工作区，默认 `refs`）、`refsPetRename`（桌宠重命名开关）、`galleryScan`（扫描参考图目录，默认关——万一路径指到图片很多的目录，不至于卡住）。\n- **新事件** `image.refadded`：桌宠开启重命名后往库里加图会向会话推一条（1.2 秒攒批、30 秒内合并），戴着 `refsPetRename` 才推，不会每加一张刷一条。",
     "0.11.0": "- **作品页翻页**：「图片工坊 → 作品」顶部加了「每页 15 / 30 / 45」和上一页 / 下一页，页码显示「第 x / y 页」。以前一次最多塞 120 张进 DOM，图多了滚动就沉；现在服务端只回当前页（`gallery.list` 的第二个参数是起始下标，`count` 仍是总数），几千张也不卡。\n- **翻页不丢上下文**：删除把本页删空会自动往回退一页；清空回到第一页；新图进来直接回第一页看最新的；对话里用 `image_show` 点名一张旧图时，面板先问 `gallery.locate` 它在第几页，再翻过去并高亮。\n- `gallery.summary()` 支持 `offset`（默认 0，行为与旧版一致），新增 `gallery.indexOf()`；面板契约里 gallery 的 `getMethods` 补上 `locate`。",
     "0.10.1": "- **出图不再偷偷按 denoise 0.6 跑**：自定义工作流里带 `{{denoise}}` 时，出图（没有参考图）现在默认 1，和内置 txt2img 一致；以前会落到 0.6，画面被\"重绘\"得发灰。\n- **档位上的 denoise 没生效时会说一句**：自定义工作流里没有 `{{denoise}}`（多数人从 ComfyUI 存出来的是写死的 `\"denoise\": 0.6`）时，回执里直接写明\"这一档设了 X，实际用的是工作流写死的 Y\"；值恰好相等就不啰嗦。以前这是静默失效，改完没反应，看起来像被锁死。\n- **面板把语义写出来了**：「高级参数」里的 denoise 下方加了一句说明（只影响改图、出图固定 1、工作流要接 `{{denoise}}`）；「工作流 → 校验」也会用橙字提醒同样的事。\n- `image_draw` 的参数表补上 `denoise`（handler 本来就接受，只是 schema 里没有）：出图也能单次指定 0–1 的重绘幅度，仍然只对吃 `{{denoise}}` 的自定义工作流有意义。",
     "0.10.0": "- **出图 / 改图请求可以带自己的字段了**（issue #5：动图模型只能出静态 PNG）。`worlds.image.extraBody` 和模型链里每一档的 `extraBody` 都会原样并进请求体，格式是 JSON 对象（也认 JSON 字符串），比如 `{\"output_format\":\"gif\"}`。云端出图与 `/images/edits` 改图都生效；插件自己发的 `model` / `prompt` / `n` / `size` / `quality` 在前，额外字段在后，所以同名字段以额外字段为准（包括 `size`）。\n- 面板里云端档多了「参数」按钮（本地 ComfyUI 档还是「高级参数」），填的就是这一档的额外参数，配了会在行上标「已配」：JSON 读不出来只红字提示、不动配置，绝不会把上一份能用的冲掉。设置页也多了一栏「额外请求参数（JSON）」，作为所有档位的默认值（单档自己的 `extraBody` 优先）。\n- `format` 那栏的说明改清楚了：它只决定接口没给格式时按什么扩展名存盘，**不影响请求**。要出动图（GIF）请用上面的额外请求参数；动图再带 `size` 会被接口插值放大、结构容易崩，建议同时把尺寸清空。\n- GIF 的落盘链路本来就是通的（`sniffMime` / `mimeFromFormat` / `EXT_BY_MIME` 都认 `image/gif`），这次只是把「能不能请求到」这一环补上。",
