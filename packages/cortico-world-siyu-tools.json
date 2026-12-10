@@ -1,0 +1,590 @@
+{
+  "schema": 1,
+  "name": "cortico-world-siyu-tools",
+  "version": "0.2.1",
+  "describe": {
+    "tools": [
+      {
+        "name": "screen_read",
+        "description": "截取当前屏幕并做本地 OCR（Windows.Media.Ocr，中文系统自带），返回屏幕上的文字。适合读文档、网页、表格、聊天窗口；纯图片/界面没有文字时，改用 pet_cua_screenshot 看图。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "max_chars": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 20000,
+              "description": "最多返回多少字符，默认 6000。"
+            },
+            "image_path": {
+              "type": "string",
+              "description": "可选：截图保存路径；默认放临时目录。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "截取当前屏幕并本地 OCR，返回屏幕上的文字。",
+          "en": "Capture the screen and run local OCR; returns visible text."
+        }
+      },
+      {
+        "name": "meeting_transcribe",
+        "description": "把会议录音转成文字：ffmpeg 抽 16kHz 单声道，本地 SenseVoiceSmall 分段转写，保存成 Markdown 到工作区 meeting-notes/。支持 wav/mp3/m4a 等 ffmpeg 能读的格式；不区分说话人。转完由思语总结成纪要，确认后写 IMA。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "audio_path": {
+              "type": "string",
+              "minLength": 1,
+              "description": "音频文件绝对路径，或相对工作区的路径。"
+            },
+            "title": {
+              "type": "string",
+              "description": "可选：会议标题，用于文件名和 Markdown 标题。"
+            },
+            "language": {
+              "type": "string",
+              "enum": [
+                "zh",
+                "en",
+                "ja",
+                "ko",
+                "yue",
+                "auto"
+              ],
+              "description": "识别语言，默认 zh。"
+            },
+            "chunk_seconds": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 60,
+              "description": "每段秒数，默认 30。"
+            },
+            "max_chars": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 30000,
+              "description": "返回的转写最多多少字符，默认 12000。"
+            }
+          },
+          "required": [
+            "audio_path"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "把会议录音转成文字并保存成 Markdown，本地 SenseVoice 转写。",
+          "en": "Transcribe a meeting recording to Markdown with local SenseVoice."
+        }
+      },
+      {
+        "name": "dashboard_refresh",
+        "description": "生成项目看板 HTML：读取 dashboard.json（没有就用内置项目）、MEMORY.md 和今日 memory，写到工作区 dashboard.html。静态快照，刷新后重新调用即可；可选用默认浏览器打开。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "open": {
+              "type": "boolean",
+              "description": "生成后是否用默认浏览器打开，默认 false。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "生成项目看板 HTML，读取 dashboard.json 与工作区记忆。",
+          "en": "Generate a project dashboard HTML from dashboard.json and workspace memory."
+        }
+      },
+      {
+        "name": "workbuddy_send",
+        "description": "把需求同步到本机正在运行的 WorkBuddy 客户端当前会话。仅用于用户明确要求把需求发送/同步到助理 / WorkBuddy 时调用；按信号判定后本次只调一次。与微信扩展的 wechat_send 互斥：只有助理信号才调本工具；只有微信信号一律不调，交给 wechat_send；两个信号同时出现（如「助理，把你好发给微信文件传输助手」）只反问用户，两个工具都不调。聊天里提到「助理」二字（如「刚才那个助理是谁」）不是命令，不调用。message 只写需求本身：不要加【需求】之类前缀，不要附带你的解释、进度或状态汇报。通过 DevTools 协议直接定位输入框和发送按钮写入并提交，不需要窗口在最前面，也不用截图或 OCR。WorkBuddy 需以 --remote-debugging-port 启动（桌面快捷方式「WorkBuddy (CDP)」已带参数）。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "description": "总结后的需求要点，分条列出。"
+            }
+          },
+          "required": [
+            "message"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "把用户明确要求的需求同步到本机 WorkBuddy 助理会话。",
+          "en": "Hand an explicitly requested task to the local WorkBuddy assistant session."
+        }
+      },
+      {
+        "name": "ima_search",
+        "description": "在腾讯 IMA 知识库里检索用户的私有资料。只要问题涉及他本人、他的项目/作品/资产/客户/交付物、过去的工作与决策，或用户说「我的资料」「以前那个」，必须先调用本工具，不要凭记忆回答。默认库已配置，直接传一个关键词即可；一次只给一个词或短语，不要用空格拼多个词。scope=\"bases\" 只列知识库，scope=\"knowledge\" 只搜库内内容。查不到时改用更短、更独特的词再试；需要正文再用 ima_read 传 media_id。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "description": "检索关键词，一次只给一个词或短语，例如「项目名」「客户名」。不要用空格拼多个词。"
+            },
+            "knowledge_base_id": {
+              "type": "string",
+              "description": "知识库 ID；省略时用默认库，没配默认库则先列库。"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "bases",
+                "knowledge"
+              ],
+              "description": "auto=默认库优先；bases=只列库；knowledge=只搜库内。"
+            },
+            "cursor": {
+              "type": "string",
+              "description": "翻页游标，首次留空。"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "列库时返回条数，默认 10。"
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "检索腾讯 IMA 知识库，按单个关键词匹配，命中不足时自动降级。",
+          "en": "Search Tencent IMA knowledge base with one keyword; auto-degrades on low hits."
+        }
+      },
+      {
+        "name": "ima_read",
+        "description": "按 media_id 读取 IMA 知识库条目原文。文本类（Markdown/TXT/网页等）直接返回正文；folder_ ID 返回文件夹内容列表；笔记类型返回 note_id 和内容；PDF/Office 等二进制返回访问链接和类型。纯数字 note_id 会自动按笔记读取；不要把标题当 media_id，唯一同名条目可自动纠正。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "media_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "ima_search 返回的文件或文件夹 media_id；也兼容纯数字 note_id。"
+            },
+            "knowledge_base_id": {
+              "type": "string",
+              "description": "浏览文件夹或按唯一同名标题纠正时使用；省略用默认库。"
+            },
+            "cursor": {
+              "type": "string",
+              "description": "文件夹翻页游标，首次留空。"
+            },
+            "max_chars": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 20000,
+              "description": "最多返回多少字符，默认 8000。"
+            }
+          },
+          "required": [
+            "media_id"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "按 media_id 读取知识库条目原文，文件夹 ID 返回目录列表。",
+          "en": "Read an IMA item by media_id; folder IDs return their listing."
+        }
+      },
+      {
+        "name": "ima_note_create",
+        "description": "用 Markdown 新建一条 IMA 笔记。可同时加入知识库：传 knowledge_base_id 时会在建好后自动入库。Markdown 第一行建议是 # 标题；没写标题时用 title。写入前确认用户要写的内容和目标库。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "markdown": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Markdown 正文，建议第一行是 # 标题。"
+            },
+            "title": {
+              "type": "string",
+              "description": "标题；正文没有 # 标题时自动补在第一行。"
+            },
+            "knowledge_base_id": {
+              "type": "string",
+              "description": "可选：建好后同时加入这个知识库。"
+            },
+            "folder_id": {
+              "type": "string",
+              "description": "可选：笔记的笔记本 ID。"
+            },
+            "folder_name": {
+              "type": "string",
+              "description": "可选：笔记的笔记本名称（API 支持按名称关联）。"
+            },
+            "kb_folder_id": {
+              "type": "string",
+              "description": "可选：加入知识库时的目标文件夹 ID。"
+            }
+          },
+          "required": [
+            "markdown"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "用 Markdown 新建 IMA 笔记，可同时加入知识库。",
+          "en": "Create an IMA note from Markdown, optionally adding it to a knowledge base."
+        }
+      },
+      {
+        "name": "ima_note_append",
+        "description": "在已有 IMA 笔记末尾追加 Markdown 内容。这是 IMA 支持的「修改」方式：不会覆盖原文，只会在末尾加一段。改动已有内容前先确认用户要改的是这一条。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "note_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "目标笔记 ID。"
+            },
+            "markdown": {
+              "type": "string",
+              "minLength": 1,
+              "description": "要追加的 Markdown 内容，建议带小标题。"
+            }
+          },
+          "required": [
+            "note_id",
+            "markdown"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "在已有 IMA 笔记末尾追加内容。",
+          "en": "Append content to an existing IMA note."
+        }
+      },
+      {
+        "name": "ima_note_read",
+        "description": "按 note_id 读取 IMA 笔记正文（纯文本）。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "note_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "笔记 ID。"
+            },
+            "max_chars": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 20000,
+              "description": "最多返回多少字符，默认 8000。"
+            }
+          },
+          "required": [
+            "note_id"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "读取 IMA 笔记正文。",
+          "en": "Read the body of an IMA note."
+        }
+      },
+      {
+        "name": "ima_note_search",
+        "description": "搜索 IMA 笔记，按标题或正文找，返回 note_id、标题、摘要和修改时间。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "description": "搜索关键词。"
+            },
+            "by": {
+              "type": "string",
+              "enum": [
+                "content",
+                "title"
+              ],
+              "description": "content=搜正文（默认），title=搜标题。"
+            },
+            "start": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "起始编号，默认 0。"
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "结束编号，默认 20，最多比 start 大 20。"
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "搜索 IMA 笔记。",
+          "en": "Search IMA notes."
+        }
+      },
+      {
+        "name": "ima_kb_add_note",
+        "description": "把一条已有笔记加入知识库（media_type=11）。这是「录入知识」的主路径：先用 ima_note_create 建笔记，再用它入库。IMA 不支持原地覆盖条目；修订版请新建笔记后入库。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "note_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "要入库的笔记 ID。"
+            },
+            "title": {
+              "type": "string",
+              "description": "知识库里的条目标题。"
+            },
+            "knowledge_base_id": {
+              "type": "string",
+              "description": "目标知识库 ID；省略时用默认库。"
+            },
+            "folder_id": {
+              "type": "string",
+              "description": "可选：知识库里的目标文件夹 ID。"
+            }
+          },
+          "required": [
+            "note_id",
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "把已有笔记加入知识库。",
+          "en": "Add an existing note to a knowledge base."
+        }
+      },
+      {
+        "name": "ima_kb_append_note",
+        "description": "修改知识库里的一条笔记型条目：按 media_id 找到对应笔记，在末尾追加 Markdown。只能改笔记类型（media_type=11）；PDF/Word 等文件条目不支持原地修改。执行前先确认用户要改的是这一条。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "media_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "知识库条目的 media_id。"
+            },
+            "markdown": {
+              "type": "string",
+              "minLength": 1,
+              "description": "要追加的修订内容。"
+            }
+          },
+          "required": [
+            "media_id",
+            "markdown"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "原地追加知识库笔记内容，仅支持笔记类型。",
+          "en": "Append to a knowledge-base note in place; notes only."
+        }
+      },
+      {
+        "name": "ima_kb_import_urls",
+        "description": "把网页或微信公众号文章导入知识库，支持一次 1-10 个 URL。folder_id 传知识库里的文件夹 ID；不知道时先传空字符串试根目录。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "description": "要导入的 URL 列表。"
+            },
+            "knowledge_base_id": {
+              "type": "string",
+              "description": "目标知识库 ID；省略时用默认库。"
+            },
+            "folder_id": {
+              "type": "string",
+              "description": "知识库文件夹 ID；根目录传空字符串。"
+            }
+          },
+          "required": [
+            "urls"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "批量导入网址到知识库。",
+          "en": "Import a batch of URLs into a knowledge base."
+        }
+      },
+      {
+        "name": "ima_kb_addable",
+        "description": "列出当前账号有权限写入的知识库，用于确认该往哪个库录入内容。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "返回条数，默认 20。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "列出可加入的知识库与文件夹。",
+          "en": "List knowledge bases and folders that can receive notes."
+        }
+      },
+      {
+        "name": "ima_log_append",
+        "description": "把本次会话的结论追加到 IMA 的每日工作日志。首次会创建「思语工作日志 YYYY-MM-DD」并加入默认知识库，之后追加同一段。只在有实质产出（写文件、改配置、做分析、交付文档）时调用；闲聊、单纯查资料不写。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "description": "本次工作的结论摘要，2-6 行，写清做了什么、结果、下一步。"
+            },
+            "project": {
+              "type": "string",
+              "description": "可选：项目名，例如「官网改版」「IMA 接入」。"
+            },
+            "title": {
+              "type": "string",
+              "description": "日志标题前缀，默认「思语工作日志」。"
+            },
+            "date": {
+              "type": "string",
+              "description": "YYYY-MM-DD；默认按 Asia/Shanghai 取今天。"
+            },
+            "knowledge_base_id": {
+              "type": "string",
+              "description": "目标知识库；省略时用默认库。"
+            },
+            "folder_id": {
+              "type": "string",
+              "description": "可选：知识库里的文件夹 ID。"
+            },
+            "add_to_kb": {
+              "type": "boolean",
+              "description": "首次创建时是否加入知识库，默认 true。"
+            }
+          },
+          "required": [
+            "summary"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "向工作区日志追加一行。",
+          "en": "Append a line to a workspace log."
+        }
+      },
+      {
+        "name": "ima_kb_health",
+        "description": "体检 IMA 知识库：递归统计条目与类型、找出重复标题/空标题/空文件夹、看标签覆盖，给出整理建议。只读，不改动知识库；默认查面板绑定的知识库。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "knowledge_base_id": {
+              "type": "string",
+              "description": "要体检的知识库；省略时用默认库。"
+            },
+            "max_items": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 2000,
+              "description": "最多扫描多少条，默认 800。"
+            },
+            "max_folders": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 500,
+              "description": "最多扫描多少个文件夹，默认 200。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "只读检查知识库健康状态与重复条目。",
+          "en": "Read-only knowledge base health check with duplicate detection."
+        }
+      }
+    ]
+  },
+  "changelog": {
+    "0.2.1": "功能与 0.2.0 完全一致。因首次发布遇到 npm 暂存占位符占用 0.2.0 版本号，改用 0.2.1 正式上架。",
+    "0.2.0": "从本地定制版本整理出的通用分发版。\n\n- 个人信息脱敏：移除源码与提示词里写死的姓名、项目名与别名规则，改为可选的 `ownerName` 配置。\n- 补齐社区插件元数据：`describe.json`（16 个工具的完整声明）、中英 `locales`、README、LICENSE、CHANGELOG。\n- 版本号 0.1.3 → 0.2.0。\n- 保留全部功能：唤醒词转交、屏幕 OCR、会议转写、IMA 知识库读写、项目看板、四路状态灯、首次使用向导、配置导出导入、只读模式。",
+    "0.1.3": "- IMA 知识库插件合并进本插件，成为唯一 IMA 工具宿主；工具数 4 → 16。\n- 端口统一 17891；本地路径改相对部署根并提供配置组。\n- 新增首次使用 4 步向导、四路状态灯、只读模式、配置导出 / 导入、默认知识库解绑。\n- 修复前端 TDZ、`appendChild` 包装对象、ffmpeg 依赖误报等问题。"
+  }
+}

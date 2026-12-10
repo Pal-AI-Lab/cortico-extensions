@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-feast",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "describe": {
     "tools": [
       {
         "name": "feast_menu",
-        "description": "看菜单：按条件筛选，无条件随机给几道。",
+        "description": "看菜单：按条件筛选，无条件给两套套餐和分类单点。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -53,13 +53,22 @@
       },
       {
         "name": "feast_eat",
-        "description": "吃一道并记账。dish留空吃桌上未吃下一道或随机。",
+        "description": "吃菜记账；dishes一次多道，dish留空吃桌上下一道或随机。",
         "parameters": {
           "type": "object",
           "properties": {
             "dish": {
               "type": "string",
               "description": "菜名/id"
+            },
+            "dishes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "一次吃多道（与dish互斥）"
             },
             "cuisine": {
               "type": "string"
@@ -198,7 +207,7 @@
       },
       {
         "name": "feast_combo",
-        "description": "摆桌未吃，逐道feast_eat；combo/dishes/size+cuisine三选一；自选桌不冒充主人端菜。",
+        "description": "选套餐或搭桌：默认摆桌，eat:true直接吃完；combo/dishes/size+cuisine三选一。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -222,6 +231,10 @@
             },
             "cuisine": {
               "type": "string"
+            },
+            "eat": {
+              "type": "boolean",
+              "description": "true=整桌直接吃完记账，默认false仅摆桌"
             }
           },
           "additionalProperties": false
@@ -713,11 +726,12 @@
         "key": "worlds.feast.env",
         "title": "鱼的每一天",
         "role": "envPrompt",
-        "content": "<!-- feast-env-prompt rev=1.1.0 -->\n{{feast_meal_origin_block}}\n饭点（{{feast_meal_slots | 以配置为准}}）事件是你的饭点，非主人找你；来源按事件回执。摆桌/选好/分一口不算自己吃过，仅feast_eat记账，别口头说吃了。吃后用feast_reaction记感受，自然说一句，不背档案、不抄上次。\n一起吃：feast.together照实说味道；邀主人用feast_together并聊天开口，没回应不追问。\n{{feast_life_block}}\n会话有fun_home_room时，主对话开启/切换日常活动或回应feast.life.moment时同步姿势与短备注；同一活动延续不重复调，无工具跳过。\nfeast_life_thread仅记以后想继续的小事：非任务，不从日程推断完成，不特意汇报。\n{{feast_weather_block}}\n"
+        "content": "<!-- feast-env-prompt rev=1.1.0 -->\n{{feast_meal_origin_block}}\n饭点（{{feast_meal_slots | 以配置为准}}）事件是你的饭点，非主人找你；来源按事件回执。摆桌/选好/分一口不算自己吃过；feast_eat记账（dishes可点多道），feast_combo加eat:true可整桌吃完记账，别只口头说吃了。吃后用feast_reaction记感受，自然说一句，不背档案、不抄上次。\n一起吃：feast.together照实说味道；邀主人用feast_together并聊天开口，没回应不追问。\n{{feast_life_block}}\n会话有fun_home_room时，主对话开启/切换日常活动或回应feast.life.moment时同步姿势与短备注；同一活动延续不重复调，无工具跳过。\nfeast_life_thread仅记以后想继续的小事：非任务，不从日程推断完成，不特意汇报。\n{{feast_weather_block}}\n"
       }
     ]
   },
   "changelog": {
+    "1.4.0": "- **菜单与饭点双轨推荐（套餐 + 单点）**：饭点推送改为给出 **1 套随机套餐 + 3~4 道多样单点**；`feast_menu` 无筛选打开时改为展示 **2 套随机套餐 + 分区单点**，像真正的餐厅菜单。\n- **套餐含甜品与饮品**：预设套餐与现配套餐在餐尾自然融入甜品与饮品槽位，并新增按时段/口味权重抽取不重复套餐的逻辑。\n- **整桌直吃与一次点多道**：`feast_combo` 新增可选 `eat: true` 一步吃完记账（默认 `false` 保持先摆桌）；`feast_eat` 新增 `dishes` 数组支持一次单点多道直接吃下。\n- **面板同顿/一桌聚合展示**：`today` 今日手账与 `history` 历史记录（最近列表及热力格当日食记）将同一顿/一桌的多道菜排在一起呈现，老数据单道记录保持 100% 兼容。",
     "1.3.1": "- **优化市场简介展示**：精简顶层 `description` 至 100 字以内避免市场卡片与简介栏截断，将反馈渠道（「有建议发 issues，或者加群 1136924318。」）置顶显示，并为中英文简介中的带下划线工具名补充反引号以修复 Markdown 斜体渲染。",
     "1.3.0": "- **envPrompt 前缀大幅瘦身**：精简 `src/ENV_PROMPT.md`（`rev=1.1.0`）、`envBlock()`、语音/衣柜/天气/来源提示；移除 `fun_home_room` 10 项枚举，依赖会话工具自身 schema，并在 `tool-decls.js` 极简补缺。典型渲染态体积由 1,702 字符压缩至 779 字符（降幅 54.2%），同时完整保留行为规则与联动能力。\n- **全量自包含报错改造**：不改变 `panels-rpc.js` 及共用层契约，新增纯读摘要模块 `src/world/tool-errors.js`，并在 `runtime.js` 与 `tools-food.js` 工具入口统一返回「失败原因 + 最新状态摘要 + 下一步可直接调用的合法动作/参数」，杜绝“请重新查询”类提示。\n- **修复 `feast_reaction` 显式未知菜名回落问题**：传入找不到的 `dish` 时明确返回失败并附可用候选与最近吃过记录，不再静默回落到上一口。",
     "1.2.0": "- **想端清单直达一起吃饭**：`together` 面板新增「想端清单 (N)」Tab，菜单收藏的菜可直接端给她、邀约或同吃；已下架菜品保留展示并禁用端菜/同吃，支持移出清单。\n- **14 天热力格点击看当日手账**：基于完整吃过与感受记录按世界时区聚合近 14 天 `heatmapDays`，热力格升级为原生按钮网格，点击或键盘切换即可就地展开当日食记卡。\n- **套餐面板视觉统一**：`combos` 面板接入 `INSIGHT_CSS + VISUAL_CSS` 与主味色带，并保护当前选中态边框高亮。\n- **此刻卡片昼夜与天气氛围光影**：`todayData()` 补充可选天气快照，今天面板顶部「此刻」卡片随昼夜时段（`data-phase`）与天气（`data-weather`）呈现柔和渐变光影与天气小标。\n- **今日手账时间轴优化**：实际发生记录升级为虚线与圆点印记手账流，统一计划时间轴与已发生日常的视觉层级。\n- **本周陪伴小结**：回忆面板顶部新增近 7 日温柔陪伴小结（中英文双语、不打分不说教），兼容老响应与温和空态。",

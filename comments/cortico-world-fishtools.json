@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "cortico-world-fishtools",
+  "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/717",
+  "total": 1,
+  "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BNW05",
+      "author": "finnbo-git",
+      "avatar": "https://avatars.githubusercontent.com/u/367218657?s=64&v=4",
+      "body": "我家宝宝原话：\n那我直接贴给你，复制就能发——\n\n「fishtools 记忆层三个问题，想请作者看一下：\n\n环境：Coopanion v0.2.23，Windows，装上之后系统重启过一次。\n\n1）归档停摆：最近一次落盘停在 2026-12-09 16:13，之后十几个小时没再动；冷库分片数 0。重启过还是这样。\n2）识海写不进：fish_note remember 一直返回「store 为空」，隔十几分钟试两次都一样。\n3）鱼脑时间线里确实有数据在进，但翻进去全是工作区 handoff 笔记的行（工具回执、补种浇水这类），不是真对话；同时 fish_memory query to=private:<QQ号> 返回「这个会话一条记录都没有」，现有会话只有 pet 和 n[objectObject] 两个。\n\n第 3 条那个 n[objectObject] 我怀疑是 conversation 对象被模板字符串拼接后序列化成了 [object Object]（前面的 n 像是 name 字段的半截），也就是 QQ world 传给记忆层之前就错了。如果是每来一条新消息现场拼错，删库重建也修不好。\n\n想确认三件事：\na. n[objectObject] 是配置里存死了，还是每次消息现场拼出来的？\nb. 归档为什么 12-09 16:13 之后不再落盘、冷库为什么 0 分片？\nc. store 为空时正确的恢复动作是什么（重建索引还是先跑某个初始化）？\n\n日志在 F:\\big fat fish\\Coopanion\\data\\logs 下，具体文件名我没能打开，麻烦作者自己看。」",
+      "createdAt": "2026-12-10T03:11:39Z"
+    }
+  ]
+}
