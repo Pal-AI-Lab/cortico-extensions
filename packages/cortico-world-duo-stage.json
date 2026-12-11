@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "name": "cortico-world-duo-stage",
+  "version": "0.2.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "duo_stage_interact",
+        "tags": [
+          "act"
+        ],
+        "description": "Perform a coordinated two-pet stage scene.",
+        "summary": {
+          "zh": "发起双宠舞台互动（15种场景）。",
+          "en": "Perform a coordinated two-pet stage scene."
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "scene": {
+              "type": "string",
+              "enum": [
+                "walk_greet",
+                "walk_visit",
+                "sync_hop",
+                "sync_dance",
+                "sync_spin",
+                "sync_cheer",
+                "stroll",
+                "high_five",
+                "nuzzle",
+                "hug",
+                "nap_together",
+                "whisper",
+                "peekaboo",
+                "cheer_duo",
+                "play_chase"
+              ]
+            },
+            "text": {
+              "type": "string"
+            },
+            "to": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 0.9
+            }
+          },
+          "required": [
+            "scene"
+          ]
+        }
+      },
+      {
+        "name": "duo_stage_say",
+        "tags": [
+          "speak"
+        ],
+        "description": "Show pet speech bubble; pass actionId for stage cues.",
+        "summary": {
+          "zh": "在双宠舞台显示气泡台词。",
+          "en": "Show pet speech bubble on the Duo Stage."
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "actions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4
+            },
+            "actionId": {
+              "type": "string",
+              "description": "Exact id from stage cue; omit normally."
+            }
+          },
+          "required": [
+            "text"
+          ]
+        }
+      },
+      {
+        "name": "duo_stage_heartbeat_vote",
+        "tags": [
+          "write"
+        ],
+        "description": "Answer active stage heartbeat cue with its exact id.",
+        "summary": {
+          "zh": "回应本轮双宠心跳询问。",
+          "en": "Answer active stage heartbeat cue."
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "choice": {
+              "type": "string",
+              "enum": [
+                "lead",
+                "join",
+                "pass"
+              ]
+            },
+            "scene": {
+              "type": "string",
+              "enum": [
+                "nuzzle",
+                "hug",
+                "high_five",
+                "stroll"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "choice"
+          ]
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "duo_stage.interaction",
+        "description": {
+          "zh": "双宠舞台互动完成或取消。",
+          "en": "A two-pet stage interaction completed or was cancelled."
+        },
+        "trigger": "piggyback"
+      },
+      {
+        "type": "duo_stage.chat",
+        "description": {
+          "zh": "用户在双宠舞台发来消息。",
+          "en": "User sent a chat message on the Duo Stage."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "duo_stage.touch",
+        "description": {
+          "zh": "用户在双宠舞台触碰或拖拽了你。",
+          "en": "User touched or dragged you on the Duo Stage."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "duo_stage.dialogue",
+        "description": {
+          "zh": "邀请当前角色为舞台动作写一句台词。",
+          "en": "Invites the pet to say one line for the active scene."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "duo_stage.heartbeat",
+        "description": {
+          "zh": "桌面舞台空闲时发起私下心跳互动询问。",
+          "en": "Private idle heartbeat invitation on the desktop stage."
+        },
+        "trigger": "flush"
+      }
+    ]
+  },
+  "changelog": {
+    "0.2.0": "- 双宠可在桌面空闲时各自提议、配合或跳过。用户插话时撤销本轮心跳，正在播放的心跳动作会让行。\n- 主位 Coo 面板可打开双宠心跳并保存两项计时。默认关闭，空闲门槛为 45 秒，询问间隔为 180 秒。\n- 控制面板提示舞台连接和运行状态。设置页支持配置小节目。\n- 轻点桌宠后继续当前播放，拖动时取消动作。击掌闪光在相应手部动作中只触发一次。\n- 副位掉线后重连，同一形象包的导入按 ID 避免并发替换。",
+    "0.2.0-alpha.2": "- 主位舞台控制面板可切换模型即兴台词和固定台词，下次动作即时生效。",
+    "0.2.0-alpha.1": "- 修复透明舞台浮动菜单鼠标接管超时以及跨小空隙时误失去输入。\n- 形象 ZIP 在独立临时目录完成校验后才替换原包。\n- HTTP 超限响应统一返回 413 JSON。\n- 追逐按阶段播放。失败或打断时停止动作并回报终态，连续换装使用最新请求。\n- Windows 透明舞台优先操控，浏览器可只读预览；小节目支持连续播放 2–3 个动作。\n- 体型决定会合和退场站位，击掌支持形象触点和挥手降级。\n- 完善设置保存、配对码、断线重连和多实例运行文件隔离。\n- 互动台词可使用预设，也可由两位 Coo 根据各自的角色与动作即兴生成。动作继续按原节拍执行。",
+    "0.1.1": "- 提供主副位配对配置和 Windows 桌面舞台控制。\n- 默认加载各自的原桌宠形象与装扮，支持从主位重新同步。\n- 提供浏览器舞台和透明桌面舞台。切换时隐藏原桌宠，退出时恢复原有可见状态。\n- 修复舞台设置页的 Coo 原生主页地址，兼容旧版的主页路径。\n- 整理适合群内试用的本地安装目录及面向扩展市场的 npm 包。"
+  }
+}

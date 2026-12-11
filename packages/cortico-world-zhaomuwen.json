@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-zhaomuwen",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "describe": {
     "tools": [
       {
@@ -1213,7 +1213,7 @@
       },
       {
         "name": "companion_draw",
-        "description": "内置生图工坊（支持云端多协议与本地 ComfyUI）：action=draw（默认）按画面描述、关键词与共享素材库画图存入相册（可选发 QQ，本地模式默认后台入队画完通知）；action=redraw 对相册已有图做本地 ComfyUI 图生图重绘；action=queue/cancel 查本地队列进度或中断任务；action=loras 查看本机 ComfyUI 可叠加的画风/辅助 LoRA；action=keywords 查词表；action=list 看最近画过的图；action=resend 把已有图再发一次 QQ 或本地聊天（to=\"local\"）；action=profiles/use_profile 查看或切换模型档案。",
+        "description": "内置生图工坊（支持云端多协议与本地 ComfyUI）：action=draw（默认）按画面描述、关键词、素材库与自定义参考图画图存入相册（可选发 QQ）；action=redraw 在支持重绘的本地档案上做图生图重绘（底图支持相册文件名、聊天图片句柄 log:...、自定义参考图或本地/工作区路径）；action=refs_list/refs_get/refs_add/refs_remove 查看、收录或删除自定义参考图库（独立于衣柜，专门存放姿势/服装/构图/画风/场景参考图，可直接收录主人聊天发来的 log:... 图片）；action=queue/cancel 查本地队列进度或中断任务；action=loras 查看本机 ComfyUI 可叠加的画风/辅助 LoRA；action=keywords 查词表；action=list 看最近画过的图；action=resend 再发一次 QQ 或本地聊天（to=\"local\"）；action=profiles/use_profile 查看或切换模型档案。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -1223,6 +1223,10 @@
               "enum": [
                 "draw",
                 "redraw",
+                "refs_list",
+                "refs_get",
+                "refs_add",
+                "refs_remove",
                 "queue",
                 "cancel",
                 "loras",
@@ -1261,6 +1265,45 @@
                 "type": "string"
               },
               "description": "素材库道具正名"
+            },
+            "refs": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "description": "自定义参考图标题/ID、聊天图片句柄 log:...、相册文件名或工作区/本地图片路径"
+                      },
+                      "purpose": {
+                        "type": "string",
+                        "enum": [
+                          "pose",
+                          "outfit",
+                          "composition",
+                          "style",
+                          "scene",
+                          "general"
+                        ],
+                        "description": "参考用途（pose姿势 / outfit服装 / composition构图 / style画风 / scene场景 / general通用）"
+                      },
+                      "note": {
+                        "type": "string",
+                        "description": "可选本次额外补充说明；引用自定义参考图库条目时系统会自动带入库内已保存的详细描述（追加而非覆盖），无需重复手抄"
+                      }
+                    },
+                    "required": [
+                      "source"
+                    ]
+                  }
+                ]
+              },
+              "description": "draw/redraw 时可选额外参考图列表（仅云端多图档案或 Qwen / 开启参考图的本地自定义工作流可用）：可直接传自定义参考图标题/ID（自动带入库内用途与详细描述，不必重复写 note），也可临时传聊天图片句柄 log:... 或工作区路径，并用 {source, purpose, note} 指定用途"
             },
             "situation": {
               "type": "string",
@@ -1317,13 +1360,60 @@
             },
             "source_file": {
               "type": "string",
-              "description": "redraw 时的相册底图文件名（留空默认重绘最新一张）"
+              "description": "redraw 时的底图来源：支持相册文件名、聊天图片句柄 log:...、自定义参考图标题/ID 或本地/工作区图片路径（留空默认重绘最新一张相册图）"
             },
             "denoise": {
               "type": "number",
               "minimum": 0.05,
               "maximum": 0.98,
               "description": "redraw 时的重绘幅度 0.05–0.98（默认 0.55，越小越像原图）"
+            },
+            "title": {
+              "type": "string",
+              "description": "refs_add 时的参考图标题（如「窗边抱膝坐姿」），或 refs_get/refs_remove 时指定标题"
+            },
+            "ref": {
+              "type": "string",
+              "description": "refs_get / refs_remove 时指定自定义参考图 ID 或标题"
+            },
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "pose",
+                "outfit",
+                "composition",
+                "style",
+                "scene",
+                "general"
+              ],
+              "description": "refs_add 时的默认用途，或 refs_list 时的用途筛选（pose姿势/outfit服装/composition构图/style画风/scene场景/general通用）"
+            },
+            "desc": {
+              "type": "string",
+              "description": "refs_add 时的参考图详细说明（如姿态要点、服装细节）"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "refs_add 时的标签列表"
+            },
+            "tag": {
+              "type": "string",
+              "description": "refs_list 时按标签筛选"
+            },
+            "q": {
+              "type": "string",
+              "description": "refs_list 时按标题/标签/描述关键词筛选"
+            },
+            "with_desc": {
+              "type": "boolean",
+              "description": "refs_list 时是否附带描述预览（省略时跟随生图工坊配置）"
+            },
+            "with_image": {
+              "type": "boolean",
+              "description": "refs_get 时传 true 可一并取回该参考图查看（默认 false 省上下文）"
             },
             "jobId": {
               "type": "string",
@@ -1343,13 +1433,13 @@
             },
             "file": {
               "type": "string",
-              "description": "resend 时指定相册文件名，留空重发最新一张"
+              "description": "resend 时指定相册文件名；或 refs_add 时传入聊天图片句柄 log:... / 本地或工作区图片路径 / 相册文件名"
             },
             "limit": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 30,
-              "description": "list 时最多列出几张"
+              "maximum": 50,
+              "description": "list / refs_list 时最多列出几条"
             }
           },
           "required": []
@@ -1519,6 +1609,7 @@
     ]
   },
   "changelog": {
+    "0.3.4": "- **生图工坊新增「自定义参考图库」（独立于衣柜，支持聊天附件直收 & 临时直传）**：\n  - 独立落盘 `<dataDir>/studio/refs/`，专门存放姿势动作（`pose`）、服装穿搭（`outfit`）、构图视角（`composition`）、画风光影（`style`）、场景环境（`scene`）与通用参考图，不混入衣柜与自动换装逻辑。\n  - 生图工坊新增「**参考图库**」子页签（按用途筛选、搜索、上传、编辑、删除、一键「带去试画」），历史相册卡片新增「**存参考**」一键收藏。\n  - `companion_draw` 整合新增 `refs_list` / `refs_get` / `refs_add` / `refs_remove` 动作，并通过官方 `host.blob()` 打通**聊天附件句柄直读**——伴侣可直接把对话里收到的 `[blob log:...]` 原图、工作区路径或相册图收进参考图库，或在 `draw` / `redraw` 里用 `refs` / `source_file` 临时直传参考或重绘。\n  - 「出图与 QQ」面板新增与衣柜同款的**自定义参考图库查询返回配置**（返回条数上限、是否带用途标签、是否带详细描述预览），按需节省上下文 token。\n- **动态用途参考图拼词 & 试画单图用途编辑（云端 + 本地 Qwen 2.1 + 支持参考图的自定义工作流）**：\n  - 试画工坊「附加参考图」统一整合自定义参考图库、分类相册与本地上传（上限 4 张），**每张图均可直接选择参考用途并填写补充说明**，引用参考图库条目时自动保留并带入库内完整详细描述（当次 `note` 改为追加补充、绝不覆盖）。\n  - 拼词引擎统一给所有参考图按顺序编 `图N` / `<imageN>` 角色映射，并按用途动态调整纪律词：带 `pose` 姿势参考图时放开姿势与强透视机位约束（只约束不抄原图人物长相与服装）；带 `outfit` 服装参考图且未手选衣柜服饰时自动跳过衣柜此刻穿着防冲突；修复 Qwen 重绘模式下 `<image1>` 被底图占用后的参考图编号顺延，并同步支持开启「传入参考图」的本地自定义工作流。\n- **图生图重绘与多图参考防呆**：\n  - `companion_draw(action=\"profiles\")` 清单新增 `[多图参考]` / `[可重绘]` 能力标注。\n  - 云端档案或关闭「允许图生图重绘」的本地档案调用 `redraw` / 传 `source_file` 时直接拦截报错并列出可用的可重绘本地档案；不支持参考图的档案传入 `refs` 时同样直接报错并提示切换至支持多图参考的档案。",
     "0.3.3": "- **修复本地 ComfyUI 重绘跨画幅拉伸压扁变形**：\n  - 将五大内置架构重绘工作流中 `ImageScale` 节点的 `crop` 由 `disabled`（强行拉伸变形）修正为 `center`（等比缩放居中裁切），彻底杜绝横图重绘成竖图或竖图重绘成横图时人物被压扁拉长的问题。\n  - 工具调用 `redraw` 未显式传入 `size` 时，自动按底图原始宽高比等比适配到显存友好尺寸（~1MP 内 32 对齐），不再盲目回落档案默认画幅。\n- **修复自由穿搭误套衣柜默认服装**：\n  - `companion_draw` 区分「省略不传 `outfits`（沿用衣柜此刻穿着）」与「显式传空数组 `outfits: []`（本次自由穿搭，不套衣柜服装与官服触发词）」，并在工具说明中写明约定。\n  - 试画工坊服饰选择栏新增「**跟随此刻穿着**」与「**自由穿搭（不带衣柜）**」快捷切换胶囊，面板试画衣柜外新衣服时不再被当前穿搭抢戏。\n- **放宽 LoRA 激活词长度上限（200 → 800 字符）**：\n  - 放宽素材库条目、LoRA 元数据词典、档案常驻 LoRA 与单次附加 LoRA 的 `trigger` 字符上限至 `800` 字符，完整支持 Krea 2 / MOSS 自然语言长句版满特征起手激活词零截断。",
     "0.3.2": "- **生图回传「双通道预览压缩 + 桌宠无损高清直出」（根治长会话多图卡死）**：\n  - 生图工坊「出图行为与投递」新增「**进对话上下文前先压缩预览图**」开关（默认开启）及长边档位（`768px / 960px 推荐 / 1280px`）。\n  - 画完图后自动走双通道：进模型上下文审看的附件压缩为 ~60–100 KB 轻巧 JPEG 预览图（较无损 PNG 缩减约 15 倍体积，长会话发几十张图也不卡死），同时通过官方 `deliver: false` 归档通道把无损原图落库换取高清句柄并指引角色填入 `pet_say(images)`，确保桌宠对话页给主人看的图、历史相册与发 QQ 全部保持 **100% 无损高清原图**。\n- **「当前会话图片附件瘦身」一键移出历史图片引用**：\n  - 生图工坊「出图行为与投递」面板新增实时体检卡片，自动扫描宿主主会话 `session-main.jsonl` 中携带的图片附件引用总数（区分工坊生图与其他插件来源，超过 12 张标黄预警）。\n  - 提供「**保留最近 2 张**」与「**一键移出全部图片引用**」两个安全清理按钮：操作前弹窗确认并自动生成 `.bak` 完整备份，仅剥离 `context.blobs` 引用，完整保留对话正文、记忆库、历史相册与原图文件，重启桌宠后立即生效。",
     "0.3.1": "- **陪伴上下文瘦身（去除日程切段重复重推）**：\n  - 从 `contextSignature` 中移除 `agendaText`（正文仍照常保留 `今日：...`），切入新日程段时只走生活引擎轻量时段提醒，不再重复推送完整大上下文，大幅节省日常上下文 token。\n- **生图工坊「允许图生图重绘」开关与试画防呆优化**：\n  - 本地 ComfyUI 模型档案新增独立勾选框「允许图生图重绘（`comfyAllowRedraw`）」，与「传入参考图（`comfyUseRefs`）」清晰解耦；超时上限放宽至 `1200` 秒（重型高步数架构 `Krea2 / MOSS` 切档默认给足 `600` 秒）。\n  - 试画工坊按当前档案能力自动显隐「图生图重绘底图」与「附加参考图」区域；从历史相册点「重绘」优先切到可重绘本地档案（优先 `Qwen-Image 2.1`）；若已选底图或参考图后又切到不支持的档案，立即弹出带「一键切回 / 清除」的提醒条且提交时自动剥离不误传。\n- **试画「附加参考图」支持上传本地图片 + 相册一键「复用参数」**：\n  - 试画区「附加相册参考图」升级为「附加参考图」，支持从分类相册选图与直接上传本地图片混用（合计最多 3 张，预览拼词与云端 / 本地 Qwen 2.1 全面贯通）。\n  - 历史相册卡片与灯箱详情新增「复用 / 复用参数」按钮，一键将原图的档案、提示词、尺寸、人物/服饰/场景与画风包回填至试画工坊（自动清空重绘底图），方便微调再抽。",
