@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-coo-doc",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "describe": {
     "tools": [
       {
         "name": "coodoc_run",
-        "description": "说明书库：把已装且启用的扩展的提示词和工具说明分开收好，谁留手边由我自己定。action=\"scan\" 重扫（装/卸扩展后用）；action=\"list\" 看目录（每个带一句「什么时候用」，常翻的会标常用）；action=\"read\" 取一节（doc 给世界 id 或 index，长节加 max）；action=\"find\" 按关键词定位；action=\"hot\" 留手边（给 days 就是临时留手边，到期自己收回）；action=\"cold\" 收进库里。提示词是每轮渲染模板的扩展，库里存的是扫描时的快照（list 里标※），实时值仍要问工具。",
+        "description": "说明书库：把已装且启用的扩展的提示词和工具说明分开收好，谁留手边由我自己定。action=\"scan\" 重扫（装/卸扩展后用）；action=\"list\" 看目录（每个带一句「什么时候用」，常翻的会标常用）；action=\"read\" 取一节（doc 给世界 id 或 index，长节加 max）；action=\"find\" 按关键词定位；action=\"hot\" 留手边（给 days 就是临时留手边，到期自己收回）；action=\"cold\" 收进库里。提示词是每轮渲染模板的扩展，库里存的是模板原文（list 里标※），实时值仍要问工具。",
         "tags": [
           "read",
           "write"
@@ -65,11 +65,12 @@
         "key": "worlds.coodoc.envPrompt",
         "title": "说明书 · 环境提示词",
         "role": "envPrompt",
-        "content": "## 说明书库\n\n正文在文件里，这里只放路径。库：`{{doc.docs}}`；每本两处：`<库>/prompts/<id>.md`、`<库>/tools/<id>.md`。\n\n**手边（全文就在下面那几段里）**：{{doc.hot}}\n\n**库里（正文没贴，只有路径）**：\n- {{doc.cold}}\n\n标 ※ 的是每轮渲染的模板，库里那份只是扫描时的快照；额度、登录、位置、天气这类实时值要当场问工具。\n\n取一节：`coodoc_run(action=\"read\", doc=\"<id>\", section=\"…\")`，长节可加 `max` 放宽字数；定位：`coodoc_run(action=\"find\", q=\"…\")`；换位置：`hot` / `cold`，`hot` 带 `days` 是临时留、到期自动收回。\n"
+        "content": "## 说明书库\n\n正文在文件里，这里只放路径。库：`{{doc.docs}}`；每本两处：`<库>/prompts/<id>.md`、`<库>/tools/<id>.md`。\n\n**手边（全文就在下面那几段里）**：{{doc.hot}}\n\n**库里（正文没贴，只有路径）**：\n- {{doc.cold}}\n\n标 ※ 的是每轮渲染的模板，库里那份是模板原文，`{{…}}` 这类占位符由引擎每轮填；额度、登录、位置、天气这类实时值要当场问工具。\n\n取一节：`coodoc_run(action=\"read\", doc=\"<id>\", section=\"…\")`，长节可加 `max` 放宽字数；定位：`coodoc_run(action=\"find\", q=\"…\")`；换位置：`hot` / `cold`，`hot` 带 `days` 是临时留、到期自动收回。\n"
       }
     ]
   },
   "changelog": {
+    "0.4.6": "- 扫描别人的扩展不再 import 它的入口、不再替它 `create()` 实例：World 之间不直接调用，那些实例也不归宿主管。工具说明只读扩展自己的 `describe.json`。\n- 模板型提示词改为存模板原文，不再调 `envPromptVars()` 展开成快照：`{{变量}}` 的值只有引擎知道，替别人跑一遍会踩到别的 World 的状态。库里只保留一份模板原文，旧版多写的 `<id>.template.md` 副本在同步时清掉。\n- 收进库、换回手边只动说明书自己写的覆盖文件：覆盖文件也是使用者在控制台里改提示词的位置，遇到没有记号的手写版本就不盖、不删。\n- 补丁脚本不再打进 npm 包：它改的是宿主程序文件，按市场规则放在包外。",
     "0.4.5": "- 示例里的称呼改成「对方」：包里不再假设使用者叫什么。",
     "0.4.4": "- package.json 补上 author：市场里「作者」那一行不再空着。",
     "0.4.3": "- 时间按本机时区显示。之前存的是 UTC，`list` 里那句「扫于」、文档开头的「快照：扫描时（…）」、`index.md` 的「刷新时间」都比本地时间早 8 小时，看着像上午扫的。\n- 覆盖文件开头加一行记号，说明这行由说明书写、换回手边时会整份删掉。\n- 同步时清掉已卸载扩展留在 `worlds/<id>/ENV_PROMPT.md` 的覆盖文件：那些世界已经不会加载，留着只是一堆指向不存在文件的影子。",
