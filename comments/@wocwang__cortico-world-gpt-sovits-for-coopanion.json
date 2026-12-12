@@ -2,8 +2,24 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 125,
+  "total": 127,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BNmf4",
+      "author": "Lumie-77",
+      "avatar": "https://avatars.githubusercontent.com/u/368245467?s=64&v=4",
+      "body": "显卡:AMD Radeon RX 7800 XT(gfx1101),驱动 32.0.21025.2010\n推理服务「运行中」。但无论点「试听」用默认句子,还是通过插件念台词,都失败:tts failed: miopenStatusInternalError\n这个 `miopenStatusInternalError` 是已知问题吗?有没有需要的 ROCm / MIOpen 版本或环境变量?",
+      "createdAt": "2026-12-12T14:40:38Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BNmvP",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@Lumie-77 感谢反馈——这是第一例 RX 7800 XT（gfx1101）的实机报告。\n\n先说结论：`miopenStatusInternalError` 不是「显卡不在支持名单」，而是 MIOpen 在卷积初始化/执行时失败。你这台机器上最可疑的是**驱动版本**：\n\n- 你贴的 `32.0.21025.2010` 属于 **Adrenalin 25.x** 分支（25.9.1 的 Store 版本就是 `32.0.21025.10016`）；\n- 插件带的运行时是 **ROCm 10.1.0**，AMD 官方 Windows 支持矩阵要求 **Adrenalin 26.10.x**；本插件验收文档的最低要求也是 **26.2.2**；\n- 驱动落后一个大版本时，HIP/MIOpen 的 kernel 可能加载失败，表现出来就是这条 `internal error`。\n\n另外说明一下「推理服务：运行中」：这个状态只代表 HTTP 服务起来了，**模型是第一句合成时才加载上卡的**，所以它不能说明 GPU 合成正常。\n\n请先按这个顺序试：\n\n1. 升级 Adrenalin 到 **26.10.x**（至少 26.2.2），重启；\n2. 删掉 `data\\gpt-sovits\\miopen` 目录（MIOpen 缓存），再点「试听」；\n3. 如果还报，回我这几样：\n   - 面板底部最后 12 行服务输出（或 `data\\logs\\core.log` 里 `MIOpen` / `GPT-SoVITS 合成失败` 附近）\n   - Windows 版本（ROCm 10.1 官方只支持 Win11 25H2）\n   - 面板「推理档」那一行的截图\n\n如果升级驱动后仍不行，我按 gfx1101 继续查——之前只真机验过 gfx1201（RX 9070），7800 XT 是第一次反馈；必要时我给你一版改过 MIOpen 搜索模式的测试包。\n\n**还不行的话先用 gsv.cpp**：引擎切到「本地（gsv.cpp）」，它走 Vulkan，不需要 ROCm，AMD 卡可以直接跑；只支持 V5 模型，和 ROCm 档的模型一致。CPU 档也能出声，但会慢很多，只适合临时顶一下。\n",
+          "createdAt": "2026-12-12T15:27:20Z"
+        }
+      ]
+    },
     {
       "id": "DC_kwDOVLPtGM4BNkOA",
       "author": "wocwang",
