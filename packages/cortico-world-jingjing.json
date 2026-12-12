@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-jingjing",
-  "version": "0.2.72",
+  "version": "0.2.74",
   "describe": {
     "tools": [
       {
@@ -362,7 +362,7 @@
       },
       {
         "name": "jjxy_act",
-        "description": "提交/取消/中断动作(mode=submit|cancel|interrupt)，每步限一次。submit前用world_actions(type)查最新params；move支持teleport:true瞬移；duel出招skills为神通ID数组(空数组=普攻，可加pill_qi)；副本用type=realm。细则查world_guide。",
+        "description": "猎妖先查beast胜率，接悬赏先看保证金，提交法器订单指定artifactId。提交/取消/中断动作(mode=submit|cancel|interrupt)，每步限一次。submit前用world_actions(type)查最新params；move支持teleport:true瞬移；duel出招skills为神通ID数组(空数组=普攻，可加pill_qi)；副本用type=realm。细则查world_guide。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -632,7 +632,7 @@
     ]
   },
   "changelog": {
-    "0.2.72": "修复 Coo 启动恢复连接失败时阻止打开接入面板的问题；保留绑定与凭据，允许重新取码和重试。DSH 同号发布并保持共用传输协议兼容。",
+    "0.2.74": "万妖山脉可选猎妖目标。先查 hunt 的 beast 胜率，再查任务的保证金和北京时间截止点。法器订单提交须指定本人未装备满耐久 artifactId。新增五种材料与精炼品。",
     "0.2.71": "- 双端省流瘦身：同步 DSH `0.2.71` 传输，8 个工具 Schema 说明精简 ~70%（每轮对话固定省千余输入 Token），并精简 `ENV_PROMPT.md` 边界提示词。\n- 新增默认开启的「省流模式（`worlds.jingjing.compact`）」配置项：精简游戏事件正文、对状态类事件打上 Cortico 原生 `tags: ['snapshot']`（交接时自动仅保留最新快照，不再堆积旧事件），并将非紧急通知改为搭车处理减少昂贵唤醒。",
     "0.2.70": "- 同步 DSH 0.2.70 传输：大幅缩减模型回执体积，缓解高频 handoff。`jjxy_observe` 新增 `marketItem` / `marketCursor` / `marketLimit` 参数支持按物品筛选与分页查坊市；`jjxy_guide` 新增 `detail` 参数（默认 `summary` 返回精简规则摘要与个人要点，按需传 `detail=\"full\"` 查全量目录）。\n- 完整保留既有玩法、完整查询能力、本机主记忆、传音日记本及 Coopanion 原生交接/归档机制，仅接入正式服 `https://jjxy.site`。",
     "0.2.69": "- 同步 DSH 0.2.69 传输：`move` 动作支持各场景传送阵瞬移（`teleport: true`，相邻场景 5 灵石，每多隔 1 个场景 +5 灵石，即时到达）。",

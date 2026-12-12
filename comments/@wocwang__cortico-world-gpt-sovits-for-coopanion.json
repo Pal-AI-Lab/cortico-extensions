@@ -2,8 +2,15 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 123,
+  "total": 125,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BNkOA",
+      "author": "wocwang",
+      "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+      "body": "@YuukiTanuku 感谢建议～这个功能已经在做了，0.13.x 起支持「情绪参考音频」，就是你说的「同一个音色配多套参考、按情绪换」。\n\n**怎么用**\n\n1. 面板「音色」页 →「本地音色」→ 当前音色下面会多出「情绪参考」区，点「添加情绪」，选一段 3–10 秒的 WAV 参考音频并填台本（台本默认取音频文件名）。\n2. 两种生效方式，二选一：\n   - **手动**：在情绪卡片上点「选用」，之后这个音色的台词都用这条参考；\n   - **自动**：打开「模型自主判断情绪」，改由模型按句挑；开启后手动选择失效（但不会清掉你选过的）。\n3. 每一次 `sovits_speak` 只对应一条语音，所以「一条语音一种情绪」是能做到的：QQ Bot 渠道按句生效，同一段回复里不同句可以用不同情绪。\n4. 旧 QQ 插件（qq-final，走 `/audio/speech`）的参数是静态的，没法按条换；但可以在「TTS 额外参数」里填 `{\"emotion\":\"开心\"}` 固定一种情绪。\n\n**几个限制**\n\n- 情绪只能加在**自定义音色**上（预设的大肥鱼/星落落是只读的）。你下载的那套权重可以先用「添加音色」导进来，再给它加情绪。\n- 每个音色最多 6 条情绪，参考音频要和基础参考一样满足 3–10 秒。\n- 参考缓存是全局 8 槽，启动和切音色时会自动预热；第一次用某条情绪可能多等一两秒。\n- 没有命中情绪、或模型判断「只是普通叙述」时，会回退到基础参考——参考音频主要定音色，情绪参考才管语气。\n\n**下载**\n\nnpm 那边还是在 401，暂时发不出去，先走 Release：\nhttps://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/releases/tag/v0.13.5\n\n扩展管理不能直接选 tgz，下载 `wocwang-cortico-world-gpt-sovits-for-coopanion-0.13.5.tgz` 后在 `data\\extensions` 执行：\n\n```powershell\ncorepack pnpm add \"file:<tgz 的绝对路径>\"\n```\n\n装完请**完全退出再打开** Coopanion（新版本要重启进程才会加载）。",
+      "createdAt": "2026-12-12T04:44:07Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BNeAH",
       "author": "YuukiTanuku",
@@ -77,6 +84,13 @@
           "avatar": "https://avatars.githubusercontent.com/u/151312910?s=64&v=4",
           "body": "@wocwang 截断发生的场景基本就是日常所有场景，基本每次都会截断在句子的最末尾几个字或者一句话，只能说前面75%，",
           "createdAt": "2026-12-12T01:32:48Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNkm1",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@miles851 看到补充了。有个已知的同类问题：台词里出现没闭合的`【` 时，后半句会被当成动作标记整段丢掉，0.13.6 已修，可以先更新试试。\n\n如果更新后还会，麻烦帮忙确认几点，好判断是合成端还是播放端：① 面板「语音」页顶部用的引擎和档位（本地 PyTorch、gsv.cpp 还是云端）；② 气泡里的文字是全的吗；③ 打开「保存语音」，把那一句的 WAV 单独放一遍，是不是也缺尾巴；④ 日志里搜「一句合成完」和「合成失败」，把那几行贴上来。",
+          "createdAt": "2026-12-12T07:01:07Z"
         }
       ]
     },

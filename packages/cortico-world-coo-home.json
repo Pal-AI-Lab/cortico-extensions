@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-coo-home",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "describe": {
     "tools": [
       {
@@ -47,7 +47,8 @@
                 "cancel",
                 "pause",
                 "resume"
-              ]
+              ],
+              "description": "家园操作。查目录用 operation=\"catalog\"，查状态用 operation=\"status\"，使用家具用 operation=\"command\"。"
             },
             "itemId": {
               "type": [
@@ -59,7 +60,8 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "description": "物件的动作 ID，例如 sit。仅在 operation=\"command\" 时填写。"
             },
             "cropId": {
               "type": [
@@ -199,6 +201,7 @@
     ]
   },
   "changelog": {
+    "0.8.2": "- 修复桌宠用 `action` 传入家园操作时，查目录会提示“请选择有效的家园操作”的问题。查询状态、安排家具动作和种菜等调用也兼容这种写法。\n- 同一次调用换用 `operation` 重试时沿用原回执。两个字段同时指定不同操作时，家园会提示冲突并保留当前任务。",
     "0.8.1": "- 家具在菜单和任务提示里使用日常叫法，例如床、沙发、书桌。同类家具需要区分时，名称会带上房间或位置。",
     "0.8.0": "- Coo can invite you to watch TV from desktop chat on a quiet evening. Accepting sends Coo to the living-room sofa. Declining leaves the evening free.\n- Finishing a drawing at the study desk displays a postcard of the neighborhood in the hallway. The latest finished piece survives interruptions and restarts.\n\n- Chain harvests, sales, shopping, cooking and meals across real locations. The life panel shows upcoming steps. The plot detail window can send Coo to collect several ripe beds in one trip. Additional garden plans account for work Coo has already accepted.\n- Cook four dishes from all eight crops. The backpack shows the portions each recipe can make and any missing ingredients. Coo can eat at the table after cooking.\n- Pick a book from either shelf and continue from the last completed chapter. Check today's or yesterday's journal for household activities, crop yields and settled transactions.\n- Desktop harvest invitations refer to the original crop cycle. Queued news survives reconnects and respects quiet hours. Home chat keeps previous exchanges when tool responses are large.\n- Reuse the character's occlusion mask while the camera, character and surrounding geometry are still.",
     "0.7.0": "- Coo follows local-time routines for breakfast, study, lunch, afternoon tea, dinner and bedtime. Each step uses the scene's furniture and saved activity clock, including when the panel is closed.\n- Night sleep lasts until 07:00 local time. Manual instructions take priority. The desktop companion can share completed routine activities through the existing home news setting.",
