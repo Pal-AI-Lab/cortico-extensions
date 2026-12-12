@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 127,
+  "total": 128,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BNmf4",
@@ -17,6 +17,13 @@
           "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
           "body": "@Lumie-77 感谢反馈——这是第一例 RX 7800 XT（gfx1101）的实机报告。\n\n先说结论：`miopenStatusInternalError` 不是「显卡不在支持名单」，而是 MIOpen 在卷积初始化/执行时失败。你这台机器上最可疑的是**驱动版本**：\n\n- 你贴的 `32.0.21025.2010` 属于 **Adrenalin 25.x** 分支（25.9.1 的 Store 版本就是 `32.0.21025.10016`）；\n- 插件带的运行时是 **ROCm 10.1.0**，AMD 官方 Windows 支持矩阵要求 **Adrenalin 26.10.x**；本插件验收文档的最低要求也是 **26.2.2**；\n- 驱动落后一个大版本时，HIP/MIOpen 的 kernel 可能加载失败，表现出来就是这条 `internal error`。\n\n另外说明一下「推理服务：运行中」：这个状态只代表 HTTP 服务起来了，**模型是第一句合成时才加载上卡的**，所以它不能说明 GPU 合成正常。\n\n请先按这个顺序试：\n\n1. 升级 Adrenalin 到 **26.10.x**（至少 26.2.2），重启；\n2. 删掉 `data\\gpt-sovits\\miopen` 目录（MIOpen 缓存），再点「试听」；\n3. 如果还报，回我这几样：\n   - 面板底部最后 12 行服务输出（或 `data\\logs\\core.log` 里 `MIOpen` / `GPT-SoVITS 合成失败` 附近）\n   - Windows 版本（ROCm 10.1 官方只支持 Win11 25H2）\n   - 面板「推理档」那一行的截图\n\n如果升级驱动后仍不行，我按 gfx1101 继续查——之前只真机验过 gfx1201（RX 9070），7800 XT 是第一次反馈；必要时我给你一版改过 MIOpen 搜索模式的测试包。\n\n**还不行的话先用 gsv.cpp**：引擎切到「本地（gsv.cpp）」，它走 Vulkan，不需要 ROCm，AMD 卡可以直接跑；只支持 V5 模型，和 ROCm 档的模型一致。CPU 档也能出声，但会慢很多，只适合临时顶一下。\n",
           "createdAt": "2026-12-12T15:27:20Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNnZu",
+          "author": "Lumie-77",
+          "avatar": "https://avatars.githubusercontent.com/u/368245467?s=64&v=4",
+          "body": "@wocwang 按你说的升级驱动后已经通了\n驱动 32.0.21025.2010 → 32.0.32029.2010（2026/11/18） 删 data\\home\\companion\\data\\gpt-sovits\\miopen（MIOpen 缓存，删后自动重建）→ 重启推理服务\n\n【现象：预热就失败，不是「服务没起来」】\n- 每次都是「GPT-SoVITS 推理服务就绪」→ 紧接着「GPT-SoVITS 预热失败 { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }」\n- 合成时同样：「GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }」\n- 时间点：00:45:06、01:05:09、01:07:10、01:20:16、01:20:46、01:22:18、01:22:48(×4)、01:24:14 —— 一次都没成功过\n- 对比：00:56 之后换云端（api.xiaomimimo.com）能正常出声，日志是「云端一句合成完」，所以问题只在本地 ROCm 这一档\n\n【data\\logs\\core.log 末尾节选】\n[01:19:35.447] INFO  已给托管运行时打上按需加载补丁\n[01:19:35.447] INFO  已给托管运行时插上显存上限钩子\n[01:19:35.567] INFO  已把 NLTK 语料同步进运行时\n[01:20:02.136] INFO  GPT-SoVITS 推理服务就绪\n[01:20:09.547] WARN  GPT-SoVITS 预热失败 { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }\n[01:20:16.456] WARN  GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n[01:20:28.430] INFO  GPT-SoVITS 推理服务就绪\n[01:20:39.554] WARN  GPT-SoVITS 预热失败 (×2) { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }\n[01:20:46.459] WARN  GPT-SoVITS 合成失败 (×2) { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n[01:22:09.720] INFO  GPT-SoVITS 推理服务就绪\n[01:22:13.809] WARN  GPT-SoVITS 预热失败 { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }\n[01:22:18.250] WARN  GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n[01:22:48.252] WARN  GPT-SoVITS 合成失败 (×4) { ... tier: 'rocm' ... }\n[01:24:14.933] WARN  GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n【另一条：gsv.cpp 那档的报错提示是误导的】\n引擎切「本地 · gsv.cpp 加速(实验)」时报「没有可用的 Vulkan 设备」，但系统 vulkaninfo --summary 能正常列出 RX 7800 XT（apiVersion 1.4.35x，AMD proprietary）；HKLM\\SOFTWARE\\Khronos\\Vulkan\\Drivers 是空的，AMD 的 ICD json 只在 DriverStore\\FileRepository\\amd_* 下，加载器靠默认路径也能枚举到，所以 Vulkan 本身没问题。\n真因在日志里：failed to open GGUF file '...\\runtime\\models\\gsv-cond-f16.gguf' (No such file) + 参考音频链 hubert/refcode/refenc 缺失 → engine load failed，最后那句 Vulkan 提示只是兜底文案。\n建议：①兜底文案改成真实原因（模型缺失）；②确认 gsv.cpp 的模型下载清单是否含 gsv-cond-f16.gguf 与 hubert/refcode/refenc；③runtime\\gsv\\ 目录里只有 gsv-server.exe + ggml-*.dll，没有自带 vulkan-1.dll。",
+          "createdAt": "2026-12-12T17:33:44Z"
         }
       ]
     },

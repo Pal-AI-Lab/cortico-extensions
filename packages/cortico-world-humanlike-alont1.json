@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-humanlike-alont1",
-  "version": "0.9.7",
+  "version": "0.9.9",
   "describe": {
     "tools": [
       {
@@ -1477,6 +1477,17 @@
     ],
     "events": [
       {
+        "type": "humanlike.style",
+        "description": {
+          "zh": "新预设在已发送的 QQ 回复出现套话时，随同会话下一批来信附上一句固定提醒。",
+          "en": "A short style tip for a confirmed QQ reply, carried by the next incoming batch in the same chat."
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
         "type": "clock.period",
         "description": {
           "zh": "报出当前时段。",
@@ -1539,6 +1550,7 @@
     ]
   },
   "changelog": {
+    "0.9.9": "- 养成台新增场景与开销，保留自定义和三个旧预设。按模块展示前缀与工具声明、可能的唤醒、联网和本地记录。\n- 新增轻量闲聊、角色扮演、日常陪伴、自主生活。修复无子模块时无法调用养成台的问题。\n- 沿用云朵老师的主题卡片与下拉列表，适配窄屏和键盘。保存场景只提交修改过的字段。\n- 四个新场景识别 QQ 已发送回复中的套话，随同一会话下一批来信附上固定短句。草稿和失败的发送跳过，不独立唤醒模型。\n- 浏览开销和预览时不再采样情绪、创建作息档或改变推送冷却。保留旧版联网查词的行为，标出查询词会发往的站点。",
     "0.9.7": "- 默认聊天提示词缩短。让角色接梗、旁听、表达自己的偏好，也让认真提出的多个问题都得到回答。去掉按句号、分段和连续纯文字轮数触发的纠偏。\n- 运行时、养成台预览和诊断共用提示词渲染。每次预览只读取一次各模块状态，保留自定义文字中的模板符号，分段计入基础文本和分隔符。\n- 拆分兴趣记录与投递逻辑。兴趣默认保留七天，显示最近四步进展，可在养成台暂停一天、恢复或删除。沿用原有空闲调度，投递后再轮换。\n- 进展默认留给自己。指定偏爱对象的分享按 QQ 私聊会话匹配，分别处理暂忙、晚安和明确拒绝该话题。记录搭话建议、平台受理和具体话题的分享确认。\n- 修正 QQ 入站正文、分群统计与已受理分条发送的识别。主动反馈带上回应所在会话。升级时旧口径统计重新积累，保留已审核的口风样本。\n- 自动学话支持将 voice.learn.bufferCap 设为 0，停止留存待审原话。启用此模式的口风模块启动后清空旧候选，养成台的导入和导出也过滤候选。历史备份仍需单独保管。\n- 导出前写入待保存状态，恢复时先校验并留本地快照，失败时尝试回滚。用量诊断最多读取账本末尾 64 KiB，另行标注采样与无法验证的情形。\n- 补齐精简工具的 humanlike_life(action=\"utility\")，新加且未登记的独立工具也会保留。群聊短期氛围参数与运行时一致。去掉贴吧请求里写死的 Cookie。联网搜索的第三方文字单独编码，在扩展清单标注提示注入风险。",
     "0.9.5": "- **扩展市场头像**：新增 `assets/icon.png`（512×512 贴纸风吉祥物），并在 `package.json` 的 `cortico.icon` 声明；扩展市场卡片与详情页现在会显示头像。`assets/icon.svg` 是可编辑源文件，`files` 已包含 `assets`。\n- **修复与真实时间耦合的测试**：`test/agency-voice.test.ts` 的「0.8.0 分群独立口风卡」用例改用显式时钟（`now`），不再依赖真实时间做 14 天半衰期加权——原先样本日期写死，跨日后加权条数会掉到门槛以下，`npm test` 变红。",
     "0.9.4": "- **Bug 优雅修复**：\n  - `canonicalRhythmChannel()` 统一私聊渠道键（纯账号与 `qq:c2c:<id>`/`qq.private.<id>` 全部归一到 `dm:<id>`），彻底消除 `life.reach` 与 `onEvent` 分账错位；\n  - `compact-tools.ts` 新增基于 `COMPACT_MODULE_SPECS` 单一数据源的 `rewriteCompactToolRefs()`，在 `compactTools` 模式下自动改写所有子模块前缀、推送事件与工具回执里的旧独立工具名。\n\n- **实时读空气模块（`src/room.ts` `RoomSense`）**：\n  - 按归一化渠道键（统一兼容 `qq:group:123` / `qq.group.123` / `dsh:c2c:xxx`）维护 10 分钟内存滚动窗口，输出粗粒度群空气提示（热聊 / 刚冷 / 双人密聊 / 自己话占比偏高 / 刚被 @），置于前缀末尾防击穿 Prefix Cache；\n  - 严格双人对话判定（3 分钟 ≥6 条 + 独立人类恰好 2 位 + 5 分钟无人 @bot），宁漏勿误；\n  - 按渠道维护 `lastSpeaker`，彻底根治多群并发时单槽 `lastGroupSpeaker` 串台。\n- **修复 `affinity.emotionBlock()` 红线与精准注入当前说话人雷点**：\n  - 彻底移除 `账号 xxx`、百分比、`upset/happy` 英文枚举与硬编码非 compact 工具名，改用无 ID 无数值自然等级短句；\n  - 新增 `speakerBrief()` 自动精准注入当前发言人的 `callAs` 与 `avoid` 雷点（最多 1 行，不把全群雷点塞进前缀）。\n- **动态群气氛 `GroupVibe.mood`（45 分钟 TTL）与群前缀抵账瘦身**：\n  - `humanlike_group_vibe(action=\"set\")` 支持写入 `mood`（≤20 字），45 分钟自动过期；群聊场景裁短 `affinity` 工具提示行抵账。\n- **架构缺陷收口（分账 + 消双账 + 效用闸门）**：\n  - `RhythmScheduler` 的 `hush / declines / silences` 支持按渠道分账（每日额度仍全局），平滑兼容旧 `rhythm.json`；\n  - `MindWorld` 在挂载 `rhythm` 时不再重复记 `quietFrom / dailyPushes / pushGapSec`，统一交由 `rhythm.reserve()` 裁决；\n  - `AgencyEngine` 持久化 `groupColdStreaks`、扩充冷暖反馈正则（`哈哈哈哈/666/草/单个。`）并增加短闲聊 `work` 模式防误触保护；\n  - `utility.ts` 新增 `othersTalking` 成本项，`life.utilityGate`（默认 `false`）支持按需开启效用硬拦截。",
