@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "name": "cortico-world-boilerplate",
+  "version": "1.0.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "note_save",
+        "description": "记一条笔记,自动给编号。标题十来个字,正文长短都行。同一个标题再写一次就是改那一条,不会另起一行。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "十来个字,以后靠它认。"
+            },
+            "text": {
+              "type": "string",
+              "description": "正文。"
+            }
+          },
+          "required": [
+            "title"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "记一条笔记。",
+          "en": "Save one note."
+        }
+      },
+      {
+        "name": "note_list",
+        "description": "翻目录:编号、标题、更新时间,新的在前。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "description": "最多翻几条,默认 20。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "翻目录。",
+          "en": "List the notes index."
+        }
+      },
+      {
+        "name": "note_find",
+        "description": "按关键词在标题和正文里找,回编号和那一段。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "keyword": {
+              "type": "string",
+              "description": "要找的词。"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "最多回几条,默认 8。"
+            }
+          },
+          "required": [
+            "keyword"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "按关键词找。",
+          "en": "Search the notes."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.boilerplate.envPrompt",
+        "title": "空白模板 · 环境提示词",
+        "role": "envPrompt",
+        "content": "## 空白模板\n\n手上现在有 {{note.count}} 条笔记,目录在下面:\n\n{{note.index}}\n\n什么时候写:值得以后翻回来看的一句话、一个路径、一条约定,用 `note_save`。\n\n什么时候翻:先看上面的目录,想不起关键词就 `note_find`;要全表就 `note_list`。\n"
+      }
+    ]
+  }
+}
