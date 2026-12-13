@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-imggen",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "describe": {
     "tools": [
       {
@@ -79,7 +79,11 @@
               "items": {
                 "type": "string"
               },
-              "description": "单次指定多个 LoRA 文件名（多角色同框时按顺序串联）"
+              "description": "单次指定多个 LoRA（多角色同框按顺序串联；支持 \"文件名\" 或 \"文件名@0.65\" 指定强度）"
+            },
+            "negative": {
+              "type": "string",
+              "description": "单次追加负面提示词（可选，与模板内置负面词合并）"
             },
             "workflow": {
               "type": "string",
@@ -100,7 +104,7 @@
             },
             "caption": {
               "type": "string",
-              "description": "跟图一起说的话"
+              "description": "等图画完发图时才附带的配文（开画时不会立刻发；想先告诉对方正在画请立刻用 qq_send）"
             },
             "send": {
               "type": "boolean",
@@ -121,7 +125,7 @@
       },
       {
         "name": "imggen_redraw",
-        "description": "以图改图（仅本地 ComfyUI）：用已有图当底图按 prompt 重绘，保留构图位置。file 不填用最新图，denoise 默认 0.55（0.3 微调/0.7 大改）。",
+        "description": "以图改图/编辑（仅本地 ComfyUI）：用已有图当底图按 prompt 重绘或走含 LoadImage 的编辑模板（如动漫转真人）。file 不填用最新图，workflow 可单次指定编辑模板，denoise 默认 0.55。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -132,13 +136,17 @@
             },
             "prompt": {
               "type": "string",
-              "description": "改完要变成什么样，写英文 tag 更稳"
+              "description": "改完要变成什么样，写英文 tag 或编辑指令"
+            },
+            "workflow": {
+              "type": "string",
+              "description": "单次指定图生图/编辑工作流文件名（如 MOSS-动漫转真人-8步加速-API.json）"
             },
             "denoise": {
               "type": "number",
               "minimum": 0.1,
               "maximum": 0.95,
-              "description": "重绘幅度，默认 0.55"
+              "description": "重绘幅度，默认 0.55（内置图生图生效）"
             },
             "lora": {
               "type": "string",
@@ -149,7 +157,11 @@
               "items": {
                 "type": "string"
               },
-              "description": "单次指定多个 LoRA 文件名"
+              "description": "单次指定多个 LoRA（支持 \"文件名\" 或 \"文件名@0.65\" 指定强度）"
+            },
+            "negative": {
+              "type": "string",
+              "description": "单次追加负面提示词（可选，与模板内置负面词合并）"
             },
             "to": {
               "type": "string",
@@ -157,7 +169,7 @@
             },
             "caption": {
               "type": "string",
-              "description": "跟图一起说的话"
+              "description": "等图画完发图时才附带的配文（开画时不会立刻发；想先告诉对方正在画请立刻用 qq_send）"
             },
             "send": {
               "type": "boolean",
@@ -193,7 +205,7 @@
             },
             "caption": {
               "type": "string",
-              "description": "跟图一起说的话"
+              "description": "跟图一起发出去的配文"
             }
           },
           "required": []
@@ -423,6 +435,14 @@
         }
       }
     ],
-    "events": []
+    "events": [
+      {
+        "type": "imggen.draw.done",
+        "description": {
+          "zh": "异步生图任务已完成并推送结果。",
+          "en": "Async image generation finished and delivered."
+        }
+      }
+    ]
   }
 }

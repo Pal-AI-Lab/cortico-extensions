@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "name": "cortico-world-emotion-memory",
+  "version": "1.1.2",
+  "describe": {
+    "tools": [
+      {
+        "name": "emotion_status",
+        "description": "Inspect current six-axis emotion state, per-speaker trust lock status, and memory overview counts.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "speaker_id": {
+              "type": "string",
+              "description": "Optional speaker identifier to inspect trust status."
+            }
+          }
+        },
+        "tags": [
+          "read",
+          "snapshot"
+        ],
+        "summary": {
+          "zh": "查看当前六轴情绪数值、说话人信任锁状态及记忆系统概览统计。",
+          "en": "Reads the current six-axis emotion levels, speaker trust lock state, and memory overview stats."
+        }
+      },
+      {
+        "name": "emotion_memory",
+        "description": "List, record, pin, or forget subjective emotional event memories cleanly.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "list",
+                "add",
+                "pin",
+                "forget"
+              ],
+              "description": "Memory operation to perform."
+            },
+            "summary": {
+              "type": "string",
+              "description": "Concise subjective emotional feeling summary (when adding)."
+            },
+            "emotion_tag": {
+              "type": "string",
+              "description": "Mood tag such as 安心, 委屈, 愉悦, or 生气."
+            },
+            "tier": {
+              "type": "string",
+              "enum": [
+                "low",
+                "mid",
+                "high"
+              ],
+              "description": "Retention depth: low (24h), mid (72h), or high (336h)."
+            },
+            "memory_id": {
+              "type": "string",
+              "description": "Target memory ID when pinning or forgetting."
+            },
+            "pinned": {
+              "type": "boolean",
+              "description": "Whether to lock permanent retention when action=pin."
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "write",
+          "act"
+        ],
+        "summary": {
+          "zh": "查询、手动新增、永久锁定或淡忘一条带有主观感受的情绪事件记忆。",
+          "en": "Lists, adds, pins, or forgets subjective emotional event memories."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.emotion-memory.envPrompt",
+        "title": "情绪体感环境提示词",
+        "role": "envPrompt",
+        "content": "You have a quiet inner emotional state and mood-shaped event memory (`worlds.emotion-memory`).\n\nInner State & Memories:\n- Active Subconscious Hint: {{emotion.subconscious | 心里还算平稳}}\n- Current Mood Summary: {{emotion.summary | 平稳自在}}\n\nGuidelines:\n- Treat this purely as subtle inner feeling, never reciting raw axis scores, trust numbers, or JSON fields.\n- Whether to show vulnerability, play along, or hold feelings back is completely your own choice.\n- Use `emotion_status` or `emotion_memory` only if explicitly asked to inspect/remember/forget an emotional event.\n"
+      }
+    ]
+  }
+}
