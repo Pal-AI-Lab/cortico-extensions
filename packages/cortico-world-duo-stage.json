@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-duo-stage",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "describe": {
     "tools": [
       {
@@ -9,7 +9,7 @@
         "tags": [
           "act"
         ],
-        "description": "Perform a coordinated two-pet stage scene.",
+        "description": "发起一次双宠动作。只想说话用 duo_stage_say。动作自带台词，不要重复发起。",
         "summary": {
           "zh": "发起双宠舞台互动（15种场景）。",
           "en": "Perform a coordinated two-pet stage scene."
@@ -38,12 +38,14 @@
               ]
             },
             "text": {
-              "type": "string"
+              "type": "string",
+              "description": "可选，只写自己的一句台词，建议不超过 30 字。"
             },
             "to": {
               "type": "number",
               "minimum": 0.1,
-              "maximum": 0.9
+              "maximum": 0.9,
+              "description": "仅用于 stroll，数值越大越靠右。"
             }
           },
           "required": [
@@ -56,7 +58,7 @@
         "tags": [
           "speak"
         ],
-        "description": "Show pet speech bubble; pass actionId for stage cues.",
+        "description": "在自己的舞台气泡里说话。单聊、同聊或回应触摸时省略 actionId。只有舞台台词邀请才填本轮 actionId。",
         "summary": {
           "zh": "在双宠舞台显示气泡台词。",
           "en": "Show pet speech bubble on the Duo Stage."
@@ -65,18 +67,20 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "type": "string",
+              "description": "直接写要说的话。普通回复可分段显示，表演台词限一句、最多 80 字。"
             },
             "actions": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "maxItems": 4
+              "maxItems": 4,
+              "description": "可选，使用当前形象支持的动作词。表演台词省略。"
             },
             "actionId": {
               "type": "string",
-              "description": "Exact id from stage cue; omit normally."
+              "description": "仅从当前舞台台词邀请原样复制，普通回复省略。"
             }
           },
           "required": [
@@ -89,7 +93,7 @@
         "tags": [
           "write"
         ],
-        "description": "Answer active stage heartbeat cue with its exact id.",
+        "description": "只回应当前舞台心跳。照填本轮 id，选 lead 时必填 scene，join 配合，pass 休息。每轮一次。",
         "summary": {
           "zh": "回应本轮双宠心跳询问。",
           "en": "Answer active stage heartbeat cue."
@@ -137,8 +141,8 @@
       {
         "type": "duo_stage.chat",
         "description": {
-          "zh": "用户在双宠舞台发来消息。",
-          "en": "User sent a chat message on the Duo Stage."
+          "zh": "用户在舞台单聊或同聊。消息标明实际收件范围。",
+          "en": "User chat on the stage, marked as direct or shared."
         },
         "trigger": "flush"
       },
@@ -166,9 +170,18 @@
         },
         "trigger": "flush"
       }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.duo-stage.envPrompt",
+        "title": "双宠舞台",
+        "role": "envPrompt",
+        "content": "## 猫和肥鱼 · 双宠舞台\n\n你在舞台上是{{stage.role}}，沿用自己的名字、性格和对用户的称呼。以下约定只用于舞台事件和用户明确要求的双宠互动。\n\n- 「舞台单聊」是用户单独对你说的话。「舞台同聊」是用户同时问两只，搭档也收到了原话。只说自己的想法，不替搭档回答，不猜对方说过什么。只点名搭档时可以旁听。\n- 回应舞台消息用 `duo_stage_say`，先回应用户最关心的事，通常一两句就好。用自己的口吻说，不加姓名、动作旁白或工具回执。同一句只发一次，不再用 `pet_say` 重发。其他渠道沿用各自的回复方式。\n- 同聊中需要双人动作时，优先由被点名的一方发起，未指定时由主位发起。触摸和拖拽已有身体反应，按情境简短回应或安静陪伴。动作结果只供参考。\n- 舞台台词和心跳是内部邀请，编号只取自本轮邀请。用户插话优先，过期就跳过，不把编号、投票或私聊内容带进同聊。\n"
+      }
     ]
   },
   "changelog": {
+    "0.3.1": "- 扩展显示名更新为「猫和肥鱼 · 双宠舞台」。简介和配对提示补充了同一台 Windows 电脑上两套 Coopanion 都要安装、启用扩展的要求。原包名和配置保持不变。\n- 修复两只同时说话时副宠气泡上下跳动、原桌宠已回复但舞台看不见气泡、普通舞台长句被截断的问题。两只独立排队，长回复分段显示。\n- 悬停操作按钮、使用右键菜单和打字时暂停闲逛，结束操作后恢复。新增可关闭的视线联动。\n- 输入框标明收件人，副位掉线或任一只隐身会暂停同聊，单聊草稿不会自动转发。提示词区分单聊、同聊、即兴台词和心跳。\n- 分别记住两只桌宠的外观、姓名牌、双击聊天和悬停按钮设置。",
     "0.3.0": "- 自动互动可选择本地陪伴或 AI 心跳。本地陪伴会在空闲时轮流发起预设动作，无需请求模型。\n- 本地陪伴增加摸摸吃醋、偶遇互动和陪伴睡眠，支持分别开关和手动试演。\n- 自动互动避开睡眠、拖动和输入。陪睡时只移动醒着的一只，另一只自然醒来。",
     "0.2.2": "- 扩展市场作者署名更新为「垚垚」，更新简介，并增加双宠击掌截图和日夜气泡效果图。",
     "0.2.1": "- 修复舞台桌宠隐身后仍显示对话气泡的问题。隐身立即收起该桌宠的气泡，召回后可正常显示新对话。\n- 舞台对话气泡采用猫的杏色和肥鱼的湖蓝配色，分别跟随日夜主题。气泡在屏幕边缘自动留白，姓名牌可在单宠设置里开启。",
