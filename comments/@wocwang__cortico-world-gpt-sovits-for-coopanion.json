@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 128,
+  "total": 136,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BNmf4",
@@ -24,6 +24,62 @@
           "avatar": "https://avatars.githubusercontent.com/u/368245467?s=64&v=4",
           "body": "@wocwang 按你说的升级驱动后已经通了\n驱动 32.0.21025.2010 → 32.0.32029.2010（2026/11/18） 删 data\\home\\companion\\data\\gpt-sovits\\miopen（MIOpen 缓存，删后自动重建）→ 重启推理服务\n\n【现象：预热就失败，不是「服务没起来」】\n- 每次都是「GPT-SoVITS 推理服务就绪」→ 紧接着「GPT-SoVITS 预热失败 { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }」\n- 合成时同样：「GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }」\n- 时间点：00:45:06、01:05:09、01:07:10、01:20:16、01:20:46、01:22:18、01:22:48(×4)、01:24:14 —— 一次都没成功过\n- 对比：00:56 之后换云端（api.xiaomimimo.com）能正常出声，日志是「云端一句合成完」，所以问题只在本地 ROCm 这一档\n\n【data\\logs\\core.log 末尾节选】\n[01:19:35.447] INFO  已给托管运行时打上按需加载补丁\n[01:19:35.447] INFO  已给托管运行时插上显存上限钩子\n[01:19:35.567] INFO  已把 NLTK 语料同步进运行时\n[01:20:02.136] INFO  GPT-SoVITS 推理服务就绪\n[01:20:09.547] WARN  GPT-SoVITS 预热失败 { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }\n[01:20:16.456] WARN  GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n[01:20:28.430] INFO  GPT-SoVITS 推理服务就绪\n[01:20:39.554] WARN  GPT-SoVITS 预热失败 (×2) { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }\n[01:20:46.459] WARN  GPT-SoVITS 合成失败 (×2) { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n[01:22:09.720] INFO  GPT-SoVITS 推理服务就绪\n[01:22:13.809] WARN  GPT-SoVITS 预热失败 { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }\n[01:22:18.250] WARN  GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n[01:22:48.252] WARN  GPT-SoVITS 合成失败 (×4) { ... tier: 'rocm' ... }\n[01:24:14.933] WARN  GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n【另一条：gsv.cpp 那档的报错提示是误导的】\n引擎切「本地 · gsv.cpp 加速(实验)」时报「没有可用的 Vulkan 设备」，但系统 vulkaninfo --summary 能正常列出 RX 7800 XT（apiVersion 1.4.35x，AMD proprietary）；HKLM\\SOFTWARE\\Khronos\\Vulkan\\Drivers 是空的，AMD 的 ICD json 只在 DriverStore\\FileRepository\\amd_* 下，加载器靠默认路径也能枚举到，所以 Vulkan 本身没问题。\n真因在日志里：failed to open GGUF file '...\\runtime\\models\\gsv-cond-f16.gguf' (No such file) + 参考音频链 hubert/refcode/refenc 缺失 → engine load failed，最后那句 Vulkan 提示只是兜底文案。\n建议：①兜底文案改成真实原因（模型缺失）；②确认 gsv.cpp 的模型下载清单是否含 gsv-cond-f16.gguf 与 hubert/refcode/refenc；③runtime\\gsv\\ 目录里只有 gsv-server.exe + ggml-*.dll，没有自带 vulkan-1.dll。",
           "createdAt": "2026-12-12T17:33:44Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNpTJ",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@Lumie-77 想先确认一下：升级驱动并删掉 MIOpen 缓存后，ROCm 档现在到底能不能出声？\n\n你开头写「已经通了」，但后面列的失败日志时间（00:45–01:24）都在发帖之前，看起来更像升级前的记录，所以我这边不确定是已经好了，还是仍然每句都报 `miopenStatusInternalError`。\n\n- 如果已经好了：回我一句「好了」就行，我把这条按「驱动版本太旧」收尾。\n- 如果还在报：也回我一声，我这边给你一版把 MIOpen 搜索模式改成 HYBRID 的测试包；升级后第一次试听的那几行日志（就绪 → 预热/合成）也麻烦一起贴上来。\n\ngsv.cpp 那边你反馈的两个点我确认了，模型缺失和误导提示都会修；具体重装方式我整理好再回你。\n",
+          "createdAt": "2026-12-13T02:12:40Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNpT0",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@Lumie-77 gsv.cpp 那部分我核对过了，问题确实在我们这边，但和你猜的略有出入：\n\n1. 官方一键包（`GSV.CPP-win64-0.1.0.zip`）里模型是全的：`runtime/models/` 下有 `gsv-ar-q8`、`gsv-cond-f16`、`gsv-dit-f16all`、`gsv-hubert-f16`、`gsv-refcode`、`gsv-vocoder-f32`、`gsv-bert-f16`（另有 v5dev 那套）。**没有 `refenc` 这个文件，也没有自带 `vulkan-1.dll`**——Vulkan loader 本来就从系统/驱动来，你 `vulkaninfo` 能枚举到卡，说明这部分没问题。\n2. 你那个目录缺 cond / hubert / refcode，说明一键包解压不完整（或指向了别的构建）。但插件目前的目录检查只要求「models 里有任意一个 `.gguf`」，所以把半包放行了，这是我们的问题。\n3. 面板那句「没有可用的 Vulkan 设备」也是我们的问题：启动日志里通常先有 `ggml_vulkan: found ...`，再报 `failed to open GGUF ...`，错误提示先匹配了 Vulkan，把真正的缺模型盖掉了。\n\n修复已经在做，下一版会：\n- 目录检查要求完整的模型角色，缺哪个就在面板里列出来；\n- 模型缺失 / GGUF 打开失败优先于 Vulkan 提示，不再误报。\n\n你现在可以先这样恢复：\n1. 在「已安装模型」里卸载 gsv.cpp 一键包，或直接删掉安装目录（面板「已安装模型」里能看到位置，一般在 `data\\home\\runtimes\\gsv-cpp\\0.1.0`）；\n2. 重新点「安装」，等下载和解压完成；\n3. 确认 `runtime\\models` 下有上面那 7 个 gguf，再切到「本地 · gsv.cpp」。\n\n如果重装后还缺文件，把 `runtime\\models` 的文件列表发我。\n",
+          "createdAt": "2026-12-13T02:15:23Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNph3",
+          "author": "Lumie-77",
+          "avatar": "https://avatars.githubusercontent.com/u/368245467?s=64&v=4",
+          "body": "@wocwang ROCm档还是报miopenStatusInternalError",
+          "createdAt": "2026-12-13T03:08:40Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNpiy",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@Lumie-77 收到，那驱动这条可以排除了。现在重点查 `MIOPEN_FIND_MODE=FAST` 在 gfx1101 上的 immediate fallback。\n\n在等测试包之前，你可以先做一个 1 行改动验证（不用重装插件）：\n\n1. 完全退出 Coopanion；\n2. 打开插件安装目录下的 `src/server.ts`：\n   `<数据目录>\\extensions\\node_modules\\@wocwang\\cortico-world-gpt-sovits-for-coopanion\\src\\server.ts`\n   （在 `data\\extensions` 下搜 `server.ts` 也能找到，路径可能带 `.pnpm` 哈希）\n3. 找到这一行：\n   `env.MIOPEN_FIND_MODE = 'FAST';`\n   把 `'FAST'` 改成 `'HYBRID'`，保存；\n4. 重新打开 Coopanion，再点试听 / 念一句。\n\n- 如果能出声：说明是 FAST 的 immediate fallback 在 gfx1101 上选到了坏 solver，下一版我会改默认或加开关；\n- 如果还报 `miopenStatusInternalError`：说明不是搜索模式的问题，我按运行时 / MIOpen 继续查。\n\n麻烦顺便补两样：Windows 版本（`winver`），以及升级驱动后第一次试听的日志（「推理服务就绪」→「预热 / 合成」那几行）。测完把结果告诉我就行，gsv.cpp 那边重装后是否正常也顺便说一声。\n",
+          "createdAt": "2026-12-13T03:11:02Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNps0",
+          "author": "Lumie-77",
+          "avatar": "https://avatars.githubusercontent.com/u/368245467?s=64&v=4",
+          "body": "@wocwang 【补充：按你说的把 `env.MIOPEN_FIND_MODE` 从 'FAST' 改成 'HYBRID' 之后（2026-12-13 11:42，完全重启 Coopanion 再测）】\n- 结论：**还是报 miopenStatusInternalError**，唯一差别是搜索模式，说明不是 FAST 的 immediate fallback 选到坏 solver 这一步。\n- 日志（改的是 server.ts 第 140 行，其余字节没动）：\n  [11:42:24.753] INFO  GPT-SoVITS 推理服务就绪\n  [11:42:29.277] WARN  GPT-SoVITS 预热失败 { err: 'Error: tts failed: miopenStatusInternalError', backend: 'torch' }\n  [11:42:41.862] WARN  GPT-SoVITS 合成失败 { err: 'tts failed: miopenStatusInternalError', tier: 'rocm', streaming: 0 }\n- 顺带说一句：改这一行时插件会加载失败过一次（`server.ts:68:128 ERROR: Unterminated string literal`），是我编辑方式的问题，用备份还原后按字节替换就好了，跟插件无关。\n- 现在的状态：文件留着 HYBRID（等你回话再决定要不要改回去）；日常靠云端档出声。\nWindows 11 Pro，10.0.26300.10085，DisplayVersion 25H2\n- 如果需要我这边再提供什么（开 MIOpen 日志 / 指定 solver / 跑一遍最小复现），说一声。",
+          "createdAt": "2026-12-13T03:46:18Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNpv3",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@Lumie-77 收到，HYBRID 也一样报错，那 `MIOPEN_FIND_MODE` 这条就彻底排除了 —— FAST / HYBRID 只影响「挑哪个 solver」，你的错在更底层。也因此我原本要给你的「预热失败自动切 HYBRID」测试包对你没用，先不发了，免得白折腾一次安装。\n\n下一步我想把两件事分开：是 MIOpen 在 gfx1101 上根本跑不了卷积，还是 GPT-SoVITS 某几层的参数组合触发了它。麻烦跑个 30 行的小脚本，用运行时自带的 python，纯随机张量，不碰插件、不碰权重、不碰你的音频。\n\n**1. 进运行时目录**（里面同时有 `api_v2.py` 和 `runtime\\python.exe`）\n\n```powershell\ncd \"<Coopanion 安装目录>\\data\\home\\runtimes\\gpt-sovits\\e91506f-1\\rocm\"\n```\n\n找不到就在 `data\\home` 下面搜 `api_v2.py`。\n\n**2. 同目录存一个 `miopen-test.py`**\n\n```python\nimport torch\nimport torch.nn.functional as F\n\np = torch.cuda.get_device_properties(0)\nprint(\"torch\", torch.__version__, \"| hip\", torch.version.hip, \"| avail\", torch.cuda.is_available())\nprint(\"gpu\", torch.cuda.get_device_name(0), \"| arch\", getattr(p, \"gcnArchName\", \"?\"))\n\ndef conv2d(tag, dtype):\n    x = torch.randn(1, 32, 128, 128, device=\"cuda\", dtype=dtype)\n    w = torch.randn(64, 32, 3, 3, device=\"cuda\", dtype=dtype)\n    try:\n        y = F.conv2d(x, w, padding=1)\n        torch.cuda.synchronize()\n        print(\"[OK]  \", tag, tuple(y.shape))\n    except Exception as e:\n        print(\"[FAIL]\", tag, type(e).__name__, str(e)[:300])\n\ndef conv1d(tag, dtype):\n    x = torch.randn(1, 256, 512, device=\"cuda\", dtype=dtype)\n    w = torch.randn(256, 32, 3, device=\"cuda\", dtype=dtype)\n    try:\n        y = F.conv1d(x, w, padding=1, groups=8)\n        torch.cuda.synchronize()\n        print(\"[OK]  \", tag, tuple(y.shape))\n    except Exception as e:\n        print(\"[FAIL]\", tag, type(e).__name__, str(e)[:300])\n\ndef matmul(tag, dtype):\n    a = torch.randn(512, 512, device=\"cuda\", dtype=dtype)\n    try:\n        y = a @ a\n        torch.cuda.synchronize()\n        print(\"[OK]  \", tag, tuple(y.shape))\n    except Exception as e:\n        print(\"[FAIL]\", tag, type(e).__name__, str(e)[:300])\n\nconv2d(\"conv2d fp32\", torch.float32)\nconv2d(\"conv2d fp16\", torch.float16)\nconv1d(\"conv1d(groups=8) fp32\", torch.float32)\nconv1d(\"conv1d(groups=8) fp16\", torch.float16)\nmatmul(\"matmul fp32\", torch.float32)\nmatmul(\"matmul fp16\", torch.float16)\nprint(\"done\")\n```\n\n**3. 开 MIOpen 日志跑，输出落桌面**\n\n```powershell\n$env:MIOPEN_ENABLE_LOGGING=\"1\"; $env:MIOPEN_LOG_LEVEL=\"6\"\n.\\runtime\\python.exe miopen-test.py *> \"$env:USERPROFILE\\Desktop\\miopen-test.log\"\n```\n\n**回我这几样就够**\n\n- 开头两行（torch / hip 版本、卡名与 gcnArchName）和所有 `[OK]` / `[FAIL]` 行；\n- `MIOpen(HIP):` 里第一条 `Error` 前后各 30 行；\n- 日志太大就压成 zip，或者只给前 100 行 + 每个 `[FAIL]` 附近 30 行。\n\n**我要拿它区分三种情况，对应修法完全不同**\n\n| 结果 | 说明 | 对应修法 |\n| --- | --- | --- |\n| 只有 fp16 卷积失败，fp32 全 OK | MIOpen 在这张卡的 fp16 卷积上崩 | ROCm 档加「强制 fp32 卷积」或指定 solver，能救回来 |\n| matmul OK、卷积全失败 | 卷积实现（MIOpen）在 gfx1101 上不可用 | 先试切 solver 顶着，不行就让这张卡别再声称支持 |\n| 全失败（含 matmul） | 这版 ROCm / MIOpen 内核在 gfx1101 上根本跑不起来 | 7800 XT 从 ROCm 档名单摘掉，自动退 gsv.cpp / CPU，面板写明原因 |\n\n脚本里全是随机张量，不涉及你的音频和台词，日志也只有算子信息，可以放心贴。\n\n另外三件小事：\n\n1. `server.ts` 那行先改回 `'FAST'` 吧 —— HYBRID 也没用，留着反而和默认不一致，等定位完再动；\n2. gsv.cpp 重装后 `runtime\\models` 齐全了吗？能出声就先拿它日常用，别为这个耽误正常聊天；\n3. Windows 25H2（10.0.26300.10085）我记下了，这条先排除。\n",
+          "createdAt": "2026-12-13T03:58:40Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNp4N",
+          "author": "Lumie-77",
+          "avatar": "https://avatars.githubusercontent.com/u/368245467?s=64&v=4",
+          "body": "@wocwang 【补充：按你给的 miopen-test.py 跑完的结果（2026-12-13 12:37，运行时自带 python + MIOpen 日志）】\n- 环境：torch 2.14.0+rocm10.1.0 | hip 7.16.26385 | avail True；gpu AMD Radeon RX 7800 XT | arch gfx1101；MIOpen 3.6.1.39d8d603；日志里 `MIOPEN_FIND_MODE = DYNAMIC_HYBRID(5)`\n- 输出（原样，第 2236–2244 行）：\n  torch 2.14.0+rocm10.1.0 | hip 7.16.26385 | avail True\n  gpu AMD Radeon RX 7800 XT | arch gfx1101\n  [OK]   conv2d fp32 (1, 64, 128, 128)\n  [OK]   conv2d fp16 (1, 64, 128, 128)\n  [OK]   conv1d(groups=8) fp32 (1, 256, 512)\n  [OK]   conv1d(groups=8) fp16 (1, 256, 512)\n  [OK]   matmul fp32 (512, 512)\n  [OK]   matmul fp16 (512, 512)\n  done\n- 结论：**六个全 OK**，随机张量的 conv2d/conv1d(groups=8)/matmul 在 gfx1101 上都能跑。所以不是「MIOpen 在这张卡上根本跑不了卷积」，更像是 GPT-SoVITS 某几层的参数组合触发的。\n- 日志里值得注意的一点：`ParseAndLoadDb File is unreadable: ...\\bin\\gfx1101_30.HIP.fdb.txt`、`PredictSolver No TunaNet model available for gfx1101, falling back to WTI`、Winograd 两个 solver 的 WTI 估算是 -2（被排除），最后靠 `GetSolutionsFallback` 才拿到 2 个候选（ConvDirectNaiveConvFwd / GemmFwdRest）。",
+          "createdAt": "2026-12-13T04:37:24Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BNp5m",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@Lumie-77 这个结果很有价值——六个算子全 ok，说明不是 MIOpen 在 gfx1101 上整体不可用。配合你日志里那几条（`gfx1101_30.HIP.fdb.txt` 读不到、`PredictSolver` 没有 gfx1101 的 TunaNet 模型、Winograd 两个解被排除、最后只剩 `ConvDirectNaiveConvFwd` / `GemmFwdRest` 两个兜底解），基本可以判定是**某个特定形状只落到兜底 solver 上**，而其中一个在这张卡上直接 internal error。这也解释了为什么改 FIND_MODE 没用：没有 FindDb 时 FAST / HYBRID 都走同一批兜底解。\n\n所以还得拿到真正失败那一刻的 MIOpen 日志。插件现在把服务输出收在内存里、不落盘，只能麻烦你手动起一次服务，让日志直接进控制台：\n\n**1. 完全退出 Coopanion**（别让它自己再起一个服务占端口）\n\n**2. 开一个 PowerShell，进运行时目录并带 MIOpen 日志启动服务**\n\n```powershell\ncd \"<Coopanion 安装目录>\\data\\home\\runtimes\\gpt-sovits\\e91506f-1\\rocm\"\n$env:MIOPEN_ENABLE_LOGGING=\"1\"; $env:MIOPEN_LOG_LEVEL=\"6\"\n$env:MIOPEN_FIND_MODE=\"FAST\"\n$env:MIOPEN_USER_DB_PATH=\"<数据目录>\\gpt-sovits\\miopen\"\n$env:MIOPEN_CUSTOM_CACHE_DIR=\"<数据目录>\\gpt-sovits\\miopen\"\n.\\runtime\\python.exe -s -u api_v2.py -a 127.0.0.1 -p 9880 -c \"<数据目录>\\gpt-sovits\\tts_infer.rocm.yaml\" *> \"$env:USERPROFILE\\Desktop\\tts-miopen.log\"\n```\n\n- `<数据目录>` 就是你日志里那个 `data\\home\\companion\\data`；\n- 看到 `Uvicorn running on http://127.0.0.1:9880`（或 `Application startup complete`）就是服务起来了；\n- 如果报找不到权重 / `bert_base_path`，先把 Coopanion 正常开一次（让插件创建权重联接）再退出来重跑这一步。\n\n**3. 打开 Coopanion，把接入方式切到「已经在跑服务」**，地址填 `http://127.0.0.1:9880`，点「测试连接」通过后，点一次「试听」。这次会失败，正常，我就是要这次失败。\n\n**4. 回控制台按 Ctrl+C 停服务**，把桌面上的 `tts-miopen.log` 发我。\n\n**日志我只要两段**\n\n- 搜 `miopenStatusInternalError`（或 `Error`）那一条，前后各 40 行；\n- 控制台最后 60 行 —— Python 的 traceback 会指出是哪一层 conv，比 solver 名字有用得多。\n\n文件太大就 `Get-Content \"$env:USERPROFILE\\Desktop\\tts-miopen.log\" -Tail 400` 的结果发我也行。测完把接入方式切回「托管」即可。\n\n拿到这段我就能定修法了：如果是某层 conv 的 layout / 形状触发兜底解崩，可以在插件侧加环境变量把那个 solver 关掉（`MIOPEN_DEBUG_CONV_*` 这一类），不用重打运行时；如果是 MIOpen 自身在 gfx1101 上的 bug，那就只能把 7800 XT 从 ROCm 档撤下来，改走 gsv.cpp。\n",
+          "createdAt": "2026-12-13T04:43:43Z"
         }
       ]
     },
