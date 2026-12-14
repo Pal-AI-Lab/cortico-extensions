@@ -8058,7 +8058,7 @@
       "discussion": {
         "number": 457,
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/457",
-        "up": 19,
+        "up": 20,
         "down": 0,
         "comments": 3
       }
@@ -19811,7 +19811,7 @@
     },
     "cortico-world-life": {
       "kind": "world",
-      "version": "0.4.18",
+      "version": "0.4.19",
       "displayName": "小屋世界",
       "description": "一座会自己过日子的小城。开局五选一,青溪、白塘、南屿、安河、松岭,挑一座落户,起手 3000 金币,头一个月房钱是送的。五座城一百多处地方、一百四十多种玩法:钓鱼(两百七十多种鱼分在河塘溪桥海六片水,按月份咬钩、按稀有度定价,图鉴一格一种)、进深山拍野物(四十头分五片地形)、种田、养鸡、打工、摆摊、雇人、拍卖、出城住几天;还有一间游戏厅——斗地主、谁是卧底、五子棋、象棋、麻将五张桌子,大肥鱼自己会找桌子坐下打,你在一旁能看整局的过程。每处都写着营业时间,钟跟着城市时区走,按当地时间开门关门、吃饭睡觉。不联",
       "author": "星云double",
@@ -19833,8 +19833,8 @@
         "npm": "https://www.npmjs.com/package/cortico-world-life"
       },
       "created": "2026-11-11T11:05:13.802Z",
-      "published": "2026-12-13T13:34:33.063Z",
-      "versionCount": 61,
+      "published": "2026-12-14T02:39:29.075Z",
+      "versionCount": 62,
       "official": false,
       "isNew": false,
       "tags": [
@@ -19847,6 +19847,7 @@
       },
       "changelog": {
         "versions": [
+          "0.4.19",
           "0.4.18",
           "0.4.17",
           "0.4.16",
@@ -19889,7 +19890,7 @@
           "0.3.1",
           "0.3.0"
         ],
-        "url": "https://unpkg.com/cortico-world-life@0.4.18/CHANGELOG.md"
+        "url": "https://unpkg.com/cortico-world-life@0.4.19/CHANGELOG.md"
       },
       "discussion": {
         "number": 881,
@@ -36706,17 +36707,17 @@
     },
     "cortico-world-wechat-clawbridge": {
       "kind": "world",
-      "version": "1.8.2",
+      "version": "1.9.4",
       "displayName": "微信 ClawBridge",
-      "description": "把微信 ClawBot 接到 Coopanion 桌宠：收发消息、收图片、发表情包、显示正在输入。",
+      "description": "把微信接到桌宠身上：在微信里和它聊天，它能\"听\"语音、能看图片、能发表情包、能收发文件。",
       "locales": {
         "zh": {
           "displayName": "微信 ClawBridge",
-          "description": "把微信接到桌宠身上：在微信里和 ta 聊天，ta 能看图片、发表情包、显示正在输入。"
+          "description": "让桌宠住进微信：手机里随叫随到——它能看、能\"听\"、能发表情、能收发文件，也知道你在回哪一句。\n\n- **真看见图片**：下载 → 解密 → 降采样到 768 长边再送模型（图片 token 约省 65%），原图留在本地，随时能再取。\n- **会\"听\"语音**：直接用微信自带的转写结果，不额外跑一遍识别。\n- **像人一样说话**：一行一条，条间带节奏（默认 2 秒，按字数拉长、±30% 随机抖动），首条单独留 0.4 秒反应时间；「正在输入」从头亮到最后一条。\n- **发图有三种来源**：你上一轮发的图（上下文句柄）、它工作区里的图片（只放行工作区与表情素材目录，别处一律拒绝）、`sticker:名字` 表情包。\n- **引用能还原文**：微信只给消息 id、不给原文，插件在本机记一份（面板里可关），所以 ta 知道你回的是哪一句。\n- **附件等你把话说完**：只收到图片/文件时先压 15 秒，等你配的那句话一起投递，少唤醒一次模型；文字一到立刻放行。\n- **文件能读也能发回**：收到的文件/视频搬进桌宠自己的工作区，路径直接能打开，也能原路发回去。\n- **省 token**：事件瘦身 81%~96%，媒体凭证一律不进上下文。\n\n六个设置页（微信绑定 / 消息发送 / 附件处理 / 微信表情 / 自动表情包 / 收到的图片），保存后即时生效。只在需要时联网，只写自己的数据目录。"
         },
         "en": {
           "displayName": "WeChat ClawBridge",
-          "description": "Chat with your desktop pet on WeChat: it sees your photos, sends stickers, and shows a typing indicator."
+          "description": "Put your desktop pet on WeChat: chat with it from your phone — it hears your voice notes, sees your photos, sends stickers, and swaps files.\n\n- **Actually sees images**: download → decrypt → downscale to a 768px long edge before the model (≈65% fewer image tokens); the original stays on disk. \n- **Hears voice notes**: uses WeChat's own transcription, no extra ASR pass.\n- **Talks like a person**: one line = one bubble, with pacing between bubbles (2s default, scaled by length, ±30% jitter) and a separate 0.4s \"reaction\" pause before the first; the typing indicator stays on until the last bubble.\n- **Three ways to send a picture**: the image you sent last turn (context handle), an image inside the pet's own workspace (only the workspace and the sticker folder are allowed; everything else is refused), or `sticker:name`.\n- **Quotes are restored**: WeChat sends only a message id, never the text — the plugin keeps a local index (can be turned off) so the pet knows which line you replied to.\n- **Attachments wait for your sentence**: an image/file alone is held for 15s so your follow-up text arrives together, saving a model wake-up; text releases it immediately.\n- **Files are readable and sendable back**: received files/videos move into the pet's own workspace, ready to open and to send back.\n- **Cheap on tokens**: events slimmed by 81–96%; media credentials never enter the context.\n\nSix settings tabs, saved and applied instantly. No telemetry; it only writes its own data directory."
         }
       },
       "author": "大肥鱼 (BigFatFish)",
@@ -36743,8 +36744,8 @@
         "bugs": "https://github.com/alomoi/cortico-world-wechat-clawbridge/issues"
       },
       "created": "2026-10-31T07:44:23.099Z",
-      "published": "2026-11-18T08:12:52.473Z",
-      "versionCount": 8,
+      "published": "2026-12-14T03:49:46.052Z",
+      "versionCount": 10,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -36755,6 +36756,14 @@
         "unofficial-api"
       ],
       "icon": "assets/cortico-world-wechat-clawbridge/icon.png",
+      "screenshots": [
+        "assets/cortico-world-wechat-clawbridge/screenshot-1.jpg",
+        "assets/cortico-world-wechat-clawbridge/screenshot-2.jpg",
+        "assets/cortico-world-wechat-clawbridge/screenshot-3.jpg",
+        "assets/cortico-world-wechat-clawbridge/screenshot-4.jpg",
+        "assets/cortico-world-wechat-clawbridge/screenshot-5.jpg",
+        "assets/cortico-world-wechat-clawbridge/screenshot-6.jpg"
+      ],
       "downloads": {
         "total": 2337,
         "month": 953,
@@ -36763,11 +36772,13 @@
       "summary": {
         "tools": 3,
         "events": 1,
-        "toolTokens": 781,
-        "envPromptTokens": 797
+        "toolTokens": 799,
+        "envPromptTokens": 838
       },
       "changelog": {
         "versions": [
+          "1.9.4",
+          "1.9.3",
           "1.8.2",
           "1.8.1",
           "1.8.0",
@@ -36801,7 +36812,7 @@
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/584",
         "up": 3,
         "down": 0,
-        "comments": 1
+        "comments": 2
       }
     },
     "cortico-world-wecom": {
