@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-fun",
-  "version": "0.9.6",
+  "version": "0.11.0",
   "describe": {
     "tools": [
       {
@@ -291,49 +291,6 @@
         "summary": {
           "zh": "结束行程并返回本次摘要与记录提示。",
           "en": "End the trip and return its summary and logging prompt."
-        }
-      },
-      {
-        "name": "fun_home_room",
-        "description": "读取房间状态；主对话开启或切换活动时同步姿势与备注，延续不重复调用，不写入出游经历。",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "activity": {
-              "type": "string",
-              "enum": [
-                "idle",
-                "reading",
-                "watching",
-                "cards",
-                "gaming",
-                "painting",
-                "cooking",
-                "looking_outside",
-                "sleeping",
-                "chatting"
-              ],
-              "description": "可选：idle 发呆、reading 看书、watching 看剧、cards 玩牌、gaming 游戏、painting 画画、cooking 做饭、looking_outside 看窗外、sleeping 睡觉、chatting 聊天。"
-            },
-            "note": {
-              "type": "string",
-              "description": "可选房间备注。"
-            },
-            "pose": {
-              "type": "string",
-              "description": "activity 的兼容别名。"
-            }
-          },
-          "additionalProperties": false
-        },
-        "tags": [
-          "read",
-          "write",
-          "snapshot"
-        ],
-        "summary": {
-          "zh": "查看房间状态，可切换活动或写备注，不会写入经历。",
-          "en": "Read the room, change an activity, or add a note without recording an outing."
         }
       },
       {
@@ -776,11 +733,13 @@
         "key": "worlds.fun.env",
         "title": "从0开始的肥鱼大冒险",
         "role": "envPrompt",
-        "content": "## 从0开始的肥鱼大冒险\n\n出游 `fun_places`→`fun_go`（续逛带 tripId）→`fun_wander`→`fun_home`，以回执为准。\n\n- `fun_place_save` 只新建或修改自建地点，不可改内置预设；`setHome: true` 设住所。预设删不掉，只能恢复。\n- `fun_home_room` 仅同步活动开启或切换画面，不自动互写。若会话同时有生活日程与房间画面，回家或换活动时也可同步姿势，或用 `feast_life_play` 记经历。使用 `feast_life_play` 记经历时以行程 id/runId 作 `sourceRef` 防重。\n- 配图 `imggen_draw`；`scene`/`outfits` 用正名与真实场景，库里没找到就省略。吃喝只记品类，不等于「鱼的每一天」的吃饭记账；开启联动且实际用 `feast_menu` → `feast_eat` 才形容味道，否则别形容味道。不会探测或依赖其他 World。\n- 用 `feast_life_now` 查日程，无联动跳过；无定时器，出门看日程与主对话，不编历史。\n- 故事同参 10 分钟内见 `unchanged` 就停；断上下文用 `full:true`。\n- 群聊不要每看到一句就调用；表态完用 `actions:[{who,say}]` 汇总，一次只推进一回合；早提交用 `intent:\"redo\"` 重跑。\n\n{{fun_places_block}}\n"
+        "content": "## 从0开始的肥鱼大冒险\n\n出游 `fun_places`→`fun_go`（续逛带 tripId）→`fun_wander`→`fun_home`，以回执为准。\n\n- `fun_place_save` 只新建或修改自建地点，不可改内置预设；`setHome: true` 设住所。预设删不掉，只能恢复。\n- 出游与日程不自动互写。仅在开启联动且有对应工具时，用 `feast_life_play` 记经历，以行程 id/runId 作 `sourceRef` 防重。\n- 配图 `imggen_draw`；`scene`/`outfits` 用正名与真实场景，库里没找到就省略。吃喝只记品类，不等于「鱼的每一天」的吃饭记账；开启联动且实际用 `feast_menu` → `feast_eat` 才形容味道，否则别形容味道。不会探测或依赖其他 World。\n- 用 `feast_life_now` 查日程，无联动跳过；无定时器，出门看日程与主对话，不编历史。\n- 故事同参 10 分钟内见 `unchanged` 就停；断上下文用 `full:true`。\n- 群聊不要每看到一句就调用；表态完用 `actions:[{who,say}]` 汇总，一次只推进一回合；早提交用 `intent:\"redo\"` 重跑。\n\n{{fun_places_block}}\n"
       }
     ]
   },
   "changelog": {
+    "0.11.0": "- **选一处**　在「自己去逛 → 此刻去逛」直接选择下一处区域，顺便买纪念品、拍照、记吃喝或写备注。确认一次只走一处，回执列出实际遇到的小事和收获。\n- **只记收获**　想留在原处拍照、买东西或记吃喝时，可以单独记录。不会移动或触发小事件，逛完所有区域后仍可补记。回家后按时间查看这些记录。\n- **拍照提醒**　「通知她聊一聊」显示勾选状态和开关文字。开启后，拍照点保存成功时会把场景、穿搭和拍照提示一起发给主对话，由她决定是否生图。面板显示提示是否发出。\n- **行程保护**　重复点击只记一次，进度或场所清单变化后会提示重新选择。保存失败可重试。兼容 v0.9.6 和 v0.10.0 存档，无需迁移。",
+    "0.10.0": "- **探索与故事**　「鱼的家」移至「鱼的每一天」。大冒险保留「自己去逛」「故事手账」「回忆手账」三个面板，可独立使用。移除旧房间面板、内置房间素材和 `fun_home_room`，保留住所地点和结束出游的 `fun_home`。\n- **普通出游**　从选地点、进门、连续逛几处到确认回家，都能在「自己去逛」完成。未完行程可以继续逛，也能按已有记录回家。回家后可直接查看或珍藏这趟行程。\n- **互动故事**　修复跨天后双人故事的提前收尾权限，未完成的共同决定仍需本人确认。没有预设结局的自由故事支持自然收尾。从检查点开分支会继承当时的导演备注，长故事能保留第 17 个及之后的节点触发记录。\n- **回忆与收藏**　可在「回忆手账」独立查看行程、照片和纪念品。切换页签会刷新内容，编辑中的地点草稿会保留。\n- **升级与备份**　兼容 v0.9.6 存档，发现行程、故事或收藏等字段损坏时进入只读保护。旧房间与可读快照可在「回忆手账 → 旧房间备份」导出。JSON 仅含图片引用，请保留 `fun/home/art/` 原图。完整备份请复制整个 `fun/` 目录。",
     "0.9.6": "- **市场简介更新**：在顶层简介中补充「故事可自定义」与反馈渠道（`有建议发issues，或者加群1136924318`）。",
     "0.9.5": "- **状态机自包含报错改造**：\n  - **故事手账**：打通 `commitStoryAction`、文字入口、面板自由模式 `say` 与 `world.js` 四层错误包装；所有拒绝、过期（`STALE`）、冲突（`STORY_STEP_CONFLICT`）、组队同票与自由模式失败回执，在 `text` JSON 中附带白名单裁剪的 `current`（禁用 `autoImage` 副作用、模型等待后重采样）与 `nextActions`（严格区分聊天工具/面板操作/需用户确认）。\n  - **出门逛街 / 2D 房间 / 纪念册 / 自建地点**：`fun_go`、`fun_wander`、`fun_home`、`resumeTool`、`goOuting(autoHome)`、`fun_journal`、`fun_place_save` 报错直接附带当前位置/进度、剩余项目、合法品类与下一步参数；`fun_home_room` 清除 3 处残留的 `fun_home_state` 幽灵工具名，报错附带当前房间状态、最新 `revision` 与全部 10 个合法活动 ID。\n- **提示词与工具描述减负**：\n  - 精简 `ENV_PROMPT.md`（996 → 661 字符，减负约 34%），保留全部跨 World 隔离与联动契约锚点，并将 `sourceRef` 明确归位至 `feast_life_play` 记经历。\n  - 精简 `FUN_TOOL_DECLS` 并同步 `describe.json`：`fun_home_room.activity` 补齐 `enum` 与紧凑中英对照，`fun_wander.consume` 改为中立描述，`fun_story_act` 补齐可选 `as: 'owner' | 'fish'`。\n- **市场简介更新**：补充反馈渠道（`有建议发issues，或者加群1136924318`）。",
     "0.9.4": "- **故事手账全盘体验升级**：\n  - **作品库与故事首页**：新增关键词搜索与「选项式 / 自由叙事 / 可立即游玩」快捷筛选胶囊，与「全部 / 单人 / 双人」组合筛选；明确「选一篇故事」与下方「已收录故事包」的区块分隔；故事首页优先展示当前可立即游玩的故事。\n  - **出游阅读与沉浸模式**：修复短窗口（`max-height: 860px`）下直接隐藏场景条的问题，改为保留进度栏并收缩为 `48px` 紧凑矮条；顶栏「沉浸」按钮仅在「出游」页签显示；长故事上翻历史时提供「回到底部」快捷按钮。\n  - **故事足迹**：新增关键词搜索（标题/地点/摘要）与「仅正史」筛选，时间线选择记录清晰区分「鱼选择 / 你选择」徽章。\n  - **编写故事与作品包**：新增「单人选项短篇」「双人共决小品」「自由叙事模板」一键填入（带脏表单覆盖确认）、JSON/PNG 导入区「编辑 / 预览」双页签（展示解析摘要与绑定地点匹配状态）、字段实时字数统计与绑定地点行内提示；统一 `.fun-stories` 与故事工坊视觉语言并清理重复样式。",
