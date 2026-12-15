@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "name": "cortico-world-dafeiyu",
+  "version": "0.2.0",
+  "describe": {
+    "tools": [],
+    "events": [
+      {
+        "type": "dafeiyu.proactive.scheduled",
+        "description": {
+          "zh": "到了主人设定的每天定时问候时刻（主动消息开启且桥在线时由大肥鱼桥推出）。",
+          "en": "A scheduled greeting time set by the user has arrived (pushed by Dafeiyu Bridge while proactive messages are on and the bridge is online)."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "dafeiyu.proactive.idle",
+        "description": {
+          "zh": "主人一段时间没有在桌宠里互动了，大肥鱼桥给大肥鱼一次主动搭话的机会。",
+          "en": "The user has not interacted with the pet for a while; Dafeiyu Bridge offers Dafeiyu a chance to start a chat."
+        },
+        "trigger": "flush"
+      }
+    ]
+  },
+  "changelog": {
+    "0.2.0": "- 新增**主动消息（定时问候 + 空闲互动）**，默认关闭；由 World 扩展自己在 Coopanion 里按时钟调度，**不需要升级 AstrBot 桥插件**（仍为 0.8.0，供应商仍为 0.1.1）。\n  - 定时问候：`worlds.dafeiyu.proactive.times`，默认 `09:00, 21:00`（逗号分隔，最多 24 个时刻）。到点后 15 分钟内若桥不在线，恢复在线后补发；同一天同一时刻只发一次。\n  - 空闲互动：`worlds.dafeiyu.proactive.idleMinutes`（默认 `0` = 关闭）。主人在桌宠里这么久没说话、没点没摸（也没有主动消息发出）之后，大肥鱼可以自己找主人搭话一次；主人一互动就重新计时；安静时段 `quietStart`–`quietEnd`（默认 `23:00`–`08:00`）内不发（只约束空闲互动，不约束定时问候）。\n  - 每天合计上限 `maxPerDay`（默认 5，1–20）；定时到点时优先发定时；只对 `online` 状态生效。\n  - 发出的事件是 `dafeiyu.proactive.scheduled` / `dafeiyu.proactive.idle`（`trigger: 'flush'`），由现有的模型通道交给 AstrBot，大肥鱼用自己的口吻开口；桥只把它当普通的桌宠事件（`[主动问候]` / `[主动互动]`），不会提到定时、系统或提示词。\n  - 面板新增「主动消息」卡片（开关、每天时刻、空闲互动、今日已发、下次定时 / 下次空闲、上次主动）；配置表单新增 6 个键；`status` 快照新增 `proactive` 字段。\n  - 自测：proactive 纯逻辑 23 项 + World 调度 16 项 + 面板渲染 4 项，全部通过。World 面板版本 → 0.2.0；AstrBot 插件 0.8.0 与供应商 0.1.1 不变。",
+    "0.1.9": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.8.0：接入桌宠的 `pet_see_self`（看自己）。只有当 Coopanion 这次请求里真的带着 `pet_see_self` 时，桥才把它作为 AstrBot 工具注入，并追加「看自己」的使用说明；调用它后本轮正文不冒泡，等 Coopanion 真正拍完并把回执文字 + 自己此刻的 PNG 送回来，桥通过 `/api/blob` 取回图片，作为新的 AstrBot 回合连同回执一起交回模型（失败回执「[pet_see_self 没执行] …」也会照实转达）。自测新增「看自己」的声明 / 注入 / handler / HTTP 全链路（成功看到图与失败看不到图两条路径），总计 460+ 项全部通过。预期插件版本 → 0.8.0，World 面板版本 → 0.1.9。供应商扩展不变（0.1.1）。",
+    "0.1.8": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.7.1：修复电脑操作截图等较大附件取回不完整的问题。桥从 Coopanion `/api/blob` 下载附件时改为分块读到 EOF（超过 24 MB 上限才放弃），不再因一次读取被截断而把图片/语音存成损坏文件（真机上 180 KB 截图曾被截断，导致 AstrBot 报「Model image preparation failed (OSError)」，大肥鱼只能凭文字猜屏幕内容）。\n- 自测新增「分块传输的 180 KB JPEG 字节完整、能被 PIL 完整解码、临时文件已清理」，总计 438 项全部通过。预期插件版本 → 0.7.1，World 面板版本 → 0.1.8。供应商扩展不变（0.1.1）。",
+    "0.1.7": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.7.0：**电脑操作（CUA）**。在 Coopanion 的桌宠设置里启用「电脑操作」后，大肥鱼可以在主人允许时调用桌宠的电脑操作工具：截图、放大看局部、点击、移动、拖拽、按下/抬起鼠标、滚轮、输入文字、按键、列出/聚焦窗口、等待，以及打开电脑操作设置（`pet_cua_open_settings`）。工具由桌宠真正执行，权限仍由 Coopanion 逐次询问主人；桥只负责把 AstrBot 的调用转给桌宠，并把桌宠送回来的真实结果（文字，和可选的屏幕截图）交回 AstrBot 的下一轮。\n- 接入方式：桥在桌宠请求里只注入 Coopanion 这一轮给出的电脑操作工具（不用就一个都不注入），并只在给出可执行电脑操作工具时把桌宠环境里的「电脑操作」说明一并传进 AstrBot 系统提示；每个工具调用返回占位回执，真正的结果由桌宠执行完毕后经下一条消息回来。同轮排在电脑操作调用后面的其它动作会被忽略（由结果回来的新回合决定下一步）；电脑操作调用之前的桌宠动作（`pet_act` 等）照常先执行。调用电脑操作的那一轮不冒泡，结果回来后模型可以继续调用下一个电脑操作或直接说话。\n- 截图以 Coopanion 回执里的 blob 句柄经 `/api/blob` 取回，作为图片附件交给 AstrBot（模型需支持图片输入）；取不到时提示模型「没看到」而不是假装看到。电脑操作与桌宠工具共用每轮最多 8 个调用的上限。\n- 新增自测（电脑操作参数清洗、工具注入、从截图回执到说话的完整往返等），总计 434 项全部通过。预期插件版本 → 0.7.0，World 面板版本 → 0.1.7。供应商扩展不变（0.1.1）。",
+    "0.1.6": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.6.1：新增「残留私有协议标记清理」。当 AstrBot 里带有私有协议标记的插件（例如 `private_companion` 的 `<pc_reaction_expression>…</pc_reaction_expression>`）被停用或异常时，模型回复里可能残留这类标记；桥在把回复交给桌宠前会把它们清掉（含未闭合、自闭合、全角括号与 HTML 实体转义写法，以及 `<pc_closing>` / `<pc_boundary_flag>` 标签），桌宠自己的动作标记（`<眨眼>`、`【开心】` 等）和普通文本不受影响。\n- 在最小插件集（只启用 AstrBot 保留插件 + 桌宠桥，其余 13 个插件全停用）和全量插件两种环境下实测：纯说话与 `pet_act` 工具调用均正常；新增 34 项相关自测，总计 350 项全部通过。\n- 预期插件版本 → 0.6.1，World 面板版本 → 0.1.6。供应商扩展不变（0.1.1）。",
+    "0.1.5": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.6.0：**多模态输入**。桌宠里主人发来的图片、表情包不再只留一行占位标记——桥插件按事件里的 `[blob …]` 句柄到 Coopanion 的 `/api/blob` 取回原图，存成本地临时文件后作为 AstrBot 的图片附件交给大肥鱼（需要所用模型支持图片输入，例如 DeepSeek）；语音原声（`[voice] … 内容在下面的录音里` + 音频 blob）作为语音附件送进 AstrBot，若 AstrBot 配置了语音转文字（STT）供应商即可转写，否则模型只会看到音频占位符。附件最多 8 个、单个 ≤24 MB，事件结束后临时文件立即删除。\n- 插件新增可选配置 `coopanion_url`（默认 `http://127.0.0.1:17788`），用于向 Coopanion 的 `/api/blob` 取附件；同时支持 `image/*`（png/jpeg/webp/gif/bmp）与 `audio/*`（wav/mp3/ogg/webm/m4a/aac/flac）。\n- 新增 100 余项多模态自动化自测（总计 316 项全部通过）；预期插件版本 → 0.6.0，World 面板版本 → 0.1.5。供应商扩展不变（0.1.1）。",
+    "0.1.4": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.5.0（发布前脱敏与配置改进）：`owner_id` 不再写死、改为必填；`platform_id`、`self_id` 可自动发现/探测；令牌默认放在 AstrBot 插件数据目录（`token_file` 可改）；新增 `log_content` 日志开关（默认关闭，日志不再记录聊天原文、回复或工具参数片段）。随包 `astrbot/` 源码与 zip 同步更新。\n- 预期插件版本 → 0.5.0，预期供应商版本 → 0.1.1；添加扩展市场标签 `external-setup`、`apps`、`experimental`；README 更新（去掉本机环境信息，补充隐私/安全说明，修正面板 RPC 路径）。\n- 桌宠世界面板的版本号变为 0.1.4。",
+    "0.1.3": "- 稳定性加固（配套桥接插件 `astrbot_plugin_coopanion_bridge` 0.4.1）：动作队列并发保护、JSON 请求校验、AstrBot 返回的动作白名单过滤、同一事件帧重试去重（不重复调用 AstrBot）、工具参数数值校验（非有限数/越界）修复、日志在异常条目下不再崩溃；新增 214 项自动化自测（`_bridge_selftest.py`，不进 npm 包）全部通过。\n- 桌宠世界面板的版本号变为 0.1.3，预期插件版本 0.4.1。",
+    "0.1.2": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.4.0：AstrBot 现在能直接控制桌宠——用 `pet_act` 做表情和动作、`pet_move_to` 挪位置、`pet_quiet` 安静一会儿、`pet_set` 换形象/桌面配色/游走/打盹时长、`pet_ask` 主动提问；AstrBot 的提示词里会得到当前桌宠的词表和形象说明（取自 Coopanion 系统提示里的「桌宠」环境段，电脑操作段不会注入）。预期插件版本随之为 0.4.0，随包 `astrbot/` 目录同步更新。\n- 桌宠世界面板的版本号变为 0.1.2。",
+    "0.1.1": "- 修复面板脚本 `dist/webui.js` 里一个模板字符串的语法错误（此前页面会显示「面板产物加载失败」）。\n- 配套桥接插件更新到 `astrbot_plugin_coopanion_bridge` 0.3.1（AstrBot 把回复转成 TTS 语音时，桥改从 `Record.text` 取回原文，桌宠气泡不会变空）；预期插件版本随之为 0.3.1，插件版本不匹配时页面仍会提示。",
+    "0.1.0": "首个版本。\n\n- 新的 Coopanion World 扩展「大肥鱼桥」：在「World 扩展 → 我的 World」里出现，默认停用，点开关后接入。\n- 状态灯「AstrBot 桥」：轮询 AstrBot 桥接插件的 `/health`，区分检查中 / 在线 / 连不上，悬停显示版本与延迟或错误原因。\n- 页面「桥接状态」：显示桥接地址、上次检查时间与延迟；列出三个组件的版本与状态；用法说明与工作流程；「重新检查」按钮；每 15 秒自动刷新（面板打开期间）。\n- 配置表单：`桥接地址`（默认 `http://127.0.0.1:6198`，热生效）与 `状态检查间隔（秒）`（默认 15，范围 5–300）。\n- 随包附带 AstrBot 侧桥接插件 `astrbot_plugin_coopanion_bridge` v0.3.1 的源码与安装压缩包（`astrbot/` 目录）。\n  - 0.3.1：AstrBot 若把回复转成了语音（TTS，消息段变成 `Record`），桥从 `Record.text` 取回原文，桌宠气泡不会变空。\n  - 0.3.0：`/health` 回包加入 `plugin` / `version` / `since` 字段，供本面板显示在线版本。\n- 配套的模型供应商扩展为另一个 npm 包：`cortico-provider-dafeiyu` 0.1.0。\n- 支持中文 / English 界面文案与简介（`locales.zh` / `locales.en`），提供 `icon.svg` 与 `describe.json`。"
+  }
+}
