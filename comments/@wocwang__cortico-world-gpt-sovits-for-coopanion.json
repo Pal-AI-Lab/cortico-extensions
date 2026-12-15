@@ -2,8 +2,15 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 136,
+  "total": 137,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BN4CO",
+      "author": "wocwang",
+      "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+      "body": "**0.13.6 已发布**，情绪参考音频这条线收尾了。\n\n- **情绪参考**：面板「音色」→「本地音色」→ 当前音色下面的「情绪参考」区，每个音色最多 6 条 3–10 秒 WAV + 台本（台本默认取音频文件名）。可以手动选用一种；也可以打开「模型自主判断情绪」让模型按句挑（开启后手动选择不生效）。预设音色只读。\n- **可切回默认参考**：情绪列表顶部新增「默认参考」，点「选用」就回到基础参考，不用再靠删情绪。\n- **QQ**：QQ Bot 渠道不用配置，模型按句自带情绪；旧 qq-final 的请求参数是静态的，对接区新增「TTS 额外参数（情绪）」+ 一键复制（`{\"emotion\":\"开心\"}`），粘到那边的「TTS 额外参数」就能固定一种情绪。「音色」现在优先填自定义音色名。\n- **修复**：台词里出现未闭合的 `【` 时，后半句会被整段吞掉，听起来就是「每句只念了前面一段」，这版已修。\n- 0.13.4 / 0.13.5 的改动也包含在内：自备权重支持点框选择和拖拽分片上传（保留原文件名），删除音色或换权重时清理没被引用的上传副本。\n\n**安装**：npm 上的包还停在 0.10.5（发布鉴权没过），请从 Release 下 tgz：\nhttps://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/releases/tag/v0.13.6\n在 `data\\extensions` 里执行 `corepack pnpm add \"file:<tgz 的绝对路径>\"`，装完完全退出再重开 Coopanion。\n\n反馈问题时麻烦带上版本号、引擎和档位，以及日志里带「一句合成完」的那几行，好定位。\n",
+      "createdAt": "2026-12-15T07:26:28Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BNmf4",
       "author": "Lumie-77",
@@ -774,7 +781,7 @@
         {
           "id": "DC_kwDOVLPtGM4BJUU5",
           "author": "limulusama626",
-          "avatar": "https://avatars.githubusercontent.com/u/348209565?s=64&v=4",
+          "avatar": "https://avatars.githubusercontent.com/u/348209565?s=64&u=32fc64f96c60e8dd5dc84933a7d519d3505b63f3&v=4",
           "body": "我也是，解压出来差个ar",
           "createdAt": "2026-10-27T15:04:16Z"
         },

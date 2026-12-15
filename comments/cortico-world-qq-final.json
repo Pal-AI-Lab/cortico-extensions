@@ -2,8 +2,24 @@
   "schema": 1,
   "name": "cortico-world-qq-final",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/46",
-  "total": 35,
+  "total": 37,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BN36w",
+      "author": "YuukiTanuku",
+      "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
+      "body": "我不理解为什么批量投递会多了满后七分钟再投递这个选项，是不是有点太长了，还不能取消。\n\n我想的是，没满多少多少信息，鱼就会去看一眼群消息，看看有什么消息可以吐槽。结果现在等七分钟再来都没啥机会吐槽接话了。\n\n而且批量投递主动吐槽后会回归沉默状态，不同步被唤醒后接管X分钟，也没有选项，那其他群友顺着话题说的话那鱼不就变得看不见了，记得之前不是这样的。",
+      "createdAt": "2026-12-15T07:04:04Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BN4Wz",
+          "author": "hth768",
+          "avatar": "https://avatars.githubusercontent.com/u/319766966?s=64&v=4",
+          "body": "@YuukiTanuku 谢谢反馈！这两处都在 [0.7.3](https://www.npmjs.com/package/cortico-world-qq-final/v/0.7.3) 改好了。更新后可以在「接收与发送」里选「批量投递」，按下面这样设：\n\n- 把「满后延迟」设为 **0 分钟**，攒满设定条数就投递。旧配置里保存的 7 分钟会保留，需要手动改一次。同一个群默认两次投递至少间隔 15 秒，首批不用额外等。想每次满条就投，可以把「群聊输入最小间隔」也设为 0。\n- 在「接管与防抖」里打开「批量回复后临时接管」（默认已开），把「唤醒后临时接管」设为你想要的时长，比如 **3 分钟**。这个时长填 0 会关闭接管。\n\n这样鱼看完一批消息，在原群接了话，接下来 3 分钟里其他群友顺着聊，鱼也能看到，不用再 @。只看没回就继续攒消息，普通聊天不会让接管一直延长。",
+          "createdAt": "2026-12-15T08:19:56Z"
+        }
+      ]
+    },
     {
       "id": "DC_kwDOVLPtGM4BNheM",
       "author": "gihao1031",

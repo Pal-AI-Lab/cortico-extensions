@@ -2,8 +2,43 @@
   "schema": 1,
   "name": "cortico-world-wechat-agent",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1372",
-  "total": 1,
+  "total": 6,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BN4f-",
+      "author": "R-impact",
+      "avatar": "https://avatars.githubusercontent.com/u/331851649?s=64&v=4",
+      "body": "首先感谢作者大佬关注问题，感谢！以下是目前还遇到的问题，让鱼整理出来的\r\n# 微信助手 0.4.5：主动发送（createSend）被服务端拒\r\n\r\n\r\n时间：2026-12-15 09:30 与 16:25–16:29（北京时间）\r\n环境：Windows，扩展版本 0.4.5；账号已接入，普通回复正常。\r\n\r\n\r\n## 现象\r\n\r\n\r\n主动发消息（不是回复某条消息），走 wechatagent_native 的 `messages/createSend`，提交成功但随即失败。\r\n\r\n\r\n### 1. 文字\r\n\r\n\r\n```\r\ncreateSend &nbsp;body: { \"threadId\": \"bd5839cedd46e66d\", \"text\": \"……\" }\r\n→ 202 accepted，data.state = \"queued\"，data.id = \"9298df83-d287-4a73-80a2-6e69d8fe3e38\"\r\n&nbsp; &nbsp;data.clientId = \"2666246989\"，requestKey = coo-54c9524e7c2f91e26a20a5c438b9186ea54f18ad8c2ad6ef7ec5681e6edd6efe\r\n\r\n\r\n紧接着 getSend path: { \"id\": \"9298df83-d287-4a73-80a2-6e69d8fe3e38\" }\r\n→ 200 &nbsp;data.state = \"failed\"，data.errorCode = \"service_rejected\"，data.serverId = null\r\n```\r\n\r\n\r\n同一 threadId 当天上午（09:30 左右）也试过两次，同样 202 → failed / service_rejected。换过文本内容，结果一样。\r\n\r\n\r\n### 2. 表情\r\n\r\n\r\n```\r\ncreateSend &nbsp;body: { \"kind\": \"sticker\", \"source\": { \"kind\": \"saved\", \"stickerId\": \"…\" }, \"threadId\": \"bd5839cedd46e66d\" }\r\n→ 202 accepted (queued)\r\ngetJob / getSend 查回：\r\n&nbsp; kind = sticker_send\r\n&nbsp; state = \"needs_review\"\r\n&nbsp; reason = \"sticker_send_rejected\"\r\n&nbsp; failureCodes = [\"sticker_send_rejected\"]\r\n&nbsp; serverAcceptance = \"uncertain\"\r\n&nbsp; serverMessageId = null\r\n```\r\n\r\n\r\n## 对照（同一账号、同一会话、同一时间）\r\n\r\n\r\n- 文字走回复通道 `wechatagent_reply`（引用你的那条消息）→ 发送成功，微信服务器接受。\r\n- 同一个收藏表情走 `wechatagent_reply` + stickerId → 发送成功。\r\n- 所以不是账号没权限、也不是会话不通，是主动发送这一路被服务端拒。\r\n\r\n\r\n## 附带一点：ref 核验\r\n\r\n\r\n用较早消息的回复编号（ref）调 createSend，工具层直接挡：\r\n`未通过电脑操作核验，不能执行需要此权限的任务`。\r\n换成对方刚发来的最新消息 ref 后，可以提交（拿到上面的 202），但随即仍是 service_rejected。\r\n主动发送如果必须依赖「对方刚好发来一条新消息」才能走核验，本身也不合理。\r\n\r\n\r\n## 想请作者看的\r\n\r\n\r\n1. 服务端为什么把 createSend（文字和表情）判成 `service_rejected` / `sticker_send_rejected`？是账号侧能力没开，还是接口路径变了？\r\n2. 「电脑操作核验」对账号级动作（主动发送）的门槛，能否不依赖对方新发消息的 ref？\r\n\r\n俊日\r\n***@***.***\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n         原始邮件\r\n         \r\n       \r\n发件人：xianrenbuyu-78 ***@***.***&gt;\r\n发件时间：2026年12月15日 15:59\r\n收件人：Pal-AI-Lab/cortico-extensions ***@***.***&gt;\r\n抄送：R-impact ***@***.***&gt;, Comment ***@***.***&gt;\r\n主题：Re: [Pal-AI-Lab/cortico-extensions] cortico-world-wechat-agent (Discussion #1372)\r\n\r\n\r\n\r\n\r\n主动发言我也搞了。\r\n\r\n—\r\nReply to this email directly, view it on GitHub&nbsp;or unsubscribe.\r\nYou are receiving this email because you commented on the thread.\r\n\r\nTriage notifications on the go with GitHub Mobile for iOS&nbsp;or Android.",
+      "createdAt": "2026-12-15T08:39:42Z"
+    },
+    {
+      "id": "DC_kwDOVLPtGM4BN4fs",
+      "author": "R-impact",
+      "avatar": "https://avatars.githubusercontent.com/u/331851649?s=64&v=4",
+      "body": "首先感谢作者大佬关注问题，感谢！以下是目前还遇到的问题，让鱼整理出来的\r\n\r\n\r\n\r\n俊日\r\n***@***.***\r\n\r\n\r\n\r\n        \r\n\r\n\r\n\r\n         原始邮件\r\n         \r\n       \r\n发件人：xianrenbuyu-78 ***@***.***&gt;\r\n发件时间：2026年12月15日 15:59\r\n收件人：Pal-AI-Lab/cortico-extensions ***@***.***&gt;\r\n抄送：R-impact ***@***.***&gt;, Comment ***@***.***&gt;\r\n主题：Re: [Pal-AI-Lab/cortico-extensions] cortico-world-wechat-agent (Discussion #1372)\r\n\r\n\r\n\r\n\r\n主动发言我也搞了。\r\n\r\n—\r\nReply to this email directly, view it on GitHub&nbsp;or unsubscribe.\r\nYou are receiving this email because you commented on the thread.\r\n\r\nTriage notifications on the go with GitHub Mobile for iOS&nbsp;or Android.",
+      "createdAt": "2026-12-15T08:39:24Z"
+    },
+    {
+      "id": "DC_kwDOVLPtGM4BN4VN",
+      "author": "xianrenbuyu-78",
+      "avatar": "https://avatars.githubusercontent.com/u/357769070?s=64&v=4",
+      "body": "期待后续更新 可针对不同联系身份添加不同的人设回复",
+      "createdAt": "2026-12-15T08:16:34Z"
+    },
+    {
+      "id": "DC_kwDOVLPtGM4BN4NN",
+      "author": "xianrenbuyu-78",
+      "avatar": "https://avatars.githubusercontent.com/u/357769070?s=64&v=4",
+      "body": "主动发言我也搞了。",
+      "createdAt": "2026-12-15T07:59:25Z"
+    },
+    {
+      "id": "DC_kwDOVLPtGM4BN4Kq",
+      "author": "xianrenbuyu-78",
+      "avatar": "https://avatars.githubusercontent.com/u/357769070?s=64&v=4",
+      "body": "基于你这个我添加了表情回复，联网搜索的功能",
+      "createdAt": "2026-12-15T07:51:53Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BN2Wl",
       "author": "R-impact",
