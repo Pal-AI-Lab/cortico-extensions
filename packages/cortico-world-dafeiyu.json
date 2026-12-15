@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-dafeiyu",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "describe": {
     "tools": [],
     "events": [
@@ -24,6 +24,7 @@
     ]
   },
   "changelog": {
+    "0.2.1": "- 配套桥接插件 `astrbot_plugin_coopanion_bridge` 升到 0.8.1：按 AstrBot 插件市场的审核要求，日志记录器改为 `from astrbot.api import logger`（原先的 `from astrbot import logger` 被判为不合规），功能不变。`metadata.yaml` 补全 `repo` 与 `tags`（与 GitHub 仓库一致）。\n- 自测 470 项全部通过。预期插件版本 → 0.8.1，World 面板版本 → 0.2.1。供应商扩展不变（0.1.1）。",
     "0.2.0": "- 新增**主动消息（定时问候 + 空闲互动）**，默认关闭；由 World 扩展自己在 Coopanion 里按时钟调度，**不需要升级 AstrBot 桥插件**（仍为 0.8.0，供应商仍为 0.1.1）。\n  - 定时问候：`worlds.dafeiyu.proactive.times`，默认 `09:00, 21:00`（逗号分隔，最多 24 个时刻）。到点后 15 分钟内若桥不在线，恢复在线后补发；同一天同一时刻只发一次。\n  - 空闲互动：`worlds.dafeiyu.proactive.idleMinutes`（默认 `0` = 关闭）。主人在桌宠里这么久没说话、没点没摸（也没有主动消息发出）之后，大肥鱼可以自己找主人搭话一次；主人一互动就重新计时；安静时段 `quietStart`–`quietEnd`（默认 `23:00`–`08:00`）内不发（只约束空闲互动，不约束定时问候）。\n  - 每天合计上限 `maxPerDay`（默认 5，1–20）；定时到点时优先发定时；只对 `online` 状态生效。\n  - 发出的事件是 `dafeiyu.proactive.scheduled` / `dafeiyu.proactive.idle`（`trigger: 'flush'`），由现有的模型通道交给 AstrBot，大肥鱼用自己的口吻开口；桥只把它当普通的桌宠事件（`[主动问候]` / `[主动互动]`），不会提到定时、系统或提示词。\n  - 面板新增「主动消息」卡片（开关、每天时刻、空闲互动、今日已发、下次定时 / 下次空闲、上次主动）；配置表单新增 6 个键；`status` 快照新增 `proactive` 字段。\n  - 自测：proactive 纯逻辑 23 项 + World 调度 16 项 + 面板渲染 4 项，全部通过。World 面板版本 → 0.2.0；AstrBot 插件 0.8.0 与供应商 0.1.1 不变。",
     "0.1.9": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.8.0：接入桌宠的 `pet_see_self`（看自己）。只有当 Coopanion 这次请求里真的带着 `pet_see_self` 时，桥才把它作为 AstrBot 工具注入，并追加「看自己」的使用说明；调用它后本轮正文不冒泡，等 Coopanion 真正拍完并把回执文字 + 自己此刻的 PNG 送回来，桥通过 `/api/blob` 取回图片，作为新的 AstrBot 回合连同回执一起交回模型（失败回执「[pet_see_self 没执行] …」也会照实转达）。自测新增「看自己」的声明 / 注入 / handler / HTTP 全链路（成功看到图与失败看不到图两条路径），总计 460+ 项全部通过。预期插件版本 → 0.8.0，World 面板版本 → 0.1.9。供应商扩展不变（0.1.1）。",
     "0.1.8": "- 配套桥接插件升级到 `astrbot_plugin_coopanion_bridge` 0.7.1：修复电脑操作截图等较大附件取回不完整的问题。桥从 Coopanion `/api/blob` 下载附件时改为分块读到 EOF（超过 24 MB 上限才放弃），不再因一次读取被截断而把图片/语音存成损坏文件（真机上 180 KB 截图曾被截断，导致 AstrBot 报「Model image preparation failed (OSError)」，大肥鱼只能凭文字猜屏幕内容）。\n- 自测新增「分块传输的 180 KB JPEG 字节完整、能被 PIL 完整解码、临时文件已清理」，总计 438 项全部通过。预期插件版本 → 0.7.1，World 面板版本 → 0.1.8。供应商扩展不变（0.1.1）。",

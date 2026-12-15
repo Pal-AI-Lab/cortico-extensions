@@ -2,8 +2,15 @@
   "schema": 1,
   "name": "cortico-world-qq-final",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/46",
-  "total": 37,
+  "total": 38,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BN6Wu",
+      "author": "YuukiTanuku",
+      "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
+      "body": "想要QQ能直接用预制的WAV直接发出语音，这样就不用每次都要重新合成。还有想要能用上语音包的转换情绪功能，以下是我的鱼的总结\n\n\n# 给 cortico-world-qq-final 作者的需求：让 qq_send 能发「现成的语音文件」\n\n写给 hth768/cortico-world-qq-final（仓库 https://github.com/hth768/cortico-world-qq-final ）\n—— 我们这边用的 0.7.3。可以直接照着贴成 issue。\n\n## 我们碰到的事\n\n配了 gpt-sovits 语音包（`@wocwang/cortico-world-gpt-sovits-for-coopanion` 0.13.6）之后，桌宠那边按句传\n`emotion` 就能换情绪参考（撒娇/害羞/战斗…）。但 QQ 这边发语音时：\n\n- `qq_send` 只有 `voice: true/false`，走 `synthesizeVoice()` 现场合成；\n- 请求体里只有全局一份 `voiceExtraTts`（`RuntimeVoiceCfg.voiceExtraTts`，在 `openAiSynthesize()` 里\n  `...opts.extra` 合并），**每次调用改不了**，所以 QQ 语音永远一个情绪；\n- gpt-sovits 有 `shareAudio`（把那句合成结果作为回执 blob 交出去，给 qqbot-send-message 的 voice 用）\n  和 `saveAudio`（每句另存 WAV 到 `data/gpt-sovits/out/line-*.wav`），但 qq-final 这边**没有入口去发**这些东西。\n\n## 想要的功能（最小改动）\n\n`qq_send` 加一个可选参数，比如 `voiceFile`（字符串：本地路径 / `file://` / `base64://`；或直接用\n`[blob …]` 句柄），有它时跳过 TTS，直接把这段音频当 `record` 段发：\n\n```jsonc\n{ \"to\": \"group:123\", \"text\": \"(可选，文字段)\", \"voiceFile\": \"G:/.../line-xxx.wav\" }\n```\n\n或者反过来：给 `voice` 扩展成 `voice: string | boolean`，字符串即音频来源。\n\n## 现在代码里哪几处要动（0.7.3 的 src）\n\n1. `src/world.ts` `qq_send` 的 ToolDef 参数表（0.7.3 里 `name: 'qq_send'` 在约 3517 行，`voice` 参数在 3528 行）：加参数字段及描述。\n2. `src/world.ts` `sendReply()` 里 `const wantVoice = ...`（0.7.3 约 2951 行）这个分支：若给了 voiceFile，跳过 `synthesizeVoice()`，直接构造\n   `{ type: 'record', data: { file: 'base64://' + buf.toString('base64') } }`，\n   走同一个 `send_msg`。`text` 可只发文字那条（现有的「语音 + 引用/@」本来也是拆成两条的）。\n3. 本来 `sendReply` 的 `voiceRequested` 参数、`pendingSends` 的 `voiceRequested`、`qq_confirm_send` 的补发\n   都要把这个值带下去，别漏。\n\n## 关于格式\n\n- 我们现在走 `voice=true` 的时候，`openAiSynthesize()` 把 TTS 返回的音频原样 `base64://` 塞进 record 段，\n  NapCat 会自己转成语音条 —— 所以**不必**在 qq-final 里自己编码 SILK。\n  发本地 WAV 用同一条路就行（WAV → base64 record）。\n- 真的需要 SILK 的话，`package.json` 里已经依赖 `silk-wasm@^3.7.1`，编码也能做（现在只拿它解码收到的语音）。\n  参考：https://github.com/weijeff114/snowluma-silk-fix （wav/mp3 → 16kHz 单声道 PCM → silk-wasm → SILK）。\n\n## 还要不要「按句传情绪」直通\n\n更彻底的做法：给 `qq_send` 加可选 `voiceExtra`（对象），每次调用合并进 `/audio/speech` 请求体、覆盖全局\n`voiceExtraTts` —— 这样 gpt-sovits 的 `emotion` 字段能按句传，不经过文件。两个方案都行，看作者喜欢哪个。\n\n## 我们这边的调用场景\n\n- 语音包开着时，桌宠 `sovits_speak(emotion=…)` 合成一句、`saveAudio` 存一份 WAV；\n- 同一句话要在 QQ 发出去时，用这个新参数带上那个 WAV 当语音条。\n- 只读不改账号，纯加一个可选参数，默认行为不变。",
+      "createdAt": "2026-12-15T14:15:47Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BN36w",
       "author": "YuukiTanuku",
