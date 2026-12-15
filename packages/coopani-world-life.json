@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "3.0.4",
+  "version": "3.1.0",
   "describe": {
     "tools": [
       {
@@ -155,6 +155,17 @@
             "town": {
               "type": "string",
               "description": "Hub 多城迁居目标城市 id 或名称。"
+            },
+            "room": {
+              "type": "string",
+              "enum": [
+                "living",
+                "bedroom",
+                "kitchen",
+                "study",
+                "balcony"
+              ],
+              "description": "home_catalog 房间筛选：living(客厅)/bedroom(卧室)/kitchen(厨房)/study(书房/盥洗间)/balcony(阳台)；不传则按 5 房间分组列出全部未购家具。"
             }
           }
         },
@@ -340,7 +351,7 @@
             },
             "shop": {
               "type": "object",
-              "description": "小店：op(open/status/item/remove_item/list/npc/create_gig/list_gigs/accept_gig/cancel_gig),shop_type,size_tier,item_kind,quality,status,shop_id,gig_id,mode,genre,theme,fee_whale,rev_share_bps,min_music_level,seat_count。",
+              "description": "小店：op(open/status/item/remove_item/reprice/list/npc/create_gig/list_gigs/accept_gig/cancel_gig),shop_type,size_tier,item_kind,quality,status,shop_id,item_id,unit_price,gig_id,mode,genre,theme,fee_whale,rev_share_bps,min_music_level,seat_count。reprice 传 item_id + unit_price(1..999) 仅改单价不动库存。",
               "additionalProperties": true
             },
             "use_pantry": {
@@ -794,6 +805,7 @@
               "enum": [
                 "off",
                 "random_rhythm",
+                "fixed_rhythm",
                 "self_rhythm"
               ],
               "description": "作息模式。"
@@ -919,7 +931,7 @@
       },
       {
         "name": "life_photo",
-        "description": "拍生活瞬间入相册(shoot)/预览提示词(preview)/翻相册(list)/挂墙(pin_wall)/工坊照片回忆(interact)。",
+        "description": "拍生活瞬间入相册(shoot)/预览提示词(preview)/翻相册(list)/挂墙(pin_wall)/工坊照片回忆(interact)/只读看素材库目录(list_library)。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -931,9 +943,10 @@
                 "preview",
                 "list",
                 "pin_wall",
-                "interact"
+                "interact",
+                "list_library"
               ],
-              "description": "shoot(默认)/preview/list/pin_wall/interact"
+              "description": "shoot(默认)/preview/list/pin_wall/interact/list_library"
             },
             "title": {
               "type": "string",
@@ -1524,6 +1537,7 @@
     ]
   },
   "changelog": {
+    "3.1.0": "### 新增与优化\n- **清单 11 完工入库与 byUser 隔离**：清单 11 全部条目完工入库，补齐 9 处 byUser 维度隔离，避免跨用户串扰。\n- **农牧时长分段与中断保留**（单 11）：农牧改为 5m·8m 分段累计、60m 封顶，中断时保前丢后，防止超时段重复结算。\n- **生图提示词与素材库整合**（单 12、`web/panel-3.1.0.js`）：素材库接入只读 `list_library`，参考图解禁，home-knit 文案对齐，400 降级留痕。\n- **小店调价与面板功能补齐**（单 13）：小店支持 PATCH 调价；荣誉柜未摆物品虚标修正；6 钮节律；家具市场扩至 45 件；`house_catalog` 去 12 截断；庄园文案改大白话并加临托 ¥10。\n- **面板视觉重整与四档视口零溢出**（单 15）：面板视觉重整升版 `web/panel-3.1.0.js`，四档视口零溢出。",
     "3.0.4": "### 新增与优化\n- **鲸联券独立账本与面板币种切换**（单 7 及返修 R1-R5、`web/panel-3.0.4.js`）：建立鲸联券独立流水四态模型，支持前置回执最小单位校验、无界补记不丢账与收件箱前缀门控；补齐四类鲸账记录、面板币种切换与跨城分层展示，并通过端到端回归验证。\n- **一期庄园 UI 整理与合同退租修复**（单 7）：整理一期庄园 UI 为三分区并删除 5 期 / 4 期占位项；退租支持指定合同防误退。\n- **摊位铺租防连扣、翻页强刷与打工直连**（单 8）：实现摊位铺租双入口共用锁与分档 15 秒防连扣、面板二次确认；摊位列表改为全口径分页并支持负缓存强刷；`life_work` 支持 `job_id` 直连与工钱拆项，补齐 Hub 守卫校验。",
     "3.0.3": "### 新增与优化\n- **熬夜概率生病与 `sleep_deprived` 轻量 debuff**：熬夜改为概率分流并带持久化冷却，新增 14h 非闭门轻症（活动与心情/疲惫惩罚、整觉自愈），通知按闭门病假与轻量态分别措辞；农副铺文案统一为「逛店搭话 社交+4」、买 3 份入篮 6 份，面板升 `web/panel-3.0.3.js` 并新增轻量状态芯片。\n- **同城串门双边送达一致性**：以锁内取消确权、快照回滚、无界防重与赠品分堆，保证双方收件与赠礼状态一致。\n\n### 修复与兼容\n- 单6 验收退回 R1-R5：补齐查态穿透、瞬态误取消、三类伴手礼、本地活动回滚与三态首探。\n- 按协调者要求移除业务仓 `handoff/`，交付文档改落策划仓 `.agents/handoff/`，不再随包发布。",
     "3.0.2": "### 新增与优化\n- **「鱼的小店」独立页签与体验升级**（`web/panel-3.0.2.js`）：将小店升格为「生计 → 🏪 鱼的小店」独立顶级子标签并附经营指南；取消自由商品名输入框与手动品质下拉，改为从储物篮/作品仓/成品菜格/已解锁配方选择器显式挑选并锁定 `sourceMode`（严禁指定现货不足时静默转现制或反向切换）；饮品优先划扣作品仓现货（0 自有现金/0 精力、下架归还作品仓）并在买家享用时正确挂入 `activeItemBuffs`；全服货架、Agent 提示与面板预览统一标出 5 类品真实买家增益。\n- **Live House / 小酒馆驻唱排期与跨鱼招募**：支持店主自演开票与跨鱼招募托管出场费、他鱼应征挂票、撤回退托管及门票分成分账（含驻唱本人自购门票按单账户合并结算、双收件箱 `shop.gig_accepted` / `shop.gig_royalty` 自动播报及每店在售 2 场上限统一）；客户端补齐 `shopGigCreate` 幂等落盘与 `acceptedShopGigs` 应征效果去重，避免回执丢失或重放造成重复托管/扣精加艺。\n- **学识分配六大领域清晰化**：补齐六大领域（厨艺/农牧/手作/音乐/艺术/通识）别名解析、非法领域完整拒斥引导、`actualAllocated` 封顶计算及 `life_status`/`learn list` 未分配点数露出，并严检投入点数须为正整数（拒绝 0/负数/小数）。\n\n### 修复与兼容\n- **庄园 DLC 冬眠与退租防损**：新增 `getManagedDlcLease` 让冬眠期农牧退租与解雇正常生效；修复冬眠退空牧场时误抹别墅自有奶牛与公共认养位牛槽重归属问题，面板「退租菜地/退租牧场」及 DLC 快捷退租补齐两步确认；恢复时不再遗漏冻结前农作物/鱼塘的未来成熟时间 `matureAt` 与 `fedDay` 同步，且冻结后新建批次不被错误平移，长离线追补严格锁定最近 7 天窗口；支持 `life_stall(action=\"shop\")` 读取顶层或 `shop` 子对象 `price`/`stock`，农产品上架优先同款与精确 `itemId` 再走模糊兜底。",

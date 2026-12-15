@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "name": "cortico-provider-dafeiyu",
+  "version": "0.1.1",
+  "describe": {
+    "provider": {
+      "protocols": [
+        "openai-chat"
+      ],
+      "auth": [
+        "api-key"
+      ],
+      "local": true,
+      "input": [
+        "text"
+      ],
+      "title": "大肥鱼 (AstrBot)",
+      "description": "桌宠的聊天交给本机 AstrBot 里的大肥鱼回答：同一份人设、记忆和 QQ 私聊上下文。需要 AstrBot 先装好桌宠桥接插件。"
+    }
+  },
+  "changelog": {
+    "0.1.1": "- 文档更新：说明配套桥接插件 0.5.0 的桌宠工具（`pet_act` / `pet_move_to` / `pet_quiet` / `pet_ask` / `pet_set`）与 `[answer]` 回答回流。\n- 补充隐私与安全说明（令牌来自 AstrBot 插件数据目录、默认日志不记录聊天内容、不收集遥测）。\n- 文档同步到配套插件 0.7.1：补充电脑操作（CUA）与图片 / 语音原声的说明（桥接取回 `[blob …]` 附件与 CUA 真实回执）。\n- 文档同步到配套插件 0.8.0（World 0.1.9）：补充「看自己」`pet_see_self` 的说明（桌宠自拍 PNG 经 `/api/blob` 取回，作为新 AstrBot 回合的图片附件）。\n- 添加扩展市场标签 `im`、`qq`、`external-setup`、`unofficial-api`、`experimental`。\n- 代码本身与 0.1.0 相同。",
+    "0.1.0": "首个版本。\n\n- 新的 Coopanion 供应商扩展：模块名 `dafeiyu`，标题「大肥鱼 (AstrBot)」，`kind: provider`、`api: 6`。\n- 通过 `OpenAIHttpClient` 把 Coopanion 的 Chat Completions 请求（SSE）发到本机 AstrBot 桥接插件\n  （默认地址 `http://127.0.0.1:6198/v1`，Bearer 令牌从端点条目登记的密钥环境变量读取）。\n- 需要 AstrBot 侧插件 `astrbot_plugin_coopanion_bridge`；插件源码与可直接上传的 zip 随配套的\n  World 扩展 `cortico-world-dafeiyu` 一起提供（在它的 `astrbot/` 目录里）。"
+  }
+}
