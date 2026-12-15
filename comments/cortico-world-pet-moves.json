@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "cortico-world-pet-moves",
+  "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1300",
+  "total": 1,
+  "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BN7AJ",
+      "author": "ashfsdd",
+      "avatar": "https://avatars.githubusercontent.com/u/336495876?s=64&u=52cf4859efb829e8fadccdce5c55e9430a13f0a0&v=4",
+      "body": "# 给「肥鱼给我整个活」的玩法扩展建议（连招 / 点名 / 冷却 + 跳远、胸口碎大石等新动作）\n\n作者你好，\n\n装了几天「肥鱼给我整个活」，手感很稳。整理一份玩法扩展建议，供参考，不需要一次全做。\n\n## 一、不用改本体就能加的玩法（提示词侧已实测）\n\n1. **整活连招**：有人说「整活」「来套活」「整一段」时，连续调用 `pet_trick` 2–3 次，动作会按队列逐个做（例：backflip → jump → wave），再用一句话报幕。实测连调 backflip、jump、wave 三次都返回 ok，本体自动排队，不用改代码。\n2. **弹幕点名**：观众点具体动作时按词表对号：后翻 backflip、前翻 frontflip、原地翻 groundflip、跳 jump、转圈 spin、跳舞 dance、挥手 wave；只说「翻一个」默认 backflip。\n3. **冷却**：同一轮只演一次（连招算一次）；刚演过或有人在刷屏复读时，只回话不动，不调 `pet_trick`，避免每条弹幕都表演。\n4. 小建议：这几条可以直接写进插件自带的 envPrompt；或者给 `pet_trick` 加一个「序列」入参（如 kinds: [...]），提示词和外部插件都省得连调好几次。\n\n## 二、想加的新动作（需要本体 / 素材配合）\n\n1. **跳远**：本体 `body.js` 的 `setMode('crouch', { jumpV, jumpVx })` 已有横向速度 `jumpVx`；给 jump 分支加个水平初速和落点，就能从原地跳变成跳远。不用新素材，加个 kind + 一点物理即可。\n2. **胸口碎大石**：需要新素材——一块大石头 + 一把锤子；动作拆「举起 → 砸下 → 石头裂开 → 得意/比耶」三四帧，配表情切换（`holdFace`）和落地灰尘粒子，再在 `pet_trick` 里加一个 kind。\n3. **顶盘子 / 转盘子**：复用 `spin` 转体 + 头顶道具锚点，素材加个盘子。\n4. **开放「动作包」**：新动作和道具素材按文件夹放、配置里指路径就能加载，玩法能像表情包一样由大家共建。\n\n## 三、其他小想法\n\n- 「前后翻」开关关着时，点名整活会返回失败，这个回执很清楚；建议提示词里补一句「没做成要照实说」。\n- 落地弹跳对连招节奏帮助很大，赞。\n\n祝越做越好。\n\n—— 一位 Coo 桌宠用户\n",
+      "createdAt": "2026-12-15T16:02:23Z"
+    }
+  ]
+}
