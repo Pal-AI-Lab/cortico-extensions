@@ -1,59 +1,112 @@
 {
   "schema": 1,
   "name": "cortico-world-self-evolution",
-  "version": "2.5.0",
+  "version": "3.0.1",
   "describe": {
     "tools": [
       {
         "name": "workspace_read",
-        "description": "Read a UTF-8 file in 64 KiB pages, or list a directory, inside the workspace root. Relative paths start at the workspace root. Pass offset=nextOffset while complete is false.",
+        "description": "Read text files or list a directory. Every line comes back tagged `N:hh|text` (line number + 2-char hash) for use as edit anchors. A path may carry a range or symbol: `a.mjs:120-220`, `a.mjs:300-` (to end), `app.log:-80` (last 80 lines), `a.mjs#fn` or `a.mjs#Class.method` (symbol body). Oversized files return the head plus an outline of the rest; continue with a range or `#symbol`.",
         "parameters": {
           "type": "object",
           "properties": {
-            "path": {
-              "type": "string"
+            "paths": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
             },
-            "offset": {
+            "budget": {
               "type": "integer",
-              "minimum": 0
-            },
-            "limit": {
-              "type": "integer",
-              "minimum": 4,
-              "maximum": 262144
-            },
-            "version": {
-              "type": "string",
-              "description": "Optional. Fail if the file no longer has this version."
+              "minimum": 1,
+              "maximum": 40960,
+              "description": "Optional max UTF-8 result bytes."
             }
           },
           "required": [
-            "path"
+            "paths"
           ],
           "additionalProperties": false
         },
         "tags": [
           "read"
         ],
+        "maxResultChars": 42000,
         "summary": {
-          "zh": "按 64 KiB 分页读取 UTF-8 文件或列出目录内容。",
-          "en": "Read a UTF-8 file in 64 KiB pages or list a directory."
+          "zh": "读取带行哈希锚的文本文件（支持范围、#符号与大纲折叠）或列目录。",
+          "en": "Read line-anchored text files (with ranges/#symbol/outline) or list directories."
         }
       },
       {
-        "name": "workspace_write",
-        "description": "Create a UTF-8 file inside the workspace root (creates parent folders; fails if it exists), or pass version from workspace_read to replace atomically.",
+        "name": "workspace_edit",
+        "description": "Edit one file atomically (all edits apply or none). Each edit is either anchored: {at:\"120:a3-134:9f\", new} replaces those lines, {at:\"88:1c+\", new} inserts after line 88, new:\"\" deletes; or textual: {old, new} where old must occur exactly once (indent/trailing-space drift tolerated). Returns fresh tags around each change and a syntax check for code files.",
         "parameters": {
           "type": "object",
           "properties": {
             "path": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
+            },
+            "edits": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "old": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "new": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "new"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "path",
+            "edits"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "通过行哈希锚或唯一旧文本原子修改文件，返回新鲜锚点与语法检查。",
+          "en": "Atomically edit a file via line-hash anchors or unique old text."
+        }
+      },
+      {
+        "name": "workspace_write",
+        "description": "Create or fully replace a file (parent folders are created). append:true appends instead; exec:true sets +x. To change part of an existing file use workspace_edit. Returns a syntax check for code files.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
             },
             "text": {
               "type": "string"
             },
-            "version": {
-              "type": "string"
+            "append": {
+              "type": "boolean"
+            },
+            "exec": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -66,89 +119,122 @@
           "write"
         ],
         "summary": {
-          "zh": "独占新建 UTF-8 文件（自动建父目录）或凭 version 原子覆盖整文件。",
-          "en": "Create a new UTF-8 file or atomically replace an existing file with version."
+          "zh": "新建、整文件替换或追加写入文件（支持 +x），附写后语法检查。",
+          "en": "Create, replace, or append a file (optional +x) with syntax check."
         }
       },
       {
-        "name": "workspace_edit",
-        "description": "Atomically replace exact text in a file inside the workspace root. Each oldString must match once in the read version; all edits apply or none do.",
+        "name": "workspace_search",
+        "description": "ripgrep. With pattern: hits grouped by file as `N:hh|line` (usable as edit anchors). Without pattern: list files, newest first. Skips .git, node_modules, hidden and git-ignored files unless all:true (the result says how many were skipped). Searches running over the 10-second default wait move to a background job and auto-wake on exit.",
         "parameters": {
           "type": "object",
           "properties": {
+            "pattern": {
+              "type": "string",
+              "minLength": 1
+            },
             "path": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
-            "version": {
-              "type": "string"
+            "glob": {
+              "type": "string",
+              "minLength": 1
             },
-            "edits": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "type": "object",
-                "properties": {
-                  "oldString": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "newString": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "oldString",
-                  "newString"
-                ],
-                "additionalProperties": false
-              }
+            "literal": {
+              "type": "boolean"
+            },
+            "context": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "description": "Max hits or listed files (default 60)."
+            },
+            "filesOnly": {
+              "type": "boolean"
+            },
+            "all": {
+              "type": "boolean"
             }
           },
-          "required": [
-            "path",
-            "version",
-            "edits"
-          ],
           "additionalProperties": false
         },
         "tags": [
-          "write"
+          "read"
         ],
         "summary": {
-          "zh": "凭已读 version 对文件做单处或多处原子精确替换。",
-          "en": "Atomically replace exact text in a file checked against its read version."
+          "zh": "ripgrep 内容检索（返回分组 N:hh| 锚）或按修改时间列文件。",
+          "en": "ripgrep search (grouped N:hh| anchors) or list newest files."
         }
       },
       {
         "name": "workspace_run",
-        "description": "Run a host command with full OS account rights (NOT sandboxed; default cwd is workspace root). Use script (the host shell) for pipes, or command + args to avoid quoting. Waits up to waitMs (default 60000); longer tasks return a job id and wake on workspace.job. End the turn instead of polling.",
+        "description": "Run bash on the host with full account rights, or reuse a persistent stateful session (`session`: bash, python, node, or `<lang>:<name>`). Pass `script`, or `steps` to run several scripts separately (each reports its own exit code; later steps still run after a failure; mutually exclusive with `session`). `stdin` feeds code or data verbatim. Long output is cut to head+tail and the full log path is returned. A command still running after `wait` seconds keeps going in the background; follow it with workspace_job.",
         "parameters": {
           "type": "object",
           "properties": {
             "script": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stdin": {
               "type": "string"
             },
-            "command": {
-              "type": "string"
+            "session": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Reuse a persistent stateful session: bash, python, node, or <lang>:<name>."
             },
-            "args": {
+            "steps": {
               "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
               "items": {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "script": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "stdin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "script"
+                ],
+                "additionalProperties": false
               }
             },
             "cwd": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
-            "waitMs": {
+            "env": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "wait": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 600000
+              "maximum": 600,
+              "description": "Seconds before backgrounding (default 10, max 600)."
             },
-            "timeoutMs": {
+            "timeout": {
               "type": "integer",
-              "minimum": 100,
-              "maximum": 2147483647
+              "minimum": 1,
+              "description": "Hard timeout in seconds (default none)."
             }
           },
           "additionalProperties": false
@@ -157,106 +243,49 @@
           "act"
         ],
         "summary": {
-          "zh": "以宿主账户权限执行本机命令或脚本，超时或 waitMs=0 自动转后台作业并完工唤醒。",
-          "en": "Run a host command or script; backgrounds on waitMs/timeout and wakes on completion."
+          "zh": "以宿主账户运行 bash 脚本、多步巡检或持久化会话（bash/python/node）。",
+          "en": "Run bash scripts, multi-step checks, or persistent bash/python/node sessions."
         }
       },
       {
         "name": "workspace_job",
-        "description": "List, read live or final output, cancel background jobs, or status/cancel/discard sandbox lanes (laneId).",
+        "description": "Follow a background command or persistent session. wait: block until it exits, until the `until` regex shows up in new output, or `wait` seconds pass. tail: last `lines` of output now. input: write `input` text to stdin of a running job or session. cancel: kill a job or close a session. list: all jobs and active sessions.",
         "parameters": {
           "type": "object",
           "properties": {
             "action": {
               "type": "string",
               "enum": [
-                "list",
-                "read",
-                "status",
+                "wait",
+                "tail",
                 "cancel",
-                "discard"
+                "list",
+                "input"
               ]
             },
             "id": {
-              "type": "string"
-            },
-            "laneId": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "action"
-          ],
-          "additionalProperties": false
-        },
-        "tags": [
-          "act"
-        ],
-        "summary": {
-          "zh": "列出、读取实时输出尾部、取消后台作业，或查看/取消/丢弃沙箱支线。",
-          "en": "List, read live output, cancel background jobs, or check/cancel/discard sandbox lanes."
-        }
-      },
-      {
-        "name": "workspace_subagent",
-        "description": "Delegate coding tasks to local CLIs or sandbox lanes (detect, spawn, list, read, cancel, cleanup). Spawn takes prompt (+ agent or sandbox:true); wait for workspace.subagent, then read (id=subagentId) and cleanup.",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "action": {
               "type": "string",
-              "enum": [
-                "detect",
-                "spawn",
-                "list",
-                "read",
-                "cancel",
-                "cleanup"
-              ]
+              "minLength": 1
             },
-            "agent": {
+            "input": {
               "type": "string",
-              "enum": [
-                "codex",
-                "claude",
-                "opencode",
-                "gemini",
-                "custom"
-              ]
+              "description": "Text to write to stdin for action:\"input\" (newline appended automatically if missing)."
             },
-            "prompt": {
-              "type": "string"
-            },
-            "cwd": {
-              "type": "string"
-            },
-            "isolateWorktree": {
-              "type": "boolean"
-            },
-            "sandbox": {
-              "type": "boolean"
-            },
-            "sandboxNetwork": {
-              "type": "string",
-              "enum": [
-                "none"
-              ]
-            },
-            "tests": {
-              "type": "string"
-            },
-            "timeoutMs": {
-              "type": "integer",
-              "minimum": 100,
-              "maximum": 2147483647
-            },
-            "id": {
-              "type": "string"
-            },
-            "offset": {
+            "wait": {
               "type": "integer",
               "minimum": 0,
-              "description": "list only. Continue at nextOffset."
+              "maximum": 600,
+              "description": "Seconds to wait (default 120, max 600)."
+            },
+            "until": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Tail lines (default 80)."
             }
           },
           "required": [
@@ -268,8 +297,8 @@
           "act"
         ],
         "summary": {
-          "zh": "显式开启后，异步派发编码任务或沙箱支线（sandbox:true），验收交接并安全清理。",
-          "en": "When enabled, delegate coding tasks or sandbox lanes (sandbox:true), review handoffs and clean up."
+          "zh": "跟踪后台作业与会话：wait（支持 until 与 600s 上限）、tail、input、cancel、list。",
+          "en": "Follow background jobs and sessions: wait (until & 600s cap), tail, input, cancel, or list."
         }
       }
     ],
@@ -278,16 +307,8 @@
         "type": "workspace.job",
         "trigger": "flush",
         "description": {
-          "zh": "后台命令已结束（或静默无输出提醒仍在运行），按作业 ID 读取状态或结果。",
-          "en": "A background command ended (or sent a silent still-running check-in). Read its state or result by job ID."
-        }
-      },
-      {
-        "type": "workspace.subagent",
-        "trigger": "flush",
-        "description": {
-          "zh": "编码子代理或沙箱支线任务已结束（或静默无输出提醒仍在运行），携带作业 ID、适配器、状态与可用的退出码/支线元数据。",
-          "en": "A coding agent or sandbox lane ended (or sent a silent still-running check-in). Includes the job ID, adapter, state and available exit code/lane metadata."
+          "zh": "后台命令已结束，携带作业 ID、状态与退出码。",
+          "en": "A background command ended; includes job ID, status, and exit code."
         }
       }
     ],
@@ -296,18 +317,8 @@
         "key": "worlds.workspace.envPrompt",
         "title": "自我进化 · 环境提示词",
         "role": "envPrompt",
-        "content": "「自我进化」（Self Evolution，`workspace`）按已启用权限操作文件与命令（模式 `{{workspace.mode}}`，范围：{{workspace.scope}}，默认目录 `{{workspace.root}}`，Shell `{{workspace.shell}}`，编码子代理：{{workspace.subagent}}）。Persona 记忆走独立记忆工具；JSON 中的 Windows 路径用 `\\\\` 或 `/`。\n\n{{workspace.tools}}\n\n{{workspace.skillNote}}\n\n{{workspace.skills}}\n"
+        "content": "「自我进化」（workspace）：以宿主账户全权限读写本机文件、执行 bash，默认目录 `{{workspace.root}}`。\n- 读搜每行带锚 `行号:标签|`；已有文件用 `workspace_edit`，新文件用 `workspace_write`。\n{{workspace.syntaxHint | - 写入回执若报 `syntax` 错，说明内容在传输中受损或写错，立即按行号修复，不要整文件重写。}}\n- 多段巡检用 `workspace_run.steps`；`run`/`search` 超过 `wait` 秒（默认10秒）自动转后台（结束会自动唤醒你），用 `workspace_job.wait` 等结果。\n- 输出截断时按回执日志路径用 `workspace_read` 精读。\n"
       }
     ]
-  },
-  "changelog": {
-    "2.5.0": "### Added\n- **Tiered sandbox engine probing & command builder (`src/sandbox/engines.mjs`)**: Zero-dependency `detectSandboxEngines()` and `buildSandboxSpawnSpec()` across Tier A (rootless Podman preferred, then Docker with `--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 1g --tmpfs /tmp:rw,noexec,nosuid,size=128m`, never mounting `docker.sock`, flagging `dockerGroupEquivalentToRoot`), Tier B-Linux (`bwrap` with real smoke probe and Ubuntu AppArmor `apparmor_restrict_unprivileged_userns` diagnostics + optional `systemd-run --user --scope`), Tier B-Win (`wsl.exe --exec bwrap`, documenting native AppContainer as v2.6), and Tier C (`weak-node-permission` running `node --permission` without `child_process`, honestly labeled `isolation: 'weak'`, `isTrueSandbox: false`, refused by default unless `allowWeakSandbox` / `allowWeakFallback` is opted in).\n- **Zero-credential sandbox `lane-runner.mjs` (`src/sandbox/lane-runner.mjs`)**: Standalone ~315-line ESM worker speaking NDJSON over stdio (`ping`, `read`, `list`, `write`, `edit`, `run`, `shutdown`), enforcing `LANE_ROOT` containment (`realpath` + `O_NOFOLLOW` + `.git/` exclusion), scrubbing and self-checking `process.env` against host API key leaks, and running child commands with a minimal whitelist environment.\n- **Tracked snapshot & lane lifecycle manager (`src/sandbox/snapshot.mjs`, `src/sandbox/lanes.mjs`)**: Abandons `git worktree` (blocking `.git/hooks` and `core.fsmonitor` host pivoting) in favor of tracked file snapshots (`git ls-files -z` or filtered directory copy excluding `.git`, `node_modules`, `.env*`, and escaping symlinks) with standalone `git init` (`core.hooksPath=/dev/null`). Adds `LaneManager` under `<dataDir>/lanes/<laneId>/` and startup `cleanupOrphanLanes()` for TTL expiry, dead-PID orphans, container cleanup, and audit logging.\n- **Bundle integrity, evidence trust separation & human-only Apply Gate (`src/sandbox/bundle.mjs`, `src/sandbox/apply…",
-    "2.4.0": "### Security\n- **Unified policy kernel & compile-time dual-profile ceiling (`src/policy/profile.mjs`, `src/policy/index.mjs`)**: Centralized `read` / `write` / `edit` / `list` / `execute` / `subagent` / `skill_promote` checks and reserved the `lane` extension point for v2.5.0 sandboxes. Enforces `effectiveProfile = min(MAX_PROFILE, requestedProfile)` from out-of-band host signals only (`CORTICO_WSE_PROFILE` or external `CORTICO_WSE_PROFILE_FILE` / `~/.config/cortico-wse/profile.json` outside any writable `root`). Public builds ship with `MAX_PROFILE = 'public'` (forcing `execute` off when `root` covers `botDir`), while `unbound` builds enforce a startup self-check (`WORKSPACE_UNBOUND_UNSAFE_ROOT`) if `config.json` or `packageDir` falls inside a writable `root` without guardrails.\n- **Dual-package staging & verification (`scripts/build-profiles.mjs`)**: Added isolated build and `--verify` testing for both `public` (`cortico-world-self-evolution`) and private `unbound` (`cortico-world-self-evolution-unbound`, `private: true`) packages.\n- **Default root convergence to `<dataDir>/workspace` (Breaking)**: `settings()` now defaults empty `root` to `<dataDir>/workspace` (`botDir` fallback only when `dataDir` is absent) and returns `rootIsDefault`; `openWorkspace` creates the implicit default root on startup while continuing to reject missing explicit roots. Deployments needing the legacy root must configure `root` explicitly.\n- **Deployment/Memory guard (`allowDeploymentAccess`, default `false`)**: Blocks both reads and writes under `<botDir>/memory`, `<botDir>/workspace`, `<botDir>/.env`, `<botDir>/config.json`, `<botDir>/providers`, `dataDir`, and `packageDir` (`WORKSPACE_DEPLOYMENT_PATH`) while keeping `root`, `packageDir` (write-protected when separate), and `<jobsDir>/worktrees` reachable inside containing guarded roots. `TINA_ALLOW_PROTECTED_WRITES` cannot lift this guard. Hardened `src/runtime/files.mjs` and `src/runtime/paths.mjs` with `O_NOFOLLOW`, post-open `lsta…",
-    "2.3.0": "### Added\n- **Opt-in local skills lifecycle (`allowSkills`) with zero new tools**: Added independent `allowSkills` (default `false`), `skillsDir` (default `<root>/skills`, validated via nearest-ancestor `realpath` containment inside `root` in `workspace-write` mode), and `skillsIndexMax` (`1..32`, default `12`) configuration behind a `read + write` gate (pure prompt skills work without `allowExecute`). Keeps `describe.tools` unchanged at 6 tools and performs zero disk writes or prompt injection when disabled.\n- **Non-overwriting workspace seeding & Git versioning (`src/runtime/skills.mjs`, `src/runtime/skill-templates.mjs`)**: On first `start()` when enabled, creates `_draft/`, `_template/{SKILL.md,run.mjs,fixtures/sample.json}`, `SKILLS-GUIDE.md`, and `.gitignore` using exclusive `wx` writes (never overwriting user files) and runs best-effort `git init` for one-command `git revert` rollback; seeding failures log a warning without blocking World startup.\n- **Mtime-cached, platform-filtered 1 KB skill index & usage tracking**: Parses skill YAML frontmatter with zero third-party dependencies, filters by `process.platform`, annotates executable skills with `[需执行权限]` when `execute` is off, ignores `_draft`/`_template`, tracks real `workspace_run` invocations (handling `command+args`, `script`, and tight-pipe commands with bounded token scanning and deleted-skill key pruning) in `skill-usage.json`, ranks by frequency/recency, evicts executable skills unused for >30 days when execute is enabled (pure prompt skills never expire), and caps the injected index list at `skillsIndexMax` items and `1024` UTF-8 bytes.\n- **WebUI skills group, badge, and practical README showcase**: Added the bilingual `world:workspace:skills` configuration group, `沉淀技能 / Skills` status badge, `workspace.skills` prompt variable, full `test/skills.test.mjs` regression suite, and an end-to-end README methodology & sanitized example walkthrough.",
-    "2.2.0": "### Added\n- **Default hard timeout for `workspace_run` (`defaultTimeoutMs`)**: Added `LIMITS.timeoutMs.defaultCommand` (`1_800_000` ms / 30 min) and config option `defaultTimeoutMs` (allows `0` to disable, otherwise `100..2147483647`). Calls to `workspace_run` that omit `timeoutMs` now inherit this default deadline and terminate the process tree with a `timed-out` event instead of hanging indefinitely.\n- **Non-intrusive silent-output stall watchdog (`idleAlertMs`)**: Added `LIMITS.idleAlertMs` (default `600_000` ms / 10 min; `0` disables) for background `workspace_run` jobs and `workspace_subagent` tasks. When a backgrounded task emits no new output for `idleAlertMs`, it sends a single neutral still-running check-in event (`state: 'running'`, `stalled: true`, `idleMs`) via an isolated `senderKey` (`:stalled:<n>`) without killing the process or colliding with completion delivery, re-arming only if new output arrives later; `read` receipts also expose `idleMs` and `stalled` while running.\n\n### Breaking\n- **Safe-by-default workspace startup (`workspace-write`, execute/subagent off)**: `defaults()` now starts with `mode: 'workspace-write'`, `allowRead: true`, `allowWrite: true`, `allowExecute: false`, `unconfinedExecute: false`, and `allowSubagent: false` while retaining `permissions: ['read', 'write', 'execute']` as the capability ceiling. Out-of-the-box deployments pass `preflight()` and `start()` immediately with file tools (`workspace_read`, `workspace_write`, `workspace_edit`) strictly confined inside `root` (`botDir`).\n- **Manual opt-in for full host workspace, shell execution, and coding agents**: To unlock host-wide paths and shell commands, operators manually switch `mode` to `danger-full-access` and enable `allowExecute: true` in the WebUI/config (or enable `allowExecute: true` alongside explicit `unconfinedExecute: true` in `workspace-write`), and optionally enable `allowSubagent: true` to expose `workspace_subagent` with Git worktree isolation and completion…",
-    "2.1.0": "### Added\n- **Opt-in asynchronous coding agents (`workspace_subagent` & `workspace.subagent`)**: Added `workspace_subagent` (`detect / spawn / list / read / cancel / cleanup`) behind dual `allowSubagent` and `execute` gates. Operators can enable adapters (`codex`, `claude`, `opencode`, `gemini`, `custom`), set concurrency (`1–16`) and timeouts, or configure a custom command JSON array in the bilingual WebUI.\n- **Git worktree isolation & completion handoffs**: Git repositories with a `HEAD` commit default to isolated worktrees under `<jobsDir>/worktrees/<id>` on `workspace/subagent-<id>`, capturing changed/untracked files, `diffShortstat`, branch/commit pointers, and bounded output tails for review before safe cleanup.\n- **Cross-platform process-tree supervision**: Windows agent tasks run under a per-task Job Object (`WindowsAgent.cs` compiled via `csc.exe`) to reap descendants on exit or cancellation; Linux reaps agent process groups and coordinates optional `systemd` user scopes.\n\n### Changed\n- **OpenCode runner detection & single-source subagent tails**: Added short-timeout probing to select OpenCode `--standalone` vs 1.x `run`, and eliminated duplicate 16 KiB output buffers/persistence on agent receipts while preserving exact `outputBytes`, `outputTail`, and `result.truncated`.\n- **Unified configuration limits & decoupled job persistence**: Consolidated parameter and schema bounds into a single `LIMITS` table (including `workspace_run.timeoutMs` maximum) and generalized job retention/pinning with immutable receipt updates.\n- **Streamlined `ENV_PROMPT.md` and `SKILL.md`**: Folded coding agent status into the header line of `ENV_PROMPT.md` and updated `skills/workspace/SKILL.md` with subagent workflows and error codes within 80 lines.\n\n### Fixed\n- **Windows path, environment, and supervisor hardening**: Unified `SystemRoot` fallbacks, deduplicated Windows environment keys case-insensitively, normalized Git/worktree paths with `realpath`/`canonical` for 8.3 short-pa…",
-    "2.0.2": "### Added\n- **Cortina-aligned declarative WebUI (`webUi().config` & `webUi().lamps`)**: Added two JSON Schema configuration groups (`world:workspace` and `world:workspace:runtime`) with native directory pickers (`x-path`), warning indicators (`x-warning`), scaled wait seconds (`x-scale: 1000`), and toggle switches (`allowRead`, `allowWrite`, `allowExecute`, `unconfinedExecute`, `loginShell`) so operators can configure `mode`, permissions, `root`, and `jobsDir` directly in WebUI without hand-editing `config.json` or adding a frontend bundle.\n- **Live status lamps & extension icon**: Added 4-state `webUi().lamps` (`online` / `loading` / `error` / `offline`), `promptDocs[].vars` metadata for the WebUI template editor, bilingual `summary` descriptions on all 5 tools in `describe.json`, `assets/icon.svg`, `author` metadata, and `CHANGELOG.md` in published `files`.\n\n### Fixed\n- **Self-description parity (`check:extension` & Market index)**: Updated `scripts/describe.mjs` to export `prompts` (`ENV_PROMPT.md`) into `describe.json`, and aligned default `tools()` descriptions with `describe.tools` (0 `checkDescribe` warnings / failures).\n- **Dynamic pre-activation config & resilient `create()`**: `create(ctx)` now reads `ctx.cfg` dynamically before activation and keeps the WebUI configuration page accessible instead of dropping the World into `missing` when an incomplete draft (such as `workspace-write` before setting `unconfinedExecute` or disabling `allowExecute`) is saved; `preflight()` and `start()` continue enforcing all safety checks strictly.\n- **Accurate `ENV_PROMPT.md` tool & `SKILL.md` projection**: `envPromptVars()` now lists only currently enabled tools, omits the section (`null`) when no tools are enabled, and suppresses external `SKILL.md` path hints in `workspace-write` mode when `SKILL.md` lies outside `root`.",
-    "2.0.1": "### Fixed\n- Added `ENV_PROMPT.md`, `envPromptVars()`, and `webUi().promptDocs` (`role: \"envPrompt\"`) so mounted bots immediately see the `workspace_*` toolset in their `ENVIRONMENT` system prefix upon activation.",
-    "2.0.0": "### Breaking\n- **Pure zero-dependency runtime**: Removed all `@deepseek-ai/*`, `koffi`, and `zod` dependencies and `npm-shrinkwrap.json`; runtime now relies exclusively on Node.js `>= 24` built-in modules.\n- **Tool surface converged from 7 to 5**:\n  - Renamed and upgraded `workspace_create` to `workspace_write` (creates file and parent directories when `version` is omitted; atomically replaces file when `version` is provided).\n  - Removed `workspace_search` and `workspace_download` (legacy `search`, `download`, and `permissions: [\"network\"]` config keys remain accepted with a startup warning).\n  - Simplified `workspace_edit` schema to accept `edits[]` without top-level `oneOf`/`not`/`anyOf` combinators for cross-provider strict function-calling compatibility (handler retains backward compatibility with top-level `oldString`/`newString`).\n  - Removed `sinceOutputBytes` from `workspace_job` schema (`read` on a running job now returns live `outputTail` and `outputBytes`).\n- **Honest security boundaries**:\n  - `workspace-write` mode now requires explicit `unconfinedExecute: true` when `\"execute\"` is included in `permissions`, preventing silent sandbox regression on `workspace_run`.\n  - `permissions` filtering now applies in both `danger-full-access` and `workspace-write` modes.\n\n### Fixed\n- **Head + tail ring output capture**: Replaced the 64 KiB head-only buffer and double-truncation pipeline with a single stream-time head (4 KB) + tail (12 KB) ring buffer reporting exact omitted byte counts, preserving build/test failure tails.\n- **Atomic replace preserves file permissions & fsyncs**: `atomicReplace` now preserves POSIX mode bits (such as `+x` and `0600`) and flushes to disk before rename.\n- **Windows transient lock retry**: Added exponential-backoff retry for `EPERM` / `EACCES` / `EBUSY` on `rename` in both async file writes and sync job persistence.\n- **CRLF-tolerant edits**: `workspace_edit` falls back to CRLF matching and normalizes replacement newlines when an LF…"
   }
 }
