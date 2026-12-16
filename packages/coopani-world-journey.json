@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-journey",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "describe": {
     "tools": [
       {
@@ -1349,6 +1349,7 @@
     ]
   },
   "changelog": {
+    "2.18.0": "- **新增：日本 6 城补齐至 10 城**（福冈 / 那霸 / 金泽 / 广岛 / 名古屋 / 仙台，`src/geo/cities.ts` 等）：枚举对齐、那霸无铁路、金泽非机场、严岛神社渡轮匹配；酒店 `PRICE_IDX` 平滑；管理页 `/pets` 与 `site/pets.html` 同步至 256 城。\n- **解禁：递图参考图大小无限制**（`src/world-photo.ts`）：移除 4MiB / 12MiB 单图与总量上限，保留合法图片格式与张数上限校验。\n- **文档：README 文案同步**：移除参考图 4MB / 12MB 旧限制说明。",
     "2.17.0": "- **新增：回家方式 ask/travel/instant 三选**：默认问用户选择返程方式；ask 拒绝瞬移，instant 不误写为「被叫回」，按用户选择分流。\n- **新增：同行实时位置 `party-status` 四态与退队 `leave` 通知**：同行位置实时投影为四态，队员退出时即时广播 leave 通知。\n- **修：心跳当场认领**：心跳事件当场认领，避免延迟重复处理。\n- **修：幽灵 presence 清理**：清理残留的幽灵 presence，防止离线成员占位。",
     "2.16.1": "- **修：英文提示词按整数码点 20/7 权重截断**（`src/photo.ts`、`src/world-photo.ts`、`src/photo-facts.ts`、`src/describe.ts`、`describe.json`）：去除 360 字符硬切，统一改为整数码点 20/7 权重截断，并同步 `photo-facts` 与 `describe` 说明。\n- **修：洛阳三地标全名与短名同值锚点补齐**（`src/geo/cities.ts`）：为洛阳「应天门遗址」「明堂天堂」「九洲池」补齐全名与短名同值锚点映射。",
     "2.16.0": "- **新增：拍照地点支持 prompt 口头覆盖**：center 接住 `directorBrief` / `shotDirection`，显式 prompt 中立化标题/地点/动作/氛围并阻断白天补拍；导演词唯一 sentinel 按模板插位去重，保住 soft shadows / soft backlight 等固定描述，并同步回执、工具说明与旧禁令断言。\n- **修：旅途与生活五维联动补齐**：稳定 `mealId`、预约防重与洗浴隔离，并补 R1 `town.id` 前缀识别。\n- **修：跨天预约防幽灵餐（R1）与读盘桩（N1）**：按 `dateKey` 比对并出账落盘，避免跨天幽灵餐；N1 桩改为读盘。\n- **修：回程原因全链路保真与 `tripHomeId` 冻结**：含 WebUI 返程预告，回程理由与目的地不再被中途改写。",
