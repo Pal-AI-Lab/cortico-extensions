@@ -1,22 +1,44 @@
 {
   "schema": 1,
   "name": "cortico-world-netease-play",
-  "version": "4.0.30",
+  "version": "4.0.32",
   "describe": {
     "tools": [
       {
         "name": "netease_do",
-        "description": "听歌助手。听歌的话都走这里，text 传原话",
+        "description": "听歌助手。听歌的话都走这里，text 传纠错后的原话；能判断就带 route 和对应字段，不确定就只传 text。",
         "parameters": {
           "type": "object",
           "properties": {
             "text": {
               "type": "string",
-              "description": "用户原话"
+              "description": "用户原话；只纠正语音识别错别字，保留动词、语序和「从…开始」等限定，不要改写或缩写"
             },
             "now": {
               "type": "string",
               "description": "可选：在放什么/第几秒"
+            },
+            "route": {
+              "type": "string",
+              "enum": [
+                "artist_all",
+                "artist_start",
+                "artist_one",
+                "song"
+              ],
+              "description": "可选。由你判断后填：某歌手的歌=artist_all；某歌手的歌从某首开始=artist_start；某歌手的一首歌=artist_one；具体一首歌/某歌手的某首歌=song。拿不准不要填。"
+            },
+            "artist": {
+              "type": "string",
+              "description": "可选：route 对应的歌手名；必须是原句里出现的名字"
+            },
+            "song": {
+              "type": "string",
+              "description": "可选：route=song 时具体歌名；必须是原句里出现的歌名"
+            },
+            "startSong": {
+              "type": "string",
+              "description": "可选：route=artist_start 时从哪首开始；必须是原句里出现的歌名"
             }
           },
           "required": [
@@ -80,11 +102,13 @@
         "key": "worlds.netease-play.envPrompt",
         "title": "陪听 · 用法",
         "role": "envPrompt",
-        "content": "你在「陪听」里。\n\n- 听歌的话一律 `netease_do`，`text` 传原话；拿不准先 `netease_help`。\n- 照它返回的话说，别改写；没放上如实说。\n- 一次点好几首：整句交给一条 `netease_do`，别拆成好几条、别自己编歌名或 ID、别用闹钟去「换歌」。\n- 点了语种（「粤语版」「单独搜粤语歌」「来几首日语歌」）：原话整句给，别自己把歌名改成别的版本。\n- 事件先念再照做；闲聊不调工具。"
+        "content": "你在「陪听」里。\n\n- 听歌的话一律 `netease_do`，`text` 传纠错后的原句；只改错别字，不删动词、不改句式、不缩写。\n- 只要属于下面四种，就必须同时给 `route` 和对应字段，不要只传 `text`；字段必须是原句里真有的词：\n  「某歌手的歌」→ `artist_all` + artist；\n  「某歌手的歌，从某首开始」→ `artist_start` + artist + startSong；\n  「某歌手的一首歌 / 一首某歌手的歌」→ `artist_one` + artist；\n  「某歌手的某首歌 / 只给具体歌名」→ `song` + song（有歌手再填 artist）。\n  带「一首」只放这一首；即使后面有「从某首开始」，也按 `song`，那首就是 song。拿不准就只传 text，别硬填。\n- 照它返回的话说，别改写；没放上如实说。\n- 一次点好几首：歌名直接用「歌名1、歌名2」；带歌手用「歌名1-歌手1、歌名2-歌手2」，逗号/顿号分开。整句交给一条 `netease_do`，别拆成好几条、别自己编歌名或 ID、别用闹钟去「换歌」。\n- 他说「想听经典老歌 / 热歌 / 热门歌 / 抖音热歌」这种没点具体歌名的：原话整句交给 `netease_do`，它自己挑热门歌单、默认先加 100 首并起播；**不要先搜歌名，也不要自己凑歌名**。播完按它返回的两段原样说。\n- 热门歌单放上以后，他说「全部加进来 / 剩下的也加上」：原话交给 `netease_do`，只补剩下的，别重新点一遍。\n- 点了语种（「粤语版」「单独搜粤语歌」「来几首日语歌」）：原话整句给，别自己把歌名改成别的版本。\n- 事件先念再照做；闲聊不调工具。"
       }
     ]
   },
   "changelog": {
+    "4.0.32": "### 跟随逻辑修正（`src/ollama.js`）\n\n- **根因**：`followLoadedModel` 检测到本地已加载的 4k runner 后，旧代码跟随时传 `num_ctx: null`（等于不写上下文）。Ollama 0.40 把“没写 `num_ctx`”按默认 32768 重载，结果明明跟着 4k runner，反而把它顶成 32k；32k 的 KV cache 在 8G 卡上要 4.6G，显存被顶到 7G 以上，系统开始用共享内存，表现就是突然莫名其妙地卡顿。\n- **修正**：跟随时带上对方 runner 的实际 `num_ctx`，4k 就按 4k 复用，不再触发“4k → 32k”的重载。\n- **上限**：新增 `FOLLOW_MAX_CTX=4096`，超过 4k 的 runner 不跟；`/api/ps` 没给 `context_length` 也不赌，回退自己的 eco/4k。这样 32k runner 不会被陪听接手续命；如果它已经存在，陪听会按 4k 重载一次，把显存降回来。\n\n### 实测\n\n- 先加载 32k runner，再走 `chatAny`：拒绝跟随，Ollama 重载回 4k，`ollama ps` 为 `3.6 GB / CONTEXT 4096`。\n- 再跟随已在跑的 4k runner：保持 `4096`，没有再重载成 32k。\n- 宿主重启后：`qwen3vl:4b`，`3.6 GB`，`CONTEXT 4096`，显卡实际占用约 2.2GB。",
+    "4.0.31": "### 歌单记住上次、单首不清队列、记忆页播放记录与音源列\n\n- **歌单页记住上次点开/播放的那张，并按快照恢复**（新增 `src/playlistlast.js`、`src/playlistcache.js`，`src/panel.js` 的 `last` / `remember` / `page` / `savePage`，`webui/panel.js`）：手动点开歌单、手动点歌、播放全部，以及 AI 的 `hotPlaylist` 都会写同一份 `data/playlist-last.json`；搜索词、四家搜索结果和已打开歌单的曲目写进 `data/playlist-page.json`。下次进歌单页直接读快照，输入框回填上次搜索词，不自动重搜“热门”、不重拉曲目；只有再次点「搜」才刷新。若 AI 又播了别的歌单，以「上次播放的歌单」为准还原它的名字和歌曲。\n- **搜索框最近 5 次记录**（`webui/panel.js`、`webui/panel.css`）：点搜索框在下方展开最近 5 次搜索词，点其中一条直接按该词搜索。\n- **AI/手动换歌单后整页跟随**（`webui/panel.js`）：刷新或离开页面回来时，以最后一次歌单为准一次替换搜索词、四宫格、左栏和右栏，旧列表不会残留；快照还没落盘时不提前记 `lastKey`，下一轮继续补齐；页面重新可见立即同步，不等 3 秒轮询。\n- **重启/离开页面回来仍显示正在播放**（`webui/panel.js`）：页签每 3 秒读一次 `ctlState`，右栏显示当前歌曲、歌手、音源与所属歌单名，左栏同步高亮当前曲目；不再因为重新进页就回到“还没点歌”。\n- **单首点播不清空播放列表，播放全部清空后重排**（`src/play.js`、`src/playerplay.js`、`src/panel.js`、`webui/panel.js`）：歌单页单首点播显式 `listMode:'keep'`，旧队列保留、只把这首接上去后跳到它；`播放全部` 第一首显式 `listMode:'clear'`，先清空旧队列再从第一首开始排。\n- **歌单歌曲列表自动定位正在播放的那首**（`webui/panel.js` 的 `markActive`）：打开歌单、换歌单、切到下一首时，左栏自动把当前行滚到可视区中间；同一首不重复滚，手动翻走不会被 3 秒轮询抢回来。\n- **陪听记忆页新增「播放记录」**（`webui/panel.js`）：左栏「点击」上方新增「播放记录」，按最近播放时间倒序排列；「最近播放」仍按听歌次数排。\n- **记忆表在「听歌」前新增「音源」列**（`webui/panel.js`、`webui/panel.css`）：按 `durByClient` 里最后一次播放时间取最近那家，显示网易云 / 酷狗 / QQ音乐 / 汽水；本地和下载页显示「本地」。表头与行同宽，避免整表错位。\n- **前端资产与宿主重启**：版本升到 `4.0.31`，改完代码后完整重启 Coopanion 宿主，刷新 WebUI 客户端资产。\n\n### 点歌语义交给大模型：四类 route + 后台复核\n\n- **前置说明改为四类**（`ENV_PROMPT.md`、`netease_do` 声明）：`artist_all`（某歌手的歌）、`artist_start`（某歌手的歌，从某首开始）、`artist_one`（某歌手的一首歌）、`song`（具体一首歌/某歌手的某首歌）。`text` 只纠错别字，必须保留原句的动词、语序和「从…开始」，不许缩写改写。\n- **后台复核**（`src/intent.js`）：大模型填了 `route` / `artist` / `song` / `startSong` 后，字段必须原句里真有、歌手名不能带「一首/几首/歌/歌曲」、歌名不能是「歌/歌曲/一首歌」；`artist_start` 原句必须有「从/由」且不能同时给 song；任一条对不上就整条作废，回退原硬规则/向量。\n- **`artist_one` 落地**（`src/tools.js`）：只放这位歌手的一首，取歌手搜索第一条起播，不打开整张歌单；单首仍按原来的「不清空队列」口径走。\n- **硬规则兜底**（`src/intent.js`）：大模型没填 `route` 时，「播放/我想听 + 一首 + 歌手 + 的歌」直接按 `artist_one` 单放一首；「一首 + 歌手 + 的歌 + 从某首开始」直接按 `song`，不会再退回整张歌单。\n- **新增 `playlist.artistPlay` 直连接口**（`src/panel.js`、`src/tool…",
     "4.0.30": "- 支持汽水音乐（第四音源）：搜索、榜单、MPV 播放、客户端起播与客户端控制（暂停/继续、上下首、拖进度、音量），以及「模型」页的汽水卡片。\n- 从「排行榜 / 搜索」点歌（含榜单「播放全部」）：客户端档位也统一交给 MPV 播放 —— 客户端正在放会先停下来，状态栏与控制条随之交给 MPV；机器上没有 MPV 时回落到客户端投递（当前源直投，别的源按歌名搜一版）。",
     "4.0.29": "换一台没装模型的机器，插件以前会照旧按配置里的模型名每轮去发请求、拉榜、起子进程，全是注定失败的「空算」。这一版把判断统一到一处，所有依赖都先看设置、再看本机清单，缺一个就直接停，不浪费 CPU。\n\n- **模型判定改成「双核对」**（`src/ollama.js`）：新增 `chatModelPresent(cfg)` —— `modelSource=none` 直接 false；`cloud` 且配齐了直接 true；本机则要求 `chatModel` 有值 **且** 这名字真出现在启动预热的那份模型清单（`data/ollama-cache.json`）里。缓存还没建时一律放行，避免误杀正常机器。`hasModel` 统一走它。新增 `hasEmbed(cfg)`：`embedModel` 有值且清单里确有这个向量模型才算有。\n- **卡④「别人怎么说」没模型就不再解析**（`src/panel.js`）：评论本身照取照显（`commentState` 不受影响），只在「她看完说几句」这一步判断 `hasModel`，缺模型直接置 `no-model`，不再每轮发注定失败的生成、也不再失败即重试。\n- **设置页两个模型下拉都有「不使用」空项**（`src/settingspanel.js`）：`embedModel` / `chatModel` 首项固定 `{value:'', label:'不使用'}`（英文 `Not used`），新机器上也看得出「当前没用」；`settings.schema.js` 两项默认本来就是空串，默认配置即「不选任何模型」。\n- **推荐卡：所有入口一起停**（`src/recommend.js`）：`generateRecommend` 入口加 `hasEmbed` 门，没向量模型直接返回 `{ok:false, reason:'no-embed'}` —— 面板、递歌后刷新、换榜、启动预热等 7 个调用点全部覆盖，不再拉榜、不再 spawn 子进程；`src/panel.js` 推荐卡同时改标 `no-embed`（前端已有「向量模型没接上」文案），盘上旧结果照显。\n- **向量侧的其余分支同样停算**：拉榜后的差额补向量（`src/chart.js` 跳过 `warmVectors`）、自动全量向量化与手动「全部向量化」（`src/vecwarm.js` 的 `autoWarmAfterSync` 直接返回、`startWarmAll` 回 `no-embed`）、语义路由（`src/intent.js` 的 `modelOf` 不再兜底成 `bge-m3:latest`，空即不打接口，`warmVecs` / `ensureVecs` 先短路）。\n- **天气点歌**（`src/wxreco.js`）：没 chat 模型就不发那 5 句生成（以前每轮白挂 25 秒超时，最后还是退回探针句）；没向量模型照旧返回 `no-embed`。\n- **文案**（`src/strings.js`）：向量模型那一项说明补一句「没有向量模型时，AI 功能基本无法使用——推荐、相似度、AI 点歌这些全部停算，请先装好向量模型再在这里选」。\n- **设置页新增「检测模型」按钮**（`webui/panel.js` + `src/panel.js`）：「模型与语音」卡末尾加一行「本机模型清单 / 检测模型」：点一下现场重跑 `/api/tags` + `/api/show`、重写 `ollama-cache.json`，回一份新快照并就地换掉 chatModel / embedModel 两个下拉的选项（不重建整页，提示词那边没存的改动不会被冲掉）。装完新模型、或从别的机器搬过来不用再重启宿主；连不上 Ollama 时保持上次的清单并提示地址/进程问题。扫完还会顺手说一句「可对话 N 个、可出向量 N 个」，没有向量模型时直接提醒 AI 那几张卡会停算。\n\n### 三张账号卡：验活按钮改成「查会员时间」（用户口径 2026-12-14）\n\n- 用户口径：QQ / 酷狗的「验证账号」不再做验活，改成手动查会员时间；网易云同样。会员时间都是从网页接口取（酷狗 `vip.kugou.com/recharge/roleinfo`、QQ `musicu.fcg` 的 `SRFVipQuery_V2`、网易云 weapi `music/vip-membership/...`），查询时若被判登录失效，就提示「登录已失效，请先登录」。\n- 改法（`webui/panel.js`）：\n  - 酷狗 `kgVerify()` → 只调 `kugouVip {force:true}`，成功写 `kgVip` 并提示「会员…",
     "4.0.28": "- **「下一首 / 换一首」＝直接推荐下一首，且不打断自动推荐**：`src/world.js` 新增 `playNextRecommend({exclude})` —— `pickNext` 取推荐（排除正在放的那首）→ 走 `her-offer` 这条来源线（`markOrigin` 清掉上一轮的 closed / next / verify）→ MPV 按 `p.source` 选后端、客户端档走 `playSong`；放失败用 `peekChain()` 的快照还原，避免留下等不到落地的 pending 把接力弄断。`src/tools.js` 的 `netease_ctl` 在 `action=next` 且接力开着时先走它，挑不出来才退回原来的队列切歌。\n- **新增语音命令「打开 / 关掉自动点歌」**（`netease_chain`）：以前插件里根本没有开关接力的入口，说这句必定打不开。现在 `on=true` 只改本次运行态（**不写盘、不动设置页的勾**），随后立刻按卡片现在口径（来源 / 榜 / 歌单）挑一首放出来；挑空就隔 2.5 秒重挑、最多 12 手，真放上了才回话（`world.ctx.chainRetryMs` / `chainTries` 可调）。`on=false` 只关本次运行态；不带 `on` 只报现状。语义路由新增 `chain.toggle`，例句补到 18 条（打开自动点歌 / 自动接歌 / 接力点歌 / 自动推荐 / 关掉、别自动接了…），以及问句（「自动点歌还开着吗」）只报状态、不当成要打开。\n- **CHANGELOG 结构规范化**：`# Changelog` 移到文件首行，之后一段一条 `## 版本 — 日期`；4.0.27 / 4.0.26 补日期，4.0.25 及以下补日期，重复的两条 4.0.26 合成一条（第二条降为「同版另记 · 语种落地」）。商店那份「更新说明」按版本+日期配对，之前大多空白就是因为这些条目没日期 / 重号 / 位置在 `# Changelog` 之前。\n- **仓库清理**：`_t_*.mjs` 测试脚本全部移出 Git 跟踪（本地文件保留在 `local\\_scratch\\`，`.gitignore` 已挡住），仓库根目录只留开发/发布必需的脚本（`_gen_describe` / `_build_web` / `_check_env` / `_export_config`）；`package.json` 的 `scripts.test` 一并删除。克隆本仓库的人没有测试脚本，也不需要——发布包（141 文件 / 1.4 MB）里从来没有它们。",
