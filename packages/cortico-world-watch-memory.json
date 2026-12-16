@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-watch-memory",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "describe": {
     "tools": [
       {
@@ -86,6 +86,10 @@
             "skipped": {
               "type": "boolean",
               "description": "只点开就换走了、没真看，就传 true，只记一句「没看」。"
+            },
+            "overwrite": {
+              "type": "boolean",
+              "description": "仅电影卡有效：传 true 时整篇重写而不是合并进原卡；默认 false（自动并进原卡）。"
             }
           },
           "required": [
@@ -326,6 +330,8 @@
     ]
   },
   "changelog": {
+    "0.1.3": "- **修「一集」卡片认不出来**（外部反馈）：`wm_card` 按 `type=episode` 写卡、又没给 `episode` 集号时，标题写出来是 `## 一集 …`；可 `isCardHeading` 只认 `第N集` 和 `《片名》`，于是这张卡被当成说明章节滤掉——`wm_list` / `wm_search` / `wm_index` / 面板片单 / `{{watchmem.count}}` 全都看不到它（文件其实写进去了，只有 `wm_read` 直接读得到）。现在 `第N集…` / `一集…` / `《片名》…` 三种标题共用一套正则来认，写卡、认卡不再两边各写一半；`cardLabel` 对「一集」卡也给出「一集」/「一集《集名》」的标签。\n- **「一集」卡补上片名**：`wm_card` 没集号又没给 `episodeTitle` 时，把 `title` 写进《》里（`## 一集《片名》 …`）；`wm_search` 也把片名本身算命中（老的一集卡标题里没有片名也搜得到）。\n- **修面板长番剧翻不到底**：面板 `read` 以前把卡正文截到 8000 字，40 多集的番剧（整篇一万七八千字）翻到 20 多集就没了；上限放宽到 20 万字，整篇能一路滚到底。",
+    "0.1.2": "- **安全修复**：面板 `read` 与 `wm_read` 新增 `safeResolveUnderDir` 路径边界校验，彻底拦截 `../` 越界读取及 `.trash/` 等隐藏目录访问；`safeName` 拒绝纯点号路径段。\n- **补齐工具 Schema**：`wm_card` 参数表补全 `overwrite` 布尔字段（同步更新 `describe.json`），电影卡整篇重写参数不再被 strict schema 拦截。\n- **配置热生效**：去掉构造时的 `ctx.cfg` 浅拷贝，改为实时读取 `ownerTitle`、`undoDays`、`redactSensitive` 并标注 `x-hot`。\n- **修复多处逻辑缺陷**：\n  - `wm_delete` 补回根下迁移前老文件 `workspace/bili/<片名>.md`（此前 `base` 错指 `番剧/<片名>.md` 导致老文件删不掉）。\n  - `wm_card` 补记旧集时回执改为准确报告刚写入的集号与并卡状态，不再错报成末尾最新集号。\n  - `wm_read` 传 `type` 时严格过滤实际文件类型，不再把根下其它类型的老文件误当目标返回，并补全三类互指提示及单条视频的 `last` 参数支持。\n  - 回收站 `index.json` 保持结构字段完整（不再对 `title`/`file` 脱敏导致恢复失配），仅对自由文本 `reason` 与快照正文脱敏；面板 `GET state` 改为纯只读计数，不再在轮询中删文件。\n  - `wm_search` 支持忽略英文字母大小写；`wm_index` 优先匹配完全同名片子。\n- **面板体验优化**：按 `show.file` 精准高亮选中项（同名番剧/电影/视频不再跳选），放宽 40 部展示截断至 500 部并显示真实总数。",
     "0.1.1": "- 作者栏改成「庄」。\n- 修 `keywords` 里 `coopanian` 的拼写，改成 `coopanion`。\n- 环境提示词补上卡存在哪、现在有多少部（`{{watchmem.dir}}`、`{{watchmem.count}}` 两个变量之前声明了没用上）。",
     "0.1.0": "第一次发到 npm 市场。\n\n- 三类卡分三个文件夹：`番剧/` 一集一张、`电影/` 一部一张、`视频/` 普通投稿一条一张，同名也各在各的目录里。\n- 八个工具：`wm_card` 写卡、`wm_list` 列片单、`wm_read` 翻卡、`wm_search` 搜卡、`wm_index` 生成索引、`wm_delete` 删卡、`wm_restore` 恢复、`wm_trash` 看回收站。\n- 删卡先进回收站，`undoDays` 天（默认 7）内能拿回来，过期自动清。\n- 写盘前脱敏：手机号、身份证、邮箱、卡号、IP、密钥换成占位符，`redactSensitive` 可关。\n- 称呼可配：`ownerTitle` 默认「对方」，卡片和提示词里都用它。\n- 配置页有了第一组：启用、称呼、回收站保留天数、写盘前脱敏。"
   }
