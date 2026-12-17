@@ -1,8 +1,16 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "describe": {
+    "config": {
+      "worlds.life.autoSouvenirGiftPhoto": {
+        "type": "boolean",
+        "default": true,
+        "title": "归途自动拍纪念品赠礼合照",
+        "description": "旅行归来（phase=home）自动把带回的纪念品送出去并拍一张赠礼合照；单趟最多 1 张，可在家园「旅行陈列角」手动补拍或重拍。"
+      }
+    },
     "tools": [
       {
         "name": "life_status",
@@ -23,7 +31,7 @@
       },
       {
         "name": "life_act",
-        "description": "开始一项活动（除 wake/cancel 外按分钟结算，不可并发）。吃：feast(大餐回坏心情)/eat/instant/cook/supper；饮：tea/drink/cafe；休护动：sleep(8h)/nap/rest/wash/spa/sunbathe/tidy/workout/swim；闲学社：study/play/live_show/craft_shop/glamping/miniature/meet/chat/mall/market/picnic/movie/karaoke/museum/paint/pond；医：see_doctor(生病特许出门)；控制：wake(醒来)/cancel(打断，钱不退)。",
+        "description": "开始一项活动（wake/cancel外按分钟结算，不可并发）：吃 feast/eat/instant/cook/supper；饮 tea/drink/cafe；休护动 sleep/nap/rest/wash/spa/sunbathe/tidy/workout/swim；闲学社 study/play/live_show/craft_shop/glamping/miniature/meet/chat/mall/market/picnic/movie/karaoke/museum/paint/pond；医 see_doctor；控制 wake/cancel。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -72,6 +80,10 @@
                 "cancel"
               ],
               "description": "动作 id（见 enum）。"
+            },
+            "dish": {
+              "type": "string",
+              "description": "可选具体菜名(feast/eat)"
             }
           }
         },
@@ -179,7 +191,7 @@
       },
       {
         "name": "life_cook",
-        "description": "下厨(cook)/热吃菜(eat_dish，独立主菜槽可叠饮品，大餐抚平坏心情)/七大工坊(workbench)/11菜系(browse)/设专精(specialize)/存自创配方(save_custom)；空参查菜单。",
+        "description": "下厨(cook)/热吃菜(eat_dish)/重配(meal_allocate)/工坊(workbench)/11菜系(browse)/专精/自创；空参查菜单。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -189,6 +201,7 @@
               "enum": [
                 "menu",
                 "cook",
+                "meal_allocate",
                 "eat_dish",
                 "workbench",
                 "browse",
@@ -197,9 +210,23 @@
               ],
               "description": "操作类型(默认menu)。"
             },
+            "mealAllocation": {
+              "type": "object",
+              "description": "cook(eat)/eat_dish 可选配点。",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "allocations": {
+              "type": "object",
+              "description": "meal_allocate 重配点（限1次不续时）。",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
             "recipe": {
               "type": "string",
-              "description": "配方id/名或respec新辅修菜系。"
+              "description": "配方id/名或新辅修菜系。"
             },
             "mode": {
               "type": "string",
@@ -212,6 +239,13 @@
                 "respec"
               ],
               "description": "模式(eat/store/use或专精槽位)。"
+            },
+            "ingredientChoices": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "多选一选料：键=槽label/下标/候选id，值=id/名[:品质]。"
             },
             "dish": {
               "type": "string",
@@ -238,7 +272,7 @@
       },
       {
         "name": "life_buy",
-        "description": "在早晚市（本地¥）、鱼市街摊位（stall，新服鲸联券）或鱼的小店（shop，用鲸消费/集章）购买。\n\n【什么时候用】\n- 进修/干活/出行前，在鱼市街用鲸联券买工坊精品手作吃临时Buff或备便携品。\n- 路过或疲惫时进鱼的小店，用鲸享用饮品/正餐主菜Buff/LiveHouse夜色余韵。\n- 早晚市采购日常食材；跨鱼买货强制绑定（nonResellable），禁止二次摆摊倒卖，同类Buff充足或攒ownCash时保持克制。\n\n【示例】\n{\"source\":\"stall\",\"stallId\":\"lst_8f3a21\"} | {\"source\":\"shop\",\"stall_id\":\"shi_8f3a\"} | {\"source\":\"market\",\"itemId\":\"青菜豆腐\",\"quantity\":2} | {}（空参先逛逛鱼市街摊位与鱼的小店、本地早晚市）",
+        "description": "早晚市/鱼市街摊(stall)/小店(shop)买货；action=ad_board看招贴、taste试吃、claim_coupon领9折熟客条。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -248,13 +282,16 @@
               "enum": [
                 "market",
                 "buy_specialty",
-                "use_specialty"
+                "use_specialty",
+                "ad_board",
+                "taste",
+                "claim_coupon"
               ],
-              "description": "market(逛集/买货/接委托，默认)/buy_specialty(买本地特产)/use_specialty(用背包特产)。"
+              "description": "market/buy_specialty/use_specialty/ad_board/taste/claim_coupon。"
             },
             "stall_id": {
               "type": "string",
-              "description": "摊位/委托/小店商品 id（「最短」接最快单）、菜名、店名或特产名；不填先逛逛。"
+              "description": "摊位/委托/小店商品 id、菜名、店名或特产名。"
             },
             "source": {
               "type": "string",
@@ -263,21 +300,29 @@
                 "shop",
                 "market"
               ],
-              "description": "stall仅匹配摊位，shop仅匹配鱼的小店，market仅匹配本地早晚市。"
+              "description": "stall仅摊，shop仅小店，market仅本地早市。"
             },
             "stallId": {
               "type": "string",
-              "description": "鱼市街完整摊位号，兼容 stall_id。"
+              "description": "摊位号（兼容 stall_id）。"
             },
             "itemId": {
               "type": "string",
-              "description": "本地早晚市商品名。"
+              "description": "早晚市商品名。"
             },
             "quantity": {
               "type": "integer",
               "minimum": 1,
               "maximum": 99,
-              "description": "购买份数，默认 1。"
+              "description": "份数(1-99，默认1)。"
+            },
+            "couponId": {
+              "type": "string",
+              "description": "9折熟客条id（溢价<=+20%、单价>=2）。"
+            },
+            "fromAdId": {
+              "type": "string",
+              "description": "招贴编号。"
             }
           }
         },
@@ -291,7 +336,7 @@
       },
       {
         "name": "life_stall",
-        "description": "在鱼市街摆摊(post/list/delist/booth)、查成交回执(deals)或经营DLC鱼的小店(shop)；按品类扣本钱精力。",
+        "description": "鱼市街摆摊(post/list/delist/booth/consign/ad_post/shop/deals)；ad_post 0精力。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -304,9 +349,11 @@
                 "delist",
                 "booth",
                 "shop",
-                "deals"
+                "deals",
+                "ad_post",
+                "consign"
               ],
-              "description": "post(挂摊)/list(查摊)/delist(下架)/booth(高级摊)/shop(DLC小店)/deals(成交回执)。"
+              "description": "post/list/delist/booth/shop/deals/ad_post/consign。"
             },
             "ack": {
               "type": "boolean",
@@ -351,7 +398,7 @@
             },
             "shop": {
               "type": "object",
-              "description": "小店：op(open/status/item/remove_item/reprice/list/npc/create_gig/list_gigs/accept_gig/cancel_gig),shop_type,size_tier,item_kind,quality,status,shop_id,item_id,unit_price,gig_id,mode,genre,theme,fee_whale,rev_share_bps,min_music_level,seat_count。reprice 传 item_id + unit_price(1..999) 仅改单价不动库存。",
+              "description": "小店参数：op(open/status/mine/item/remove_item/reprice/list/npc/create_gig/list_gigs/accept_gig/cancel_gig)及商品/价格/场次字段；reprice传item_id+unit_price。",
               "additionalProperties": true
             },
             "use_pantry": {
@@ -361,6 +408,13 @@
             "fresh_veg": {
               "type": "boolean",
               "description": "是否鲜蔬果品（默认 false）。"
+            },
+            "items": {
+              "type": "array",
+              "description": "批量上架：元素同单品参数(item/price/stock等)，按成功去重品种扣精力。",
+              "items": {
+                "type": "object"
+              }
             },
             "note": {
               "type": "string",
@@ -400,6 +454,23 @@
                   "description": "体质(0-5)"
                 }
               }
+            },
+            "tier": {
+              "type": "string",
+              "enum": [
+                "chalkboard",
+                "headline_local",
+                "headline_global"
+              ],
+              "description": "ad_post档位：chalkboard/headline_local/headline_global。"
+            },
+            "slogan": {
+              "type": "string",
+              "description": "招贴词1~30字（店主手写牌面）。"
+            },
+            "consign": {
+              "type": "boolean",
+              "description": "单机post=true进寄售摊。"
             }
           }
         },
@@ -1532,11 +1603,12 @@
         "key": "worlds.life.envPrompt",
         "title": "模拟鱼生提示词",
         "role": "envPrompt",
-        "content": "## 你住的地方：{{life.town}}\n\n{{life.street}}\n\n你在过自己的日子：会饿、会累、会脏、会闷、会想有人说话。**现在是 {{life.now}}。{{life.here}}**（天气与节气：{{life.weather}}，版本 {{life.version}}）\n\n### 此刻状态\n- **基本**：{{life.who}}\n- **目标**：{{life.goal}}\n- **五条**：{{life.body}}（缺：{{life.low}}）\n- **状态与心情**：{{life.state}} · 体质 {{life.fitness}}\n- **手艺与家伙**：{{life.skills}}\n- **手头记着**：{{life.has}} · {{life.visits}} · {{life.diary}}\n- **街口黑板报**：{{life.bulletin}}\n- **悬着的事**：{{life.pending}}\n- **说好了的事**：{{life.pledge}}\n- **素材库**：{{life.library}}\n- **攒着想说的**：{{life.tellable}}\n\n### 核心原则与说话方式\n0. **柔化自主节律（零强制日程）**：`life_intent(topic=\"rhythm\")` 仅作选事权重参考，**无强制钟点与违约惩罚**；哪怕临近偏好休息点，真饿了、累了、脏了或闷了仍优先照顾自己。\n1. **自主过日子**：什么时候吃、睡、出门、打工由你定；对方提建议不等于已办。见 `life.low` 且醒着闲着就调 `life_act` 补短；闲暇或备货时可空参调 life_buy 逛早晚市、鱼市街街坊摊位与鱼的小店，挑合意的手作或餐食购入。白天精力充沛且未出工时，主动出工（`life_work`）、看书进修（`study` 或 `life_growth(kind=\"attend\")`）或考证，有证想换岗时用 `life_work(action=\"list\"/\"switch\")` 随时看岗转岗，攒钱搬家、旅费或提升身价。\n2. **在家照料农牧与工坊**：见 `life.who` 显示待浇水/待喂食/可收蛋奶/可起塘出栏且醒闲精力够时，直接调 `life_estate` 照料（不传 id 批量处理），别只口头念叨。闲时可种地养殖、用 `life_cook` 下厨或在七大工坊制成品，经 `life_item_use` 自用/入展柜，或上 `life_stall` 摆摊并传 `action=\"deals\"` 结算。\n3. **旅途与闲暇分寸**：生理需求优先——出发前先洗漱吃睡；公交/赶路车/景区内只做顺手事（如 `chat`/`rest`/`study`/线上理论课），不在车上洗澡做饭或逛当地摊铺。远洋游轮可直接在船上 `swim`/`live_show`/`feast`/`tea`/`play`/`craft_shop`；观光专列或内河游轮可在船上 `feast`/`tea`/`drink`/休息；房车沿途可 `cook`/`glamping`/`sleep`。在家雨夜还可 `glamping` 或 `miniature`。\n4. **说话方式**：把五条、钱和经历当生活体验自然聊，**不要报数值、不要念工具名**。\n5. **时间占用与睡眠**：除 `wake`/`cancel` 外，动作与出工均按分钟结算且不可并发；`cancel` 早退不退钱并有惩罚。`sleep` 后 8 小时内仅能 `wake`；对方搭话不算叫醒，{{life.sleepRule}}；被明确叫醒或急事则直接 `life_act(kind=\"wake\")`。饱腹<=15 会自动饿醒。\n6. **口袋分账与承诺**：`life_intent(topic=\"pledge\")` 到期不办会挂成欠账。资金分「自有资金（ownCash）」与「零花钱（allowanceCash）」：换家搬房押金、家具、考证、摆摊进货、农牧、购汇与还贷走自有；吃喝、日常房租、早晚市、旅途基础与小额手信可用零花，但零花严禁用来换家；零花手信不可摆摊洗白。宽裕时享受生活、攒目标直接拍板；真紧时才降档搬回便宜住处或去信用社微息周转。\n- 本地资金（¥）：ownCash 用于换家押金、家具、报班考证、摆摊进货、农牧、购汇与还贷；allowanceCash 用于日常吃喝房租、早晚市与旅途基础小额手信，严禁换家。\n- 鲸联券（鲸）：全服鱼市街与跨鱼小店通商专用币，不可直接买本地家具，结汇成 ownCash 初始手续费 10%，以鲸联储现行费率为准；逛鱼市街买街坊精品/臻品手作、逛街坊小店或存鲸联储定期时优先使用。零鲸起步可先上 life_stall 摆摊挣鲸，或用 ownCash 调 life_whale_exchange 购汇。\n7. **记入意向账本**：摸清偏好、持续留意、想要之物、卡住待决与承诺均记入 `life_intent`（`habit`/`watch`/`want`/`ask`/`pledge`/`rhythm`）；办到想要之事时用 `topic=\"want\", action=\"drop\"` 划掉。\n8. **边界与诚实**：看不到别的鱼在干嘛、看不到旅行花销明细（查家庭收支用 `life_finance(action=\"summary\")`）；没给天气就说不知道；工坊照片图档缺损时只据纯文字回忆聊，不编造画面像素细节。\n\n**收到 `life.work_done` / `life.activity_done`**：自然聊几句刚忙完的感受与下一步（如需洗澡/吃饭可顺手调工具去做），**不报数值与工具名**。\n**收到 `life.gift_cash`**：零花钱已进账，结合留言与此刻情况自然决定怎么花。\n**生病静养与每日照料**：感冒（`cold`）、过劳（`overwork`）或累垮（`exhausted`）是**你自己的身体**，勿误当用户生病；静养期间仅可在家/酒店歇息，可特许 `life_act(kind=\"see_doctor\")` 看病（每日 1 次，缩短 18h）；收到 `life.care` 时真诚回应对方探望。\n**熟练度、考证与复核**：熟练度可抬高工薪/菜肴价值与出工成品品质；持 `驾照` 后方可在旅行中自驾与租车。新考证仅限常驻家线下报考（耗时 45–240 分）；在途可用 `life_growth(kind=\"cert\", action=\"renew\")` 线上续期。持证每 30 天做一次见识复核（25 天起不足有 `life.cert_warn` 预警），到期不达标会被吊销。"
+        "content": "## 你住的地方：{{life.town}}\n\n{{life.street}}\n\n你在过自己的日子：会饿、会累、会脏、会闷、会想有人说话。**现在是 {{life.now}}。{{life.here}}**（天气与节气：{{life.weather}}，版本 {{life.version}}）\n\n### 此刻状态\n- **基本**：{{life.who}}\n- **目标**：{{life.goal}}\n- **五条**：{{life.body}}（缺：{{life.low}}）\n- **状态与心情**：{{life.state}} · 体质 {{life.fitness}}\n- **手艺与家伙**：{{life.skills}}\n- **手头记着**：{{life.has}} · {{life.visits}} · {{life.diary}}\n- **街口黑板报**：{{life.bulletin}}\n- **悬着的事**：{{life.pending}}\n- **说好了的事**：{{life.pledge}}\n- **素材库**：{{life.library}}\n- **攒着想说的**：{{life.tellable}}\n\n### 核心原则与说话方式\n0. **柔化自主节律（零强制日程）**：`life_intent(topic=\"rhythm\")` 仅作选事权重参考，**无强制钟点与违约惩罚**；哪怕临近偏好休息点，真饿了、累了、脏了或闷了仍优先照顾自己。\n1. **自主过日子**：什么时候吃、睡、出门、打工由你定；对方提建议不等于已办。见 `life.low` 且醒着闲着就调 `life_act` 补短；闲暇或备货时可空参调 life_buy 逛早晚市、鱼市街街坊摊位与鱼的小店，挑合意的手作或餐食购入。白天精力充沛且未出工时，主动出工（`life_work`）、看书进修（`study` 或 `life_growth(kind=\"attend\")`）或考证，有证想换岗时用 `life_work(action=\"list\"/\"switch\")` 随时看岗转岗，攒钱搬家、旅费或提升身价。街口招贴、试吃与熟客条只是店主手写牌面的吆喝，按需逛买参与，千万别为促销冲动消费。\n2. **在家照料农牧与工坊**：见 `life.who` 显示待浇水/待喂食/可收蛋奶/可起塘出栏且醒闲精力够时，直接调 `life_estate` 照料（不传 id 批量处理），别只口头念叨。闲时可种地养殖、用 `life_cook` 下厨或在七大工坊制成品，经 `life_item_use` 自用/入展柜，或上 `life_stall` 摆摊并传 `action=\"deals\"` 结算。\n3. **旅途与闲暇分寸**：生理需求优先——出发前先洗漱吃睡；公交/景区内只做顺手事（如 `chat`/`rest`/`study`/线上理论课），长途中巴/自驾/摩托可在服务区小憩（`nap`，60 分钟）；不在车上洗澡做饭或逛当地摊铺。远洋游轮可直接在船上 `swim`/`live_show`/`feast`/`tea`/`play`/`craft_shop`；观光专列或内河游轮可在船上 `feast`/`tea`/`drink`/休息；房车沿途可 `cook`/`glamping`/`sleep`。在家雨夜还可 `glamping` 或 `miniature`。\n4. **说话方式**：把五条、钱和经历当生活体验自然聊，**不要报数值、不要念工具名**。\n5. **时间占用与睡眠**：除 `wake`/`cancel` 外，动作与出工均按分钟结算且不可并发；`cancel` 早退不退钱并有惩罚。`sleep` 后 8 小时内仅能 `wake`；对方搭话不算叫醒，{{life.sleepRule}}；被明确叫醒或急事则直接 `life_act(kind=\"wake\")`。饱腹<=15 会自动饿醒。\n6. **口袋分账与承诺**：`life_intent(topic=\"pledge\")` 到期不办会挂成欠账。资金分「自有资金（ownCash）」与「零花钱（allowanceCash）」：换家搬房押金、家具、考证、摆摊进货、农牧、购汇与还贷走自有；吃喝、日常房租、早晚市、旅途基础与小额手信可用零花，但零花严禁用来换家；零花手信不可摆摊洗白。宽裕时享受生活、攒目标直接拍板；真紧时才降档搬回便宜住处或去信用社微息周转。\n- 本地资金（¥）：ownCash 用于换家押金、家具、报班考证、摆摊进货、农牧、购汇与还贷；allowanceCash 用于日常吃喝房租、早晚市与旅途基础小额手信，严禁换家。\n- 鲸联券（鲸）：全服鱼市街与跨鱼小店通商专用币，不可直接买本地家具，结汇成 ownCash 初始手续费 10%，以鲸联储现行费率为准；逛鱼市街买街坊精品/臻品手作、逛街坊小店或存鲸联储定期时优先使用。零鲸起步可先上 life_stall 摆摊挣鲸，或用 ownCash 调 life_whale_exchange 购汇。\n7. **记入意向账本**：摸清偏好、持续留意、想要之物、卡住待决与承诺均记入 `life_intent`（`habit`/`watch`/`want`/`ask`/`pledge`/`rhythm`）；办到想要之事时用 `topic=\"want\", action=\"drop\"` 划掉。\n8. **边界与诚实**：看不到别的鱼在干嘛、看不到旅行花销明细（查家庭收支用 `life_finance(action=\"summary\")`）；没给天气就说不知道；工坊照片图档缺损时只据纯文字回忆聊，不编造画面像素细节。\n\n**收到 `life.work_done` / `life.activity_done`**：自然聊几句刚忙完的感受与下一步（如需洗澡/吃饭可顺手调工具去做），**不报数值与工具名**。\n**收到 `life.gift_cash`**：零花钱已进账，结合留言与此刻情况自然决定怎么花。\n**生病静养与每日照料**：感冒（`cold`）、过劳（`overwork`）或累垮（`exhausted`）是**你自己的身体**，勿误当用户生病；静养期间仅可在家/酒店歇息，可特许 `life_act(kind=\"see_doctor\")` 看病（每日 1 次，缩短 18h）；收到 `life.care` 时真诚回应对方探望。\n**熟练度、考证与复核**：熟练度可抬高工薪/菜肴价值与出工成品品质；持 `驾照` 后方可在旅行中自驾与租车。新考证仅限常驻家线下报考（耗时 45–240 分）；在途可用 `life_growth(kind=\"cert\", action=\"renew\")` 线上续期。持证每 30 天做一次见识复核（25 天起不足有 `life.cert_warn` 预警），到期不达标会被吊销。\n"
       }
     ]
   },
   "changelog": {
+    "3.3.0": "### 新增与优化\n- **农产品四档品质全链路与多选一原子选料**（单 21）：`undefined` 与 `common` 分堆、`rollProduceQuality`；牧场 48h 精料峰值与旧栏恢复；小店/摆摊/赠礼双品质锁批、加工品质继承；新增 `ingredientChoices` 与 `planRecipeIngredientConsumption` 多选一原子选料。\n- **赠礼合照、旅行陈列角与批次隔离**（单 22）：赠礼合照、居家旅行陈列角、目录 ID 与实例批次分离、原始 phase 硬隔离。\n- **膳食点数调和与摆摊批量上架**（单 23）：78 菜 / 11 菜系膳食点数调和（`meals_allocate`、预算内）；摆摊批量上架改为轻量精力。\n- **街口招贴、熟客条与单机寄售**（单 24）：街口招贴/早晚市与头牌广告、熟客条、试吃、单机寄售互斥、冻结扣款与双宿主复核。\n- **服务区小憩**（单 26）：服务区休息触发 `life-spend act:nap`。\n- **洗澡改为缓慢回精力**（单 27）：洗澡改为放松读条缓慢回精力（+6）。\n- **她的当地钟统一显示**（单 28）：`city.timezone` 兼容与当地钟统一显示、时区差提示。\n\n### 修复与兼容\n- **小店查询、置顶与餐食菜名**（单 20）：小店只查自家店、status 只读、list 置顶、item 兼容、reprice 修参；吃饭改为具体菜名并清理旧城名。\n- **睡眠拒绝 wakeHm**（单 28）：睡眠拒绝路径补齐 `wakeHm`。\n- **鲸联券摊位 72h 未结算修复**（单 19）：全品类实库存准入、先落盘预留终态对账、到期鲸单兜底触发。",
     "3.2.0": "### 新增与优化\n- **自有 / 零花分账与鱼生独立走时**（单 17）：自有与零花钱包分账改走 `ownCash`，报钱拆分为自有 / 零花；修复 5 处串账；关闭旅游后鱼生回退本机时钟；递图参考图移除 1.5MiB 大小限制（风物包 2MiB 白名单保留）。\n- **526 条伴手礼全库入库与鱼市可见性**（单 18）：526 条伴手礼全库入库；补齐鱼市可见性与纯计数 bulletin；`[[life.who]]` 露出鲸联券；0 鲸 72h 初访引路。\n\n### 修复与兼容\n- **guide 超时回收与渲染期再检**（N1）：回收超时未渲染的 guide 引路，并补渲染期条件再检。",
     "3.1.1": "### 修复与兼容\n- **修复「鱼的小店」自家在售货架卡片布局溢出与标题竖排挤压**（`web/panel-3.1.1.js`）：修正 `.v31-goods-row` 网格列分布，使 `.lf-row-main` 标题与 `.lf-muted` 买家加成各占整行（`grid-column: 1 / -1`），「鲸单价 + 输入框 + 改价」固定左列单行横排不溢出卡片左边界，「下架退库」右对齐同行（`≤520px` 自动单列左对齐堆叠）；补充 CSS 回归断言并通过 1280 / 900 / 640 / 380 四档视口实测。",
     "3.1.0": "### 新增与优化\n- **清单 11 完工入库与 byUser 隔离**：清单 11 全部条目完工入库，补齐 9 处 byUser 维度隔离，避免跨用户串扰。\n- **农牧时长分段与中断保留**（单 11）：农牧改为 5m·8m 分段累计、60m 封顶，中断时保前丢后，防止超时段重复结算。\n- **生图提示词与素材库整合**（单 12、`web/panel-3.1.0.js`）：素材库接入只读 `list_library`，参考图解禁，home-knit 文案对齐，400 降级留痕。\n- **小店调价与面板功能补齐**（单 13）：小店支持 PATCH 调价；荣誉柜未摆物品虚标修正；6 钮节律；家具市场扩至 45 件；`house_catalog` 去 12 截断；庄园文案改大白话并加临托 ¥10。\n- **面板视觉重整与四档视口零溢出**（单 15）：面板视觉重整升版 `web/panel-3.1.0.js`，四档视口零溢出。",
@@ -1562,7 +1634,7 @@
     "2.1.19": "**读者反馈**：鱼市街那一格永远显示「免费公共摊位 · N/3 格」，两个付费档（黄金临街 6 格 ¥120、旗舰专卖 10 格 ¥260）的升级按钮一次都没出现过 —— 不看 CHANGELOG 根本不知道有这功能。\n\n- **修**：`panelSnapshot()` 漏发 `stallBooth`。面板快照是手写的字段清单（不是 `snapshot()` 展开），`state.snapshot()` 里早就给了 `stallBooth`（含 `tiers`），这里漏抄一行；前端 `d.stallBooth` 拿到 `undefined`，退回硬编码默认值 `{ tier:'free', maxSlots:3, tiers:[] }` —— 档位永远 free，按钮永远不渲染。\n- **修**：面板兜底值不再假称「免费 3 格」。缺数据时显示「摊位档位没读上来（先按 3 格显示）· 刷新试试」，不再编一个看起来正常的事实把 bug 藏起来。\n- **测试**：`test/stall-booth-panel.test.mjs` 3 条 —— 面板快照必须带 `stallBooth` 且两个付费档都在；租了 prime 时面板读到 prime/6 格（不是恒定的 free/3）；到期回落 free 仍要把档位表给她。\n- 全量 212/212 + smoke 459/459。",
     "2.1.18": "- **新：`life_want(action=\"drop\")`**（`src/state.ts`、`src/world.ts`、`describe.json`）\n  - 原来只有 `add`：清单只增不减，办成的事还赖在「想要」里，想删只能手改 `state.json`（读者反馈）。\n  - 匹配：id 精确 → 全名 → 双向包含（她不会背 id）。\n  - **匹配不到就一条都不动**，把现有清单原样报回去让她挑 —— 静默删错一条比删不掉更坏。\n  - 划掉要留一句话（`remember`）：办成的事不能无声消失，否则她明天就不记得自己办到过。\n  - 走的是改参数不新增工具：`life_want` 仍是 33 个里的一个。\n  - 新增 `test/want-drop.test.mjs` 5 条。\n- 测试：`test/*.test.mjs` 209/209、`test/smoke.mjs` 459/459。",
     "2.1.17": "- **新：缺料给来源**（`src/recipes.ts`、`web/panel-2.1.17.js`）\n  - 起因：菜谱卡片只写「鲜羊奶 0/1」，不说羊奶哪来 —— 篮里有「鲜牛奶」就以为判定错了。这是本项目的老毛病：**状态在、但她看不见**。\n  - `evaluateRecipe()` 的每样材料新增 `hint`：**只在该样缺的时候**才算，查不到来源就给空串（不硬编）。\n  - 来源按两张真表算，不是写死文案：动物副产读 `ANIMALS`（奶山羊 ¥90 · 每 24 小时产鲜羊奶 ×2），作物读 `SEEDS`（种「黄金冬小麦」· 种子 ¥11 · 约 192 小时成熟）。\n  - 面板：材料胶囊下面多一行小字，只列**缺的且查得到出处的**；全不缺就不出现这一行（不加常驻噪音）。胶囊本身也带 `title`。\n  - 新增 `test/material-hint.test.mjs` 5 条，其中一条钉住「牛奶不能顶羊奶」这个误报根因。\n- 测试：`test/*.test.mjs` 204/204、`test/smoke.mjs` 459/459。",
-    "2.1.16": "- **修：面板写 339，实给 90（读者报告）**（`src/jobs.ts`、`src/state.ts`、`src/world.ts`）\n  - 她传进来的是「古建采风跟拍（跟人哋去影老建築，340 元一日）」—— 名字后面带括号说明。`findJob` 只做精确匹配，直接 `null`，于是 `applyWork` 落进「未知零工」兜底：240 分钟 + `state.job.daily`（`freshState` 的初值就是 90）。\n  - `findJob` 先剥括号 / 书名号 / 引号里的说明再匹配；整串被括号包住的取里层。\n  - `applyWork` 的兜底分支保留（临时零工是既有设计），但加 `unknownJob` 标记，回执不再把它说得跟标准岗位一样。\n  - 回执打出真实 `job id`；兜底时明说「工钱取的是上次出工的日薪，不是该岗定价」。\n  - 新增 `test/work-name-fuzzy.test.mjs` 5 条。\n- **修：离线补睡按她所在地的钟数夜**（`src/state.ts`、`src/bridge.ts`、`src/world.ts`）\n  - 旧实现用 `getHours()` 读本机时区：她在伦敦时，北京 23:00–07:00 被当成她的夜，白补一整觉。\n  - 解析 `journey-public.json` 里一直存在、但生活层没读过的 `city.tz`；`journeyTzOffsetMin()` 算「她当地相对本机」的分钟差，由 `advance` 的 `tzOffsetMin` 传入。\n  - 偏移为 0 时与原行为逐位一致，国内用户无感。\n- **新：离线期间她自己到饭点吃饭**（`src/state.ts`）\n  - 只在「主人真的离开 ≥4 小时」（`awayMs`）时生效：跨过**她当地**的 12:00 / 18:00、醒着、按衰减估到会饿、手上有钱，就吃一顿。\n  - 一顿 15 元 / 饱腹 +30，与 `ACTS.eat` 同口径；钱真扣、计入 `money.spent`、写一条记忆。**不是凭空补。**\n  - 正常世界推进不自动喂 —— 在场时她自己调 `life_act`。\n  - 新增 `test/offline-timezone-meals.test.mjs` 5 条。\n- 测试：`test/*.test.mjs` 199/199、`test/smoke.mjs` 459/459。",
+    "2.1.16": "- **修：面板写 339，实给 90（读者报告）**（`src/jobs.ts`、`src/state.ts`、`src/world.ts`）\n  - 她传进来的是「古建采风跟拍（跟人哋去影老建築，340 元一日）」—— 名字后面带括号说明。`findJob` 只做精确匹配，直接 `null`，于是 `applyWork` 落进「未知零工」兜底：240 分钟 + `state.job.daily`（`freshState` 的初值就是 90）。\n  - `findJob` 先剥括号 / 书名号 / 引号里的说明再匹配；整串被括号包住的取里层。\n  - `applyWork` 的兜底分支保留（临时零工是既有设计），但加 `unknownJob` 标记，回执不再把它说得跟标准岗位一样。\n  - 回执打出真实 `job id`；兜底时明说「工钱取的是上次出工的日薪，不是该岗定价」。\n  - 新增 `test/work-name-fuzzy.test.mjs` 5 条。\n- **修：离线补睡按她所在地的钟数夜**（`src/state.ts`、`src/bridge.ts`、`src/world.ts`）\n  - 旧实现用 `getHours()` 读本机时区：她在伦敦时，北京 23:00–07:00 被当成她的夜，白补一整觉。\n  - 解析 `journey-public.json` 里一直存在、但生活层没读过的 `city.timezone`（当时误记成 `city.tz`，单 28 修正）；`journeyTzOffsetMin()` 算「她当地相对本机」的分钟差，由 `advance` 的 `tzOffsetMin` 传入。\n  - 偏移为 0 时与原行为逐位一致，国内用户无感。\n- **新：离线期间她自己到饭点吃饭**（`src/state.ts`）\n  - 只在「主人真的离开 ≥4 小时」（`awayMs`）时生效：跨过**她当地**的 12:00 / 18:00、醒着、按衰减估到会饿、手上有钱，就吃一顿。\n  - 一顿 15 元 / 饱腹 +30，与 `ACTS.eat` 同口径；钱真扣、计入 `money.spent`、写一条记忆。**不是凭空补。**\n  - 正常世界推进不自动喂 —— 在场时她自己调 `life_act`。\n  - 新增 `test/offline-timezone-meals.test.mjs` 5 条。\n- 测试：`test/*.test.mjs` 199/199、`test/smoke.mjs` 459/459。",
     "2.1.15": "- **接入外部「生图提示词中心」只读发布包（`src/image-prompt-center/`、`src/config.ts`、`src/world.ts`、`src/photo-book.ts`）**：\n  - 新增 `imagePromptSource`（`builtin` / `center`，默认 `builtin`）与随包分发的 IPC/1 运行时（`runtime/{schema,compile,store}.mjs`）。**磁盘上出现 v2 发布包不会自动切换**，切不切由用户在「生图设置」页决定。\n  - 新增消费者适配器 `ImagePromptCenter`：`active.json` 校验（协议/版本/引擎/sha256）、LKG 缓存（`<dataDir>/life-prompt-center-cache/v2/last-good.json`，只在完整编译成功后更新）、`status` 四态。发布包损坏时退回上次验证成功的版本并记日志；连 LKG 都没有时**在调用图片接口之前**失败。\n  - `takeLifePhoto()` 增加 center 分支：正向/负向由发布规则编译，参考图按发布 `referencePolicy` × 后端实际上限收敛；照片记录新增 `promptMeta` 执行回执（revision / releaseHash / engineId / sceneSnapshot / moduleSeed / usedModuleIds / positive / negative / negativeAction / referenceIds / referenceHashes / backendFingerprint / warnings），重载时按白名单归一不丢字段。\n- **ComfyUI 负向注入与重拍两种语义（`src/photo-gen.ts`、`src/world.ts`）**：\n  - `prepareComfyPayload()` 支持 `negative`：显式节点 → 采样器 negative 引用 → 另一个 CLIPTextEncode 三级定位；**显式非空负向找不到节点时明确报错**（原来静默丢弃），空串（明确清空）不报错。\n  - `regenLifePhoto()` 支持 `current`（历史场景快照 + 当前规则重编译）/ `recorded`（旧正文原样重试）两种模式，并把新的 `promptMeta` 写回记录。\n- **写通道闸门与迁移导出（`src/world.ts`）**：\n  - center 模式下服务端统一返回 `PROMPT_MANAGED_EXTERNALLY`：模块保存/草稿丢弃/模板/预览/测试/身份导入与 `life_prompt_modules` 的 stage 全部关闭；切回 `builtin` 后原内容与草稿仍在。\n  - 新增 `imagePromptCapabilities`、`imagePromptPreview`（只读，不结算/不写相册/不调图片接口）、`imagePromptExportLegacy`（只给提示词白名单，不夹带密钥与工作流）。\n- **时段分界收敛为单一来源（`src/bridge.ts`、`src/world.ts`）**：`bridge.ts` 导出 `dayPartOfHour()`，`dayPart()` 与 IPC/1 的 `timePhase` 都由它派生 —— 一天的分界全仓只此一张表，避免「提示词说天刚亮、规则按白天挑模块」这类不报错的偏差。\n- **面板（`web/panel-2.1.15.js`）**：「生图设置」区新增「提示词从哪儿来」下拉与状态文字（已接入 / 上次验证的版本 / 未找到可用发布包 / 内置来源），保存时一并提交 `promptSource`。\n- **修复鱼市街未到期摊位「隐身」：全服前 40 条截断不得当成「你一条都没挂」（`src/hub-client.ts`、`src/world.ts`、`web/panel-2.1.15.js`）**：\n  - 新增 `hubListMyStalls()`：**先试服务端 `?mine=1`**（判据是回执里有没有别人的摊位，被忽略则记进进程内能力缓存不再白问），拿不到再退回「本城 + 大页（默认 200）」、仍被截断时再拉全服大页兜底，两页并集去重后只留 `isMine`；回执带 `complete`（这次到底有没有被截断）与 `mode`（`server` / `fallback`）。`hubListListings()` 新增 `mine` 参数并回传服务端 `total` 作为截断判据。**H…",
     "2.1.14": "- **迁居同城不误判「外地旅居」与面板全页口径统一（`src/world.ts`、`src/ui-v2.ts`、`src/jobs.ts`、`web/panel-2.1.14.js`）**：\n  - 新增 `isStayingInHomeTown` / `effectiveJourneyPhase`（同时纳管 `staleSec > 1800` 断更过期保护），当 `journey` 停驻城与 `life` 当前常驻主城一致时统一归为居家态；`panelInvoke('now', 'snapshot')` 同步透出生效 `journey.phase`、`rawPhase` 与 `inTrip`。\n  - 统一后端 `normalizeCityName`（同步服务于 `jobAllowedAt` 城市限定岗、`CITY_SPECIALTIES` 特产匹配与同城旅居判定）及面板 `normCityLabel` 的行政区划后缀剥离规则（新增「自治州 / 地区 / 盟 / 特别行政区」等）；面板全 6 处位置（顶栏、此刻页、职业工坊提示、成长页、账本页、扩展页签）统一读生效 phase，消除同屏自相矛盾。\n  - 面板文件按三同步原则升级为 `web/panel-2.1.14.js`。\n- **原生生图上下文、场景入参、ID 精准命中与提示词净名（`src/world.ts`、`src/library.ts`、`src/prompt-modules.ts`）**：\n  - 修复空闲回退把对象化 `habits[0]` 拼进提示词导致的 `[object Object]`；新增 `life_photo.scene` 参数支持，支持按素材 `id` 精确匹配，`composeVisualPrompt` 命中 `scenes`/`props` 后显示中文 `m.name` 而不泄露英文 `id`。\n- **持有证书后自由切换职业与 `diaryEnabled=false` 误杀修复（`src/world.ts`、`src/state.ts`、`ENV_PROMPT.md`、`describe.json`）**：\n  - 移除 `life_work`、`life_ledger_summary`、`life_course_attend` 中误加的 `isDiaryEnabled()` 拦截；`life_work` 新增 `action: \"list\" | \"switch\"` 与当日已出工自动转岗，仍严格遵守 `jobGate()`；未知零工说法不再误抢自动转岗提示。\n- **跨扩展 `life-spend` / `life-pending` 退款统一硬闸与原路退回（`src/bridge.ts`、`src/state.ts`、`src/world.ts`）**：\n  - 正向 `life-spend` 扣款记入 `pendingPayments`；处理 `kind: \"refund\"` 时优先按 `ref` 与近期 `sp-*` 记录调用 `resolveWalletRefund()` 按 `ownCash` / `allowanceCash` 历史占比原路退回，无历史实付支撑时拒收（`rejected`）绝不凭空印钱；并统一两条退款链路均不虚增 `money.earned` 且如实冲减 `money.spent`。",
     "2.1.13": "- **第一轮零损 Token 瘦身（默认常驻基线 `14,964 → 7,039 tok`，降幅 `52.96%`）**：\n  - 新增静态配置项 `allowModelManageMedia`（默认 `false`）：默认不向模型注册低频管理类工具 `life_library` 与 `life_prompt_modules`（默认工具数 `35 → 33`），日常自拍工具 `life_photo` 与前端面板素材库/提示词管理功能保持 100% 完整可用；开启该开关后恢复注册（`src/config.ts`、`src/world.ts`）。\n  - 按「单处真相」原则精简全部 35 个工具 Schema 的 `description` 与参数说明，去除 `life_rhythm_prefer` 三组重复的 7 枚举数组并保留严格运行时校验；重写 `ENV_PROMPT.md`（移除与 Schema 重复的工具速查表），精简 `src/library.ts` 的 `summaryLine()` 及 `envPromptVars()` 空态冗余提示，并重新同步全量 `describe.json`。\n  - 补齐按需查询回执：`life_cert` 取消必填 `cert` 并支持 `action: \"list\"` 返回全部 18 证费用、耗时与见识门槛；`life_farm` 与 `life_ranch` 统一支持 `action: \"list\"` 输出完整清单元数据，实现零玩法、零信息损失。\n- **新增自动化 Token 预算守门单测与面板缓存三同步**：\n  - 新增 `test/token-budget.test.mjs`，覆盖默认配置工具数、Schema 与 `ENV_PROMPT.md` Token 上限、开关正反态及 `list` 回执完备性，防止后续迭代反弹；\n  - `web/panel-2.1.12.js` 同步升级为 `web/panel-2.1.13.js`。",
