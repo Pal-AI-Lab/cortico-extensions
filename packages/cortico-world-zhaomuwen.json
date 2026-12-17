@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-zhaomuwen",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "describe": {
     "tools": [
       {
@@ -1379,6 +1379,7 @@
     ]
   },
   "changelog": {
+    "0.3.7": "- **热修 `companion_consolidate` 与 `companion_idle_decide` 暴露机制（适配 Cortico 静态工具表）**：\n  - 修复 `v0.3.6` 中夜间整理与空闲活动工具按运行中临时状态开关，导致宿主未重建工具表、角色凌晨无法调用 `companion_consolidate` 而被迫逐条调用 `companion_remember` 的问题。\n  - `companion_consolidate` 改回随静态配置 `memoryEnabled` 暴露，`companion_idle_decide` 改为随静态配置 `idleActivitiesEnabled` 暴露；彻底避免运行途中工具列表漂移。\n  - `companion_memory` 与 `companion_proactive` 继续由静态开关 `exposeMaintenanceTools` 控制（默认关闭）。",
     "0.3.6": "- **大幅精简常驻上下文与工具 Schema（全开三内置实测每轮直降 ~53.7% tokens）**：\n  - 合并零碎工具：`companion_memory_read` 与 `companion_memory_timeline` 合并进 `companion_recall`（新增 `action: search | read | timeline`，兼容旧调用），移除旧版冗余 `companion_agenda`（20 → 17 个声明工具）。\n  - `companion_life_plan` 消除 `segments` 12 字段整套重复定义（`split` 直接复用 `items`，后端继续兼容 `segments`）；全面压缩全部工具与参数描述，去除与常驻环境提示词的重复说明。\n  - 精简 `ENV_PROMPT.md`（清理不存在的 `companion_web` 幽灵联网段与冗余规则，2,532 → 832 字）以及衣柜/生图/房间/日程动态环境行。\n- **工具按需动态暴露与维护开关**：\n  - 新增设置项「暴露维护与调试工具（`exposeMaintenanceTools`，默认关闭）」，日常隐藏 `companion_memory`、`companion_proactive` 与手动 `companion_consolidate`。\n  - `companion_idle_decide` 仅在挂有有效空闲邀请时暴露；`companion_consolidate` 在夜间自动整理投递时临时开放 30 分钟窗口并在提交后自动收起；关闭记忆或生活引擎时同步隐藏对应模块工具。\n- **陪伴上下文文案精简与规则长度护栏**：\n  - 去掉 `【陪伴上下文】` 中重复的括号教学说明；新增「上下文规则总字数上限（`contextRulesMaxChars`，默认 360，0 为不限）」，防止规则过长撑大每轮上下文。",
     "0.3.5": "- **本地生图可按需启动 ComfyUI**。升级后默认关闭。在生图工坊「出图与 QQ」中保存可信的本机启动命令并开启自动启动后，伴侣画图和工坊试画都会在本机拒绝连接时启动服务，等待就绪后继续原任务。无需开启跨架构重启。\n- 模型档案探测到本机离线时，可点击「启动本地 ComfyUI」。服务就绪后自动刷新模型列表。\n- 多个实例共用同一端口时，启动前会加锁并再次检查服务。连接超时或接口报错时不会触发自动启动。云端生图不受影响。",
     "0.3.4": "- **生图工坊新增「自定义参考图库」（独立于衣柜，支持聊天附件直收 & 临时直传）**：\n  - 独立落盘 `<dataDir>/studio/refs/`，专门存放姿势动作（`pose`）、服装穿搭（`outfit`）、构图视角（`composition`）、画风光影（`style`）、场景环境（`scene`）与通用参考图，不混入衣柜与自动换装逻辑。\n  - 生图工坊新增「**参考图库**」子页签（按用途筛选、搜索、上传、编辑、删除、一键「带去试画」），历史相册卡片新增「**存参考**」一键收藏。\n  - `companion_draw` 整合新增 `refs_list` / `refs_get` / `refs_add` / `refs_remove` 动作，并通过官方 `host.blob()` 打通**聊天附件句柄直读**——伴侣可直接把对话里收到的 `[blob log:...]` 原图、工作区路径或相册图收进参考图库，或在 `draw` / `redraw` 里用 `refs` / `source_file` 临时直传参考或重绘。\n  - 「出图与 QQ」面板新增与衣柜同款的**自定义参考图库查询返回配置**（返回条数上限、是否带用途标签、是否带详细描述预览），按需节省上下文 token。\n- **动态用途参考图拼词 & 试画单图用途编辑（云端 + 本地 Qwen 2.1 + 支持参考图的自定义工作流）**：\n  - 试画工坊「附加参考图」统一整合自定义参考图库、分类相册与本地上传（上限 4 张），**每张图均可直接选择参考用途并填写补充说明**，引用参考图库条目时自动保留并带入库内完整详细描述（当次 `note` 改为追加补充、绝不覆盖）。\n  - 拼词引擎统一给所有参考图按顺序编 `图N` / `<imageN>` 角色映射，并按用途动态调整纪律词：带 `pose` 姿势参考图时放开姿势与强透视机位约束（只约束不抄原图人物长相与服装）；带 `outfit` 服装参考图且未手选衣柜服饰时自动跳过衣柜此刻穿着防冲突；修复 Qwen 重绘模式下 `<image1>` 被底图占用后的参考图编号顺延，并同步支持开启「传入参考图」的本地自定义工作流。\n- **图生图重绘与多图参考防呆**：\n  - `companion_draw(action=\"profiles\")` 清单新增 `[多图参考]` / `[可重绘]` 能力标注。\n  - 云端档案或关闭「允许图生图重绘」的本地档案调用 `redraw` / 传 `source_file` 时直接拦截报错并列出可用的可重绘本地档案；不支持参考图的档案传入 `refs` 时同样直接报错并提示切换至支持多图参考的档案。",

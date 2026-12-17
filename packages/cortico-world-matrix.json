@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-matrix",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "describe": {
     "tools": [
       {
@@ -329,6 +329,7 @@
     ]
   },
   "changelog": {
+    "0.5.2": "- 安全：**远程取图只收公网上的真图片**。新增 `src/matrix/remote-image.ts`：`mx_send` 给 `http(s)` 地址时逐跳校验，本机与内网地址（`localhost`、`127/8`、`10/8`、`172.16/12`、`192.168/16`、`169.254/16`、`100.64/10`、IPv6 回环 / 链路本地 / ULA）一律拒绝，域名先解析成 IP 再判断，跳转也逐跳校验；响应类型不是 `image/*` 时直接失败，不再按地址猜类型。之前不校验地址也不校验类型，模型给一个指向内网接口的地址就能把响应当图片带进房间。\n- 新增包图标 `assets/icon.png`，`cortico.icon` 指向它。\n- 标签补 `internet`（发图会读公网地址）；外部内容仍全部走 `origin: 'external'`，第三方文字不进内部事件。",
     "0.5.1": "- 补 `repository` / `homepage` / `bugs` / `author`：npm 页面上能直接跳到 GitHub 仓库与 issues。",
     "0.5.0": "- 改：**`mx_send` 不再接受本地文件路径**。`image` 参数只认 `http(s)` 地址和图库里已有的图片名。之前它接受任何绝对路径，等于把「模型能读本机任意文件并上传到房间」交出去；扩展市场因此给了一枚 `unsafe` 标签，理由写得很准。要发桌面上的图，放进表情包目录或用 http 地址。\n- 删：**面板上的「安装加密依赖」按钮与整套安装逻辑**。依赖早已随包内置，那个按钮还留着会跑 `pnpm add` 和下载二进制——这也是「执行任意命令」的一条路径。现在 `deps.ts` 只做体检（版本、原生模块、能否加载），`child_process` 在插件里只剩语音用的 ffmpeg。\n- 改：`matrix-bot-sdk` 从 `peerDependencies` 移到 `optionalDependencies`，`pnpm add` 会一并装下来。",
     "0.4.10": "- 发布修正：0.4.9 首次推 npm 时 tarball 同步失败，重发为 0.4.10。代码与 0.4.9 相同。",
