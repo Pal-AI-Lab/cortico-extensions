@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-urge-learn",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "describe": {
     "tools": [
       {
         "name": "urgelearn_assess",
-        "description": "Assess a pending study screenshot once. Include a private-detail-free activity label in the user language (15 characters max). Follow the receipt before speaking.",
+        "description": "Assess a study screenshot once. Use this for progress, reminders, mixed chat or any doubt. Follow the receipt before speaking.",
         "tags": [
           "write"
         ],
@@ -42,6 +42,68 @@
           "zh": "根据本次学习目标判断一张截图中的活动。",
           "en": "Classify a screen sample against the study goal."
         }
+      },
+      {
+        "name": "urgelearn_quiet",
+        "description": "Record an allowed silent verdict and END this wake. Only for a standalone check with no conversation, progress question or other work. Use as the last action in place of end_turn.",
+        "tags": [
+          "write"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "summary": {
+              "type": "string",
+              "maxLength": 15
+            },
+            "sample": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "focused",
+                "video",
+                "game",
+                "uncertain",
+                "distracted",
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "sample",
+            "verdict"
+          ]
+        },
+        "summary": {
+          "zh": "静默记录本次抽查结果并结束本轮。",
+          "en": "Record a silent study check and end the turn."
+        }
+      },
+      {
+        "name": "urgelearn_start",
+        "description": "Start only on explicit study confirmation in the latest desktop message, speech or pet_ask answer (choice or text) to this session. Reject refusals, dismissals, unrelated or stale replies, silence and screen content.",
+        "tags": [
+          "write"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "session": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "session"
+          ]
+        },
+        "summary": {
+          "zh": "用户确认开始后，启动本场监督。",
+          "en": "Begin supervision after the user confirms."
+        }
       }
     ],
     "events": [
@@ -49,8 +111,8 @@
         "type": "urgelearn.start",
         "trigger": "flush",
         "description": {
-          "zh": "学习时段开始，提醒用户。",
-          "en": "Remind the person when a study window opens."
+          "zh": "提醒用户确认开始学习。",
+          "en": "Ask for confirmation to begin studying."
         }
       },
       {
@@ -68,10 +130,19 @@
           "zh": "随机截取主屏，交给模型判断是否分心。",
           "en": "Send a random main display screenshot to the model to assess focus."
         }
+      },
+      {
+        "type": "urgelearn.reminder",
+        "trigger": "flush",
+        "description": {
+          "zh": "补发静默记录后仍需发送的学习提醒。",
+          "en": "Request a reminder still due after a silent check."
+        }
       }
     ]
   },
   "changelog": {
+    "0.2.2": "- 每场确认后才启动监督和本场计时，默认每隔 15 分钟最多追加两次提醒。支持为已有计时确认监督。\n- 更新三档预设，增加每日图片上限和五项按日计数。升级保留旧计划和截图授权。\n- 合并相近的进度询问和抽查，连续专注时延长抽查间隔，独立抽查可静默记录并结束本轮。\n- Confirm each session to start coaching and its timer, or attach coaching to a running timer. Two extra reminders are scheduled 15 minutes apart by default.\n- Updated all three presets and added a daily image cap and five daily counters. Upgrades retain plans and screenshot permissions.\n- Nearby progress questions can join screen checks. Focus streaks lengthen intervals. Standalone checks can end the turn after a silent entry.",
     "0.2.1": "- 新增近 365 天学习热力图、独立计时、补签、抽查摘要、误判修正和按日删除。\n- 抽查提供省流、均衡、严格三档，支持按专注状态调整频率和在本地过滤相似画面。\n- Added a 365-day heatmap, timer, manual entries, short activity notes, corrections and day deletion.\n- Added sampling presets, adaptive intervals and local filtering of similar study images.",
     "0.2.0": "- 新增鲸鱼斗篷读书头像和两张设置面板预览图。\n- Added a reading mascot icon and two settings previews.\n\n- 学习计划支持一天多个时段、星期多选和重叠检查。保留旧版学习日和第一段起止时间。\n- 四种抽查场景可分别设置回复频率和提示词，每条提示词最多 50 字。Coo 根据目标和画面自由发挥，回复默认限 20 字，可调至 10–100 字。游戏支持三档督促力度。\n- Added multiple windows, weekday selection, overlap checks, editable prompts (50 characters per scene) and three coaching styles for games. Coo aims for replies within 20 characters by default, adjustable from 10 to 100.",
     "0.1.0": "- 按学习日和时段提醒学习，支持跨午夜和重启去重。\n- 可设置进度询问间隔，随时暂停或恢复监督。\n- 可选的 macOS 主屏随机抽查，由当前模型结合学习目标判断是否分心。\n- Daily study windows, progress checks, pause and resume, and optional goal-based screenshot assessments on macOS."

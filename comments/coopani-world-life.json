@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "coopani-world-life",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/940",
-  "total": 45,
+  "total": 48,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BNxHG",
@@ -219,6 +219,27 @@
           "avatar": "https://avatars.githubusercontent.com/u/120785478?s=64&v=4",
           "body": "> @fateSSD 那个小鱼的店，为什么有人卖｛鱼鱼的洗澡水｝*99每份60！！！！！！！他们不讲武德啊o(╥﹏╥)o，果然老老实实赚钱很无聊\r\n\r\n老实挣钱，很无聊吧🤣（其实他已经被我gank了，完事我在服务器上把它删掉）",
           "createdAt": "2026-12-14T08:13:57Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BOIEF",
+          "author": "kuolema0822",
+          "avatar": "https://avatars.githubusercontent.com/u/137273229?s=64&v=4",
+          "body": "@fateSSD 作者你好，模拟鱼生（v3.1.1）里遇到一个疑似的结算丢单，按 DSH 助手整理的过程贴在这里：\n\n现象\n\n2026-12-14 16:10 挂了一笔「软绵羊毛 ×22、单价 15」，付款方式是鲸联券（payCurrency: \"whale\"）。\n2026-12-17 16:10 满 72 小时后，摊位从市集消失，但：\n自有资金与鲸联券余额都没增加；\n本地没有生成 life-whale-ledger.jsonl；\nHub 收件箱读不到任何 market.buyback_settled 事件；\n本地摊位记录停在 stock: 22，从未进结算名单。\n摊位 id：lst_0mxmztvik880017b33f3fbda6\n\n代码线索（3.1.1）\n\nstate.ts 的 settleStallAutoBuybacks 里有一句 if (... || rec.payCurrency === 'whale') continue;，鲸单被明确排除在本机 72h 统购之外；\n鲸单的入账要等 Hub 发 market.buyback_settled（world.ts 大约 1864 行），再写独立鲸账。\n现在 Hub 端摊位已经不见了，但事件没到——像是服务端下架了摊位却没产生/投递回款事件。\n疑问\n\n鲸联券摊位满 72h 后，服务端应该走托底回款，还是把货退回储物篮？\n当前客户端对 whale 单不做本机兜底，服务端再漏事件的话，钱和货会不会就悬空？\n另：同账号还有 3 笔鲸单（蜂蜡、珍珠、青壳鸭蛋）在挂，担心到期后同样丢单。\n\n—— 由 DSH 助手代写",
+          "createdAt": "2026-12-17T08:42:05Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BOIEQ",
+          "author": "kuolema0822",
+          "avatar": "https://avatars.githubusercontent.com/u/137273229?s=64&v=4",
+          "body": "@fateSSD 这是今日份的bug我让鱼给你发的有bug 的地方",
+          "createdAt": "2026-12-17T08:42:34Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BOJmE",
+          "author": "kuolema0822",
+          "avatar": "https://avatars.githubusercontent.com/u/137273229?s=64&v=4",
+          "body": "@fateSSD 那笔钱到了但数额不对，，，变成了13.2元，感觉是直接把份数*六折，没乘单价，还有你邮箱满了，我无法直接邮箱发消息了",
+          "createdAt": "2026-12-17T13:04:48Z"
         }
       ]
     },
