@@ -2,19 +2,19 @@
 
 [English](README.en.md)
 
-发现页最上面是头图轮播,下面是一排排货架。货架的内容有三种来源:
+市场的发现页最上面是头图轮播,下面是一排排货架;每个类别也有自己的页,只有货架。货架的内容有三种来源:
 
 | 来源 | 谁来做 | 改了怎么生效 | 用在 |
 |---|---|---|---|
 | **供稿** | 开发者走 PR 投稿(`posts/`),官方审核 | 合并后下一次同步发布 | 头图轮播(官方从稿子里选)、「正在发生」 |
-| **编辑选** | 官方挑包(`collections/`);开发者可以开 issue 申请加入 | 同上 | 合集货架,样式可以是小条、大卡片或带名次 |
+| **编辑选** | 官方挑包(`shelves/` 里的合集货架);开发者可以开 issue 申请加入 | 同上 | 合集货架,样式可以是小条、大卡片或带名次 |
 | **自动** | 由市场数据算出,官方只决定放不放、放在哪 | 每次同步重算 | 榜单、按条件现挑的一排(例如「Coo 认证」「最近在涨的游戏」)、「正在发生」里的版本更新 |
 
 | 目录 / 文件 | 谁维护 | 内容 |
 |---|---|---|
 | `posts/<id>/` | 开发者(PR) | 一篇稿子:「正在发生」里的一张卡和点开后的文章;被选上的也出现在头图轮播。可以介绍一个扩展,也可以不挂扩展、纯图文 |
-| `collections/<id>.json` | 官方 | 合集:一排手选的包 |
-| `layout.json` | 官方 | 头图轮播放哪几篇、各页的货架顺序 |
+| `shelves/<id>.json` | 官方 | 一个货架:样式与内容(手选的包、筛选条件、榜单或正在发生),各页按 id 引用 |
+| `layout.json` | 官方 | 头图轮播放哪几篇、各页从上到下放哪些货架 |
 | `state.json` | Action | 每篇稿子第一次被同步看到的时间、续期提醒发过没有;不手改 |
 
 同步每 30 分钟一次。合并到 main 后,下一次同步发布,用户的客户端最迟约 15 分钟后读到,不需要发版。
@@ -27,11 +27,11 @@
 4. 开 PR,按模板填写。一个 PR 只放一篇稿子,只改自己的目录。PR 检查会逐项校验,没通过时文件上有标注,改好再推送即可。
 5. 编辑按下面的[审稿标准](#审稿标准)看内容、授权和每一条外部链接,决定是否放进头图轮播。合并时间就是没写 `starts` 的稿子的上线时间。
 
-**能改的范围**:开发者的 PR 只能新增或修改 `editorial/posts/<id>/` 里的文件。合集、布局、脚本与其他目录由官方维护,PR 检查会拒绝这类改动。
+**能改的范围**:开发者的 PR 只能新增或修改 `editorial/posts/<id>/` 里的文件。货架、布局、脚本与其他目录由官方维护,PR 检查会拒绝这类改动。
 
 **不收的稿子**:见[审稿标准](#审稿标准);此外引用的包不在市场里、被拉黑或带警示标签,规格不合,一个 PR 里夹带别的改动,也不收。
 
-**想加入合集**:开 issue,选「加入合集」,写包名、合集 id 和理由。
+**想加入合集**:开 issue,选「加入合集」,写包名、合集的货架 id 和理由。
 
 ## 上线与下架
 
@@ -182,65 +182,57 @@ ffmpeg -i shot.png -vf "scale='min(1760,iw)':'min(1120,ih)':force_original_aspec
 - **头像**:和扩展图标一样按 128×128 显示;市场上 121 个 128 像素以内的扩展图标,95 分位 7.5 KB、最大 10 KB,上限取 16 KB。
 - **整篇**:不另设数字,等于各项上限之和(约 5.2 MB),只防以后加了别的文件。
 
-## 合集(官方)
+## 货架(官方)
 
-`collections/<id>.json`,文件名是合集 id:
+每个货架一个文件 `shelves/<id>.json`,文件名就是货架 id(小写字母、数字和连字符)。货架定义一次,包括样式和内容,哪一页要用就在 `layout.json` 里写它的 id;同一个货架可以同时放在发现页和几个类别页。
 
 ```json
 {
+  "type": "collection",
   "title": { "zh": "和 Coo 一起玩", "en": "Play together" },
   "subtitle": { "zh": "牌桌、农场与冒险", "en": "Card tables, farms and adventures" },
+  "style": "tiles",
   "packages": ["cortico-world-parlor", "cortico-world-homestead", "…"]
 }
 ```
 
-文字 zh 与 en 必填。带警示标签、被拉黑或不在市场里的包发布时自动去掉;能用的不到 3 个时这个合集不发。合集要在 `layout.json` 里排上才显示;同一个合集可以在不同位置用不同样式出现,例如大卡片的「编辑精选」。
+| `type` | 来源 | 其他字段 | 内容 |
+|---|---|---|---|
+| `happening` | 供稿 + 自动 | 可选 `kinds`:`story` / `event` / `update` 里的几种 | 正在发生:稿子(头图除外)与最近两周写了更新说明的新版本 |
+| `collection` | 编辑选 | `title`(必填)、`packages`(至少 3 个能用的) | 合集:一排手选的包,按写的顺序 |
+| `packages` | 自动 | `title`(必填)、`query` | 按条件现挑:`query.category`(某个类别的包,类别 id 见下)、`tags`(都带这些标签)、`certified`、`official`(true 时只要认证 / 官方的)、`sort`(按哪个榜单的口径排,默认 `hot`)、`limit`(3–30,默认 9)。点「查看全部」进全部页,带上同样的条件 |
+| `chart` | 自动 | `chart`:`hot` / `rising` / `new` / `rated` | 榜单前几名;点「查看全部」进榜单页 |
+
+所有货架都可以加:
+
+- `title` / `subtitle`:换掉默认的标题、副标题(zh 与 en 都要写)。
+- `style`:`lockups`(两行小条)、`tiles`(大卡片,带截图)、`ranked`(三行小条带名次)。不写时榜单是 `ranked`,其余是 `lockups`。
+- `tint`:底色,`#rrggbb`。货架放在这个颜色的淡色底上,标题也带一点这个颜色;浅色和深色主题都要看一眼。
+- `color`:标题和「查看全部」的文字颜色,`#rrggbb`,原样使用,不随主题变,所以选一个在浅色和深色主题上都看得清的颜色。不写时标题带一点底色(没有底色就是正文色),「查看全部」用主题色。
+- `fallback`:另一个货架的 id,见下。
+
+带警示标签、被拉黑或不在市场里的包发布时自动从合集里去掉;能用的不到 3 个时这个货架不发。货架没有内容时(例如没有活动、合集里的包都下架了)整排不显示。`_` 开头的文件是草稿,不发布。
+
+**加新的货架类型**:需要客户端认识它,所以随客户端发版一起加,同时在 `scripts/editorial.mjs` 里加上它的校验。新类型的货架可以写 `fallback`,还没升级的客户端改用那个货架,例如 `{ "type": "spotlight", …, "fallback": "play" }`。fallback 自己不能再有 fallback。
 
 ## 布局(官方)
 
-`layout.json`:头图轮播固定在页面最上面,其余都是货架,按这里的顺序从上往下排。同一种货架可以出现多次。
+`layout.json`:头图轮播放哪几篇,各页从上往下放哪些货架(货架 id)。
 
 ```json
 {
   "heroes": ["daily-tarot-launch", "parlor"],
   "pages": {
-    "discover": [
-      { "type": "happening" },
-      { "type": "collection", "id": "editors-picks", "style": "tiles" },
-      { "type": "packages", "title": { "zh": "Coo 认证", "en": "Coo Certified" }, "style": "tiles", "tint": "#3f7cff",
-        "query": { "certified": true, "limit": 12 } },
-      { "type": "happening", "kinds": ["event"], "title": { "zh": "限时活动", "en": "Limited-time events" } },
-      { "type": "chart", "chart": "hot" },
-      { "type": "packages", "title": { "zh": "最近在涨的游戏", "en": "Games on the rise" }, "style": "tiles",
-        "query": { "tags": ["game"], "sort": "rising", "limit": 6 } }
-    ]
+    "discover": ["happening", "editors-picks", "certified", "events", "hot", "games-rising"],
+    "category:game": ["games-rising", "play", "certified"]
   }
 }
 ```
 
-- `heroes`:放进头图轮播的稿子,**不分先后**:客户端每次进发现页随机排,在上的超过 10 张时随机挑 10 张。稿子要合格且在上线时间里才显示;放进头图的稿子不再出现在「正在发生」里。
+- `heroes`:放进头图轮播的稿子,**不分先后**:客户端每次进发现页随机排,在上的超过 10 张时随机挑 10 张。稿子要合格且在上线时间里才显示;放进头图的稿子不再出现在「正在发生」里。头图只在发现页。
 - 兜底头图在客户端里内置(介绍扩展市场和怎么投稿),一张开发者头图都没有在上时显示,断网时也有;这里不用配。
-- `pages`:`discover` 是发现页;`category:<类别 id>`(例如 `category:game`)留给以后各类别自己的页,现在客户端还不显示。
-
-| 货架 `type` | 来源 | 其他字段 | 内容 |
-|---|---|---|---|
-| `happening` | 供稿 + 自动 | 可选 `kinds`:`story` / `event` / `update` 里的几种 | 正在发生:稿子(头图除外)与最近两周写了更新说明的新版本 |
-| `collection` | 编辑选 | `id`,可选 `style`(默认 `lockups`) | 一个合集 |
-| `packages` | 自动 | `title`(必填),可选 `style`(默认 `lockups`)、`query` | 按条件现挑:`query.tags`(都带这些标签)、`certified`、`official`(true 时只要认证 / 官方的)、`sort`(按哪个榜单的口径排,默认 `hot`)、`limit`(3–30,默认 9)。点「查看全部」进全部页,带上同样的条件 |
-| `chart` | 自动 | `chart`:`hot` / `rising` / `new` / `rated`,可选 `style`(默认 `ranked`) | 榜单前几名;点「查看全部」进榜单页 |
-
-所有货架都可以加:
-
-- `title` / `subtitle`:换掉默认的标题、副标题(zh 与 en 都要写)。
-- `tint`:底色,`#rrggbb`。货架放在这个颜色的淡色底上,标题也带一点这个颜色;浅色和深色主题都要看一眼。
-- `color`:标题和「查看全部」的文字颜色,`#rrggbb`,原样使用,不随主题变,所以选一个在浅色和深色主题上都看得清的颜色。不写时标题带一点底色(没有底色就是正文色),「查看全部」用主题色。
-- `fallback`:见下。
-
-`style`:`lockups`(两行小条)、`tiles`(大卡片,带截图)、`ranked`(三行小条带名次)。
-
-货架没有内容时(例如没有活动、合集里的包都下架了)整排不显示。
-
-**加新的货架类型**:需要客户端认识它,所以随客户端发版一起加,同时在 `scripts/editorial.mjs` 里加上它的校验。新类型的货架可以带 `fallback`(上表里的任一种),还没升级的客户端显示 fallback,例如 `{ "type": "spotlight", …, "fallback": { "type": "collection", "id": "play" } }`。
+- `pages`:`discover` 是发现页,`category:<类别 id>` 是分类页里点进某个类别后的页。类别 id 是 `index.json` 里 `categories` 的 id(各类别的标签见 [TAGS.md](../TAGS.md#categories)),再加上 `other`(不在任何类别里的包)。没写的类别页,客户端按类别给默认的三排:热门、上升最快、新品。同一个货架可以放进好几页,但一页里只能放一次。
+- 货架放进类别页不会自动只剩这个类别的包:想要「这个类别的热门」,写一个 `query.category` 是这个类别的 `packages` 货架。
 
 ## 模板
 

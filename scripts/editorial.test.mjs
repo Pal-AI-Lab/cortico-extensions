@@ -1,10 +1,11 @@
 // node --test scripts/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mostAtOnce, parseMarkdownPost, postWindow, readLayout, utc, webpSize } from './editorial.mjs';
+import { mostAtOnce, parseMarkdownPost, postWindow, readLayout, readShelves, utc, webpSize } from './editorial.mjs';
+import { categoryIds, categoryProblems } from './lib.mjs';
 
 test('稿子:front matter 与正文的各种块;第一段是导语,中文软换行不加空格', () => {
   const { meta, blocks, errors, warnings } = parseMarkdownPost([
@@ -58,57 +59,72 @@ test('WebP 文件头:有损、无损、扩展三种都读得出宽高', () => {
   assert.equal(webpSize(Buffer.from('not an image at all, just some text')), undefined);
 });
 
-test('布局:货架可以任意排、同一种出现多次,可换标题和底色;fallback 只能是认得的货架;错的去掉其余照常', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'layout-'));
+/** 在临时目录里写好 shelves/ 与 layout.json,读出货架与布局。 */
+function withEditorial(shelves, layout, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'editorial-'));
   try {
-    const file = join(dir, 'layout.json');
-    const certified = { type: 'packages', title: { zh: 'Coo 认证', en: 'Coo Certified' }, style: 'tiles', tint: '#3F7CFF', color: '#2457D6', query: { certified: true } };
-    writeFileSync(file, JSON.stringify({
-      heroes: ['a', 'gone'],
-      pages: {
-        discover: [
-          { type: 'collection', id: 'play', style: 'tiles' },
-          { type: 'happening', kinds: ['event'], title: { zh: '限时活动', en: 'Events' } },
-          { type: 'happening' },
-          certified,
-          { type: 'packages', title: { zh: '游戏', en: 'Games' }, query: { tags: ['game'], sort: 'rising', limit: 6 } },
-          { type: 'packages', title: { zh: '坏', en: 'Bad' }, query: { tags: ['nope'] } },
-          { type: 'packages', query: {} },
-          { type: 'chart', chart: 'hot', tint: 'red', fallback: { type: 'chart', chart: 'rated' } },
-          { type: 'chart', chart: 'hot', fallback: { type: 'chart', chart: 'rated' } },
-          { type: 'spotlight' },
-        ],
-        'category:game': [{ type: 'chart', chart: 'new' }],
-        sidebar: [],
-      },
-    }));
-    const posts = new Set(['a']);
-    const { layout, errors } = readLayout(file, { posts, collections: new Set(['play']), tags: new Set(['game']) });
-    assert.deepEqual(layout.heroes, ['a']);
-    assert.deepEqual(layout.pages.discover, [
-      { type: 'collection', id: 'play', style: 'tiles' },
-      { type: 'happening', kinds: ['event'], title: { zh: '限时活动', en: 'Events' } },
-      { type: 'happening' },
-      { type: 'packages', style: 'tiles', query: { certified: true }, title: certified.title, tint: '#3f7cff', color: '#2457d6' },
-      { type: 'packages', style: 'lockups', query: { tags: ['game'], sort: 'rising', limit: 6 }, title: { zh: '游戏', en: 'Games' } },
-      { type: 'chart', chart: 'hot', style: 'ranked', fallback: { type: 'chart', chart: 'rated', style: 'ranked' } },
-    ]);
-    assert.deepEqual(layout.pages['category:game'], [{ type: 'chart', chart: 'new', style: 'ranked' }]);
-    // gone、nope、packages 没标题、tint 不是颜色、spotlight、sidebar
-    assert.equal(errors.length, 6, errors.join('\n'));
+    mkdirSync(join(dir, 'shelves'));
+    for (const [id, shelf] of Object.entries(shelves)) writeFileSync(join(dir, 'shelves', `${id}.json`), typeof shelf === 'string' ? shelf : JSON.stringify(shelf));
+    writeFileSync(join(dir, 'layout.json'), JSON.stringify(layout));
+    const usable = new Set(['p1', 'p2', 'p3', 'p4']);
+    const categories = ['game', 'other'];
+    const read = readShelves(join(dir, 'shelves'), { checkPackage: (name) => usable.has(name) ? '' : `"${name}" is not in the market`, tags: new Set(['game']), categories });
+    fn(read, readLayout(join(dir, 'layout.json'), { posts: new Set(['a']), shelves: read.shelves, categories }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('货架:每个文件一个货架,合集的包写在货架里;不合格的整个不收,不能用的包去掉', () => {
+  withEditorial({
+    picks: { type: 'collection', title: { zh: '编辑精选', en: "Editor's picks" }, style: 'tiles', tint: '#E8875B', packages: ['p1', 'p2', 'gone', 'p3', 'p1'] },
+    certified: { type: 'packages', title: { zh: 'Coo 认证', en: 'Coo Certified' }, style: 'tiles', tint: '#3F7CFF', color: '#2457D6', query: { certified: true } },
+    'games-rising': { type: 'packages', title: { zh: '游戏', en: 'Games' }, query: { category: 'game', tags: ['game'], sort: 'rising', limit: 6 } },
+    events: { type: 'happening', kinds: ['event'], title: { zh: '限时活动', en: 'Events' } },
+    hot: { type: 'chart', chart: 'hot', fallback: 'rated' },
+    rated: { type: 'chart', chart: 'rated' },
+    few: { type: 'collection', title: { zh: '少', en: 'Few' }, packages: ['p1', 'gone'] },
+    'bad-tag': { type: 'packages', title: { zh: '坏', en: 'Bad' }, query: { tags: ['nope'] } },
+    'bad-category': { type: 'packages', title: { zh: '坏', en: 'Bad' }, query: { category: 'sports' } },
+    untitled: { type: 'packages', query: {} },
+    red: { type: 'chart', chart: 'hot', tint: 'red' },
+    spotlight: { type: 'spotlight' },
+    Upper: { type: 'chart', chart: 'new' },
+  }, { pages: {} }, ({ errors, warnings, shelves }) => {
+    assert.deepEqual([...shelves.keys()], ['certified', 'events', 'games-rising', 'hot', 'picks', 'rated']);
+    assert.deepEqual(shelves.get('picks'), { type: 'collection', style: 'tiles', packages: ['p1', 'p2', 'p3'], title: { zh: '编辑精选', en: "Editor's picks" }, tint: '#e8875b' });
+    assert.deepEqual(shelves.get('certified'), { type: 'packages', style: 'tiles', query: { certified: true }, title: { zh: 'Coo 认证', en: 'Coo Certified' }, tint: '#3f7cff', color: '#2457d6' });
+    assert.deepEqual(shelves.get('games-rising').query, { category: 'game', tags: ['game'], sort: 'rising', limit: 6 });
+    assert.deepEqual(shelves.get('hot'), { type: 'chart', chart: 'hot', style: 'ranked', fallback: 'rated' });
+    // few(不到 3 个包)、nope、sports、没标题、red、spotlight、大写的文件名
+    assert.equal(errors.length, 7, errors.join('\n'));
+    assert.match(warnings.join('\n'), /picks\.json: "gone" is not in the market, left out/);
+  });
+});
+
+test('布局:各页列货架 id,同一个货架可以放进好几页;引用不到的去掉,只发用到的货架与它们的 fallback', () => {
+  withEditorial({
+    certified: { type: 'packages', title: { zh: 'Coo 认证', en: 'Coo Certified' }, query: { certified: true } },
+    hot: { type: 'chart', chart: 'hot', fallback: 'rated' },
+    rated: { type: 'chart', chart: 'rated' },
+    chained: { type: 'chart', chart: 'new', fallback: 'hot' },
+    unused: { type: 'happening' },
+  }, {
+    heroes: ['a', 'gone'],
+    pages: { discover: ['certified', 'hot', 'missing', { type: 'happening' }, 'hot'], 'category:game': ['certified', 'chained'], 'category:sports': ['hot'], sidebar: [] },
+  }, (_, { layout, errors, used }) => {
+    assert.deepEqual(layout.heroes, ['a']);
+    assert.deepEqual(layout.pages, { discover: ['certified', 'hot'], 'category:game': ['certified', 'chained'] });
+    assert.deepEqual([...used].sort(), ['certified', 'chained', 'hot', 'rated']);
+    // gone、missing、写在页面里的货架、chained 的 fallback 又有 fallback、sports 不是类别、sidebar、同一页放两次的 hot
+    assert.equal(errors.length, 7, errors.join('\n'));
+  });
 });
 
 test('布局:兜底头图在客户端里,layout.json 写 fallbackHeroes 只提醒', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'layout-'));
-  try {
-    const file = join(dir, 'layout.json');
-    writeFileSync(file, JSON.stringify({ heroes: ['a'], fallbackHeroes: ['a'], pages: {} }));
-    const { errors, warnings, layout } = readLayout(file, { posts: new Set(['a']), collections: new Set(), tags: new Set() });
+  withEditorial({}, { heroes: ['a'], fallbackHeroes: ['a'], pages: {} }, (_, { errors, warnings, layout }) => {
     assert.deepEqual(errors, []);
     assert.match(warnings.join('\n'), /unknown field "fallbackHeroes"/);
     assert.deepEqual(layout, { heroes: ['a'], pages: {} });
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
 });
 
 test('链接:只收 https;小标题和表格里的链接只留文字;列表项带链接时给 itemRuns', () => {
@@ -144,4 +160,28 @@ test('时间:精确到分钟、要带时区,换成 UTC;不写 starts 从第一�
   const w = (starts, ends) => ({ starts, ends });
   assert.equal(mostAtOnce([w('2027-01-01T00:00:00Z', '2027-01-10T00:00:00Z'), w('2027-01-10T00:00:00Z', '2027-01-20T00:00:00Z')]), 1);
   assert.equal(mostAtOnce([w('2027-01-01T00:00:00Z', '2027-01-10T00:00:00Z'), w('2027-01-05T00:00:00Z', '2027-01-20T00:00:00Z'), w('2027-01-08T00:00:00Z', '2027-01-09T00:00:00Z')]), 3);
+});
+
+test('类别:index.json 的类别是几个普通标签，名字与说明至少中英两种;all、other 留给客户端', () => {
+  const bi = { zh: '中', en: 'En' };
+  const index = {
+    tags: { game: {}, im: {}, risky: { style: 'warning' } },
+    categories: {
+      game: { tags: ['game'], label: bi, hint: bi },
+      chat: { tags: ['im', 'ghost', 'risky'], label: { zh: '聊天' }, hint: { ...bi, xx: '?' } },
+      other: { tags: ['game'], label: bi, hint: bi },
+      Bad: { tags: [], label: bi, hint: bi },
+    },
+  };
+  assert.deepEqual(categoryProblems(index), [
+    'categories.chat: tag "ghost" is not in the vocabulary',
+    'categories.chat: tag "risky" is not a plain tag',
+    'categories.chat: "label" needs both zh and en',
+    'categories.chat: "hint" has an unknown language "xx"',
+    'categories.other: "other" is the client\'s own category',
+    'categories.Bad: the id is lowercase letters, digits and hyphens',
+    'categories.Bad: "tags" lists the plain tags that put a package in this category',
+  ]);
+  assert.deepEqual(categoryIds(index), ['game', 'chat', 'other', 'Bad', 'other']);
+  assert.deepEqual(categoryProblems({ tags: {} }), []);
 });

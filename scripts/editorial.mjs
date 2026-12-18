@@ -1,17 +1,17 @@
 // 编辑内容(editorial/)的读取与校验,publish.mjs 与 PR 检查(check-editorial.mjs)共用。格式见 editorial/README.md。
 //
 //   editorial/posts/<id>/      一篇稿子,开发者走 PR 提交:post.json、<语言>.md、cover.webp、可选 video.webm、images/*.webp
-//   editorial/collections/<id>.json   合集,官方维护
-//   editorial/layout.json      头图轮播的顺序与各页的货架顺序,官方维护
+//   editorial/shelves/<id>.json  一个货架(样式与内容),官方维护;任何页面都按 id 引用
+//   editorial/layout.json      头图轮播与各页的货架 id,官方维护
 //
 // 只用 Node 自带的模块。读不出或不合格的条目返回 errors,调用方跳过这一条;warnings 只提醒,不挡发布。
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { blockReason, tagStyle } from './lib.mjs';
+import { LANGS, blockReason, tagStyle } from './lib.mjs';
 
 /** 文章可用的语言;zh 与 en 必须有,其余可选,缺的由客户端按 zh-Hant → zh、其余 → en 补。 */
-export const EDITORIAL_LANGS = ['zh', 'en', 'zh-Hant', 'ja', 'ko', 'fr', 'de', 'es-419', 'pt-BR', 'it', 'ru'];
+export const EDITORIAL_LANGS = LANGS;
 export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /**
  * 时间精确到秒(秒可以不写),要写时区:`2027-01-01T20:00+08:00`、`2027-01-01T20:00:30+08:00` 或 `2027-01-01T12:00Z`。
@@ -94,8 +94,8 @@ export const POST_LIMITS = {
 };
 export const POST_KINDS = ['story', 'event'];
 /**
- * 货架类型。头图轮播固定在最上面,不算货架;其余都按 layout.json 排,同一种可以出现多次。
- * 内容从哪来:happening 是开发者的稿子(加上自动的「更新」卡);collection 是编辑挑的包;packages 与 chart 由数据自动算出。
+ * 货架类型(editorial/shelves/<id>.json)。内容从哪来:happening 是开发者的稿子(加上自动的「更新」卡);
+ * collection 是编辑挑的包;packages 与 chart 由数据自动算出。
  */
 export const SHELF_TYPES = ['happening', 'collection', 'packages', 'chart'];
 export const CHARTS = ['hot', 'rising', 'new', 'rated'];
@@ -104,8 +104,6 @@ export const SHELF_STYLES = ['lockups', 'tiles', 'ranked'];
 /** 「正在发生」里的条目种类:开发者的介绍、活动、自动的版本更新。 */
 export const HAPPENING_KINDS = ['story', 'event', 'update'];
 const TINT = /^#[0-9a-fA-F]{6}$/;
-/** 页面:发现页,以及以后每个类别自己的页(`category:<类别 id>`)。 */
-export const PAGE = /^(discover|category:[a-z0-9-]+)$/;
 
 /** 包能不能被编辑内容引用:在市场里、没被拉黑、不带警示标签。返回原因,能用时是空串。 */
 export function packageCheck(index, catalog) {
@@ -335,48 +333,124 @@ const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=H
 const CJK_END = new RegExp(`[${CJK}]$`, 'u');
 const CJK_START = new RegExp(`^[${CJK}]`, 'u');
 
-// ---------- 合集与布局 ----------
-
-/** `editorial/collections/<id>.json`:`{ title, subtitle, packages }`,文字 zh 与 en 必填。不能用的包去掉并提醒,剩不到 3 个时整条不收。 */
-export function readCollection(file, id, checkPackage) {
-  const errors = [], warnings = [];
-  const where = `editorial/collections/${id}.json`;
-  let c;
-  try { c = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return { errors: [`${where}: ${e.message}`], warnings }; }
-  if (!ID.test(id)) errors.push(`${where}: the file name is the collection id: lowercase letters, digits and hyphens`);
-  for (const field of ['title', 'subtitle']) {
-    const t = c[field];
-    if (!t || typeof t !== 'object' || !t.zh?.trim() || !t.en?.trim()) errors.push(`${where}: "${field}" needs both zh and en`);
-    else for (const lang of Object.keys(t)) if (!EDITORIAL_LANGS.includes(lang)) errors.push(`${where}: "${field}" has an unknown language "${lang}"`);
-  }
-  const packages = [];
-  for (const name of Array.isArray(c.packages) ? c.packages : []) {
-    const why = checkPackage(name);
-    if (why) warnings.push(`${where}: ${why}, left out`);
-    else if (!packages.includes(name)) packages.push(name);
-  }
-  if (packages.length < 3) errors.push(`${where}: needs at least 3 usable packages (has ${packages.length})`);
-  return errors.length ? { errors, warnings } : { errors, warnings, collection: { id, title: c.title, subtitle: c.subtitle, packages } };
-}
+// ---------- 货架与布局 ----------
 
 /**
- * `editorial/layout.json`:`heroes` 是放进头图轮播的稿子(轮播固定在页面最上面,客户端每次随机排、最多 10 张);
- * `pages` 是各页的货架顺序,页面是 `discover` 或以后各类别自己的页 `category:<类别 id>`。货架(同一种可以出现多次):
+ * `editorial/shelves/<id>.json`:一个货架,文件名就是货架 id。货架定义一次,`layout.json` 里任何页面都按 id 引用它,
+ * 同一个货架可以放进好几页。头图轮播固定在发现页最上面,不算货架。
  *
- *   { "type": "happening", "kinds"? }                         正在发生:稿子(头图与兜底头图除外)与最近更新
- *   { "type": "collection", "id": "play", "style"? }          合集,包在 collections/<id>.json
- *   { "type": "packages", "title", "style"?, "query": { "tags"?, "certified"?, "official"?, "sort"?, "limit"? } }
- *                                                            按条件挑包的一排,客户端现算(Coo 认证就是 certified: true)
- *   { "type": "chart", "chart": "hot|rising|new|rated", "style"? }   榜单的前几名
+ *   { "type": "happening", "kinds"? }                                 正在发生:稿子(头图与兜底头图除外)与最近更新
+ *   { "type": "collection", "title", "subtitle"?, "packages": [...] }   编辑挑的包(至少 3 个能用的)
+ *   { "type": "packages", "title", "query": { "category"?, "tags"?, "certified"?, "official"?, "sort"?, "limit"? } }
+ *                                                                     按条件挑包的一排,客户端现算(Coo 认证就是 certified: true)
+ *   { "type": "chart", "chart": "hot|rising|new|rated" }               榜单的前几名
  *
- * 任一货架可带 `title` / `subtitle`(换掉默认的)、`tint`(底色 #rrggbb)、`color`(标题与「查看全部」的文字颜色 #rrggbb)
- * 与 `fallback`(一个上面列出的货架):
+ * 任一货架可带 `title` / `subtitle`(换掉默认的)、`style`(lockups、tiles、ranked)、`tint`(底色 #rrggbb)、
+ * `color`(标题与「查看全部」的文字颜色 #rrggbb)与 `fallback`(另一个货架的 id):
  * 以后加了新类型,还不认识它的旧客户端显示 fallback。
- *
- * `posts` 是合格的稿子 id(含还没上线的),`collections` 是合格合集的 id,`tags` 是标签词表。
- * 返回的 `layout` 只含认得的字段;认不出或引用不存在的货架去掉并记进 errors,其余照常。
+ * `checkPackage` 见 packageCheck,`tags` 是标签词表,`categories` 是类别 id(lib.mjs 的 categoryIds)。不能用的包去掉并提醒;不合格时整个货架不收。
  */
-export function readLayout(file, { posts, collections, tags }) {
+export function readShelf(file, id, { checkPackage, tags, categories }) {
+  const errors = [], warnings = [];
+  const where = `editorial/shelves/${id}.json`;
+  let s;
+  try { s = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return { errors: [`${where}: ${e.message}`], warnings }; }
+  const fail = (msg) => errors.push(`${where}: ${msg}`);
+  if (!ID.test(id)) fail('the file name is the shelf id: lowercase letters, digits and hyphens');
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return { errors: [`${where}: a shelf is an object with "type"`], warnings };
+  const words = (field, required) => {
+    const t = s[field];
+    if (t === undefined && !required) return;
+    if (!t || typeof t !== 'object' || !t.zh?.trim() || !t.en?.trim()) { fail(`"${field}" needs both zh and en`); return; }
+    for (const lang of Object.keys(t)) if (!EDITORIAL_LANGS.includes(lang)) fail(`"${field}" has an unknown language "${lang}"`);
+    return t;
+  };
+  // 所有货架都可以有的:标题、副标题(换掉默认的)、底色、文字颜色、旧客户端用的替身
+  const common = {};
+  const title = words('title', s.type === 'packages' || s.type === 'collection'), subtitle = words('subtitle', false);
+  if (title) common.title = title;
+  if (subtitle) common.subtitle = subtitle;
+  for (const key of ['tint', 'color']) {
+    if (s[key] !== undefined) { if (TINT.test(s[key])) common[key] = s[key].toLowerCase(); else fail(`${key} is a colour like "#3f7cff"`); }
+  }
+  if (s.fallback !== undefined) { if (typeof s.fallback === 'string' && ID.test(s.fallback) && s.fallback !== id) common.fallback = s.fallback; else fail('fallback is the id of another shelf'); }
+  const style = (fallbackStyle) => {
+    if (s.style === undefined) return fallbackStyle;
+    if (SHELF_STYLES.includes(s.style)) return s.style;
+    fail(`style must be one of ${SHELF_STYLES.join(', ')}`); return undefined;
+  };
+  const known = ['type', 'title', 'subtitle', 'style', 'tint', 'color', 'fallback'];
+  let out, own = [];
+  switch (s.type) {
+    case 'happening': {
+      own = ['kinds'];
+      const kinds = s.kinds ?? HAPPENING_KINDS;
+      if (!Array.isArray(kinds) || !kinds.length || kinds.some((k) => !HAPPENING_KINDS.includes(k))) fail(`kinds is a list of ${HAPPENING_KINDS.join(', ')}`);
+      out = { type: 'happening', ...(s.kinds ? { kinds: [...new Set(kinds)] } : {}) };
+      break;
+    }
+    case 'collection': {
+      own = ['packages'];
+      const packages = [];
+      for (const name of Array.isArray(s.packages) ? s.packages : []) {
+        const why = checkPackage(name);
+        if (why) warnings.push(`${where}: ${why}, left out`);
+        else if (!packages.includes(name)) packages.push(name);
+      }
+      if (packages.length < 3) fail(`needs at least 3 usable packages (has ${packages.length})`);
+      out = { type: 'collection', style: style('lockups'), packages };
+      break;
+    }
+    case 'chart':
+      own = ['chart'];
+      if (!CHARTS.includes(s.chart)) fail(`chart must be one of ${CHARTS.join(', ')}`);
+      out = { type: 'chart', chart: s.chart, style: style('ranked') };
+      break;
+    case 'packages': {
+      own = ['query'];
+      const q = s.query ?? {};
+      if (q.category !== undefined && !categories.includes(q.category)) fail(`query.category must be one of ${categories.join(', ')}`);
+      for (const t of q.tags ?? []) if (!tags.has(t)) fail(`tag "${t}" is not in the vocabulary`);
+      if (q.sort !== undefined && !CHARTS.includes(q.sort)) fail(`query.sort must be one of ${CHARTS.join(', ')}`);
+      if (q.limit !== undefined && !(Number.isInteger(q.limit) && q.limit >= 3 && q.limit <= 30)) fail('query.limit is 3–30');
+      for (const key of Object.keys(q)) if (!['category', 'tags', 'certified', 'official', 'sort', 'limit'].includes(key)) warnings.push(`${where}: unknown query field "${key}" is ignored`);
+      out = {
+        type: 'packages', style: style('lockups'),
+        query: Object.fromEntries(Object.entries({ category: q.category, tags: q.tags?.length ? q.tags : undefined, certified: q.certified === true || undefined, official: q.official === true || undefined, sort: q.sort, limit: q.limit }).filter(([, v]) => v !== undefined)),
+      };
+      break;
+    }
+    default: fail(`unknown shelf type "${s.type}"`);
+  }
+  for (const key of Object.keys(s)) if (![...known, ...own].includes(key)) warnings.push(`${where}: unknown field "${key}" is ignored`);
+  return errors.length ? { errors, warnings } : { errors, warnings, shelf: { ...out, ...common } };
+}
+
+/** `editorial/shelves/` 下的全部货架(`_` 开头的文件是草稿,不读)。返回 id → 货架,不合格的不在里面。 */
+export function readShelves(dir, opts) {
+  const errors = [], warnings = [], shelves = new Map();
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json') && !f.startsWith('_')).sort() : [];
+  for (const file of files) {
+    const id = file.slice(0, -5), read = readShelf(join(dir, file), id, opts);
+    errors.push(...read.errors); warnings.push(...read.warnings);
+    if (read.shelf) shelves.set(id, read.shelf);
+  }
+  return { errors, warnings, shelves };
+}
+
+/** 页面名是不是认得的:发现页 `discover`,或某个类别自己的页 `category:<类别 id>`。 */
+export const isPage = (page, categories) => page === 'discover' || (page.startsWith('category:') && categories.includes(page.slice('category:'.length)));
+
+/**
+ * `editorial/layout.json`:`heroes` 是放进头图轮播的稿子(轮播固定在发现页最上面,客户端每次随机排、最多 10 张);
+ * `pages` 是各页从上到下的货架 id,页面是 `discover` 或 `category:<类别 id>`;同一个货架可以出现在好几页。
+ * 没写的类别页,客户端按类别给默认的几排(热门、上升最快、新品)。
+ *
+ * `posts` 是合格的稿子 id(含还没上线的),`shelves` 是 readShelves 读到的货架。
+ * 返回的 `layout` 只含认得的字段;引用不存在的稿子或货架的去掉并记进 errors,其余照常。
+ * `used` 是页面用到的货架与它们的 fallback,发布时只发这些。
+ */
+export function readLayout(file, { posts, shelves, categories }) {
   const errors = [], warnings = [];
   const where = 'editorial/layout.json';
   let raw;
@@ -387,73 +461,26 @@ export function readLayout(file, { posts, collections, tags }) {
     if (!posts.has(id)) errors.push(`${where}: hero "${id}" is not a usable post`);
     else if (!heroes.includes(id)) heroes.push(id);
   }
-  const words = (at, field, value, required) => {
-    if (value === undefined && !required) return true;
-    if (!value || typeof value !== 'object' || !value.zh?.trim() || !value.en?.trim()) { errors.push(`${at}: "${field}" needs both zh and en`); return false; }
-    return true;
-  };
-  /** 校验一个货架,合格时返回只含认得的字段的副本。 */
-  const shelf = (at, s, nested) => {
-    if (!s || typeof s !== 'object') { errors.push(`${at}: a shelf is an object with "type"`); return undefined; }
-    let ok = true;
-    const fail = (msg) => { errors.push(`${at}: ${msg}`); ok = false; };
-    // 所有货架都可以有的:标题、副标题(换掉默认的)、底色、文字颜色
-    const common = {};
-    if (words(at, 'title', s.title, s.type === 'packages')) { if (s.title) common.title = s.title; } else ok = false;
-    if (words(at, 'subtitle', s.subtitle, false)) { if (s.subtitle) common.subtitle = s.subtitle; } else ok = false;
-    for (const key of ['tint', 'color']) {
-      if (s[key] !== undefined) { if (TINT.test(s[key])) common[key] = s[key].toLowerCase(); else fail(`${key} is a colour like "#3f7cff"`); }
-    }
-    const style = (fallbackStyle) => {
-      if (s.style === undefined) return fallbackStyle;
-      if (SHELF_STYLES.includes(s.style)) return s.style;
-      fail(`style must be one of ${SHELF_STYLES.join(', ')}`); return undefined;
-    };
-    let out;
-    switch (s.type) {
-      case 'happening': {
-        const kinds = s.kinds ?? HAPPENING_KINDS;
-        if (!Array.isArray(kinds) || !kinds.length || kinds.some((k) => !HAPPENING_KINDS.includes(k))) fail(`kinds is a list of ${HAPPENING_KINDS.join(', ')}`);
-        out = { type: 'happening', ...(s.kinds ? { kinds: [...new Set(kinds)] } : {}) };
-        break;
+  const pages = {}, used = new Set();
+  for (const [page, ids] of Object.entries(raw.pages ?? {})) {
+    if (!isPage(page, categories)) { errors.push(`${where}: unknown page "${page}" (discover or category:<${categories.join('|')}>)`); continue; }
+    pages[page] = [];
+    (Array.isArray(ids) ? ids : []).forEach((id, i) => {
+      const at = `${where}: pages.${page}[${i}]`;
+      if (typeof id !== 'string') { errors.push(`${at}: a page lists shelf ids (files in editorial/shelves/)`); return; }
+      if (pages[page].includes(id)) { errors.push(`${at}: shelf "${id}" is already on this page`); return; }
+      const shelf = shelves.get(id);
+      if (!shelf) { errors.push(`${at}: shelf "${id}" is not usable`); return; }
+      if (shelf.fallback) {
+        const f = shelves.get(shelf.fallback);
+        if (!f) errors.push(`editorial/shelves/${id}.json: fallback "${shelf.fallback}" is not a usable shelf`);
+        else if (f.fallback) errors.push(`editorial/shelves/${id}.json: the fallback "${shelf.fallback}" cannot have its own fallback`);
+        else used.add(shelf.fallback);
       }
-      case 'collection':
-        if (!collections.has(s.id)) fail(`collection "${s.id}" is not usable`);
-        out = { type: 'collection', id: s.id, style: style('lockups') };
-        break;
-      case 'chart':
-        if (!CHARTS.includes(s.chart)) fail(`chart must be one of ${CHARTS.join(', ')}`);
-        out = { type: 'chart', chart: s.chart, style: style('ranked') };
-        break;
-      case 'packages': {
-        const q = s.query ?? {};
-        for (const t of q.tags ?? []) if (!tags.has(t)) fail(`tag "${t}" is not in the vocabulary`);
-        if (q.sort !== undefined && !CHARTS.includes(q.sort)) fail(`query.sort must be one of ${CHARTS.join(', ')}`);
-        if (q.limit !== undefined && !(Number.isInteger(q.limit) && q.limit >= 3 && q.limit <= 30)) fail('query.limit is 3–30');
-        for (const key of Object.keys(q)) if (!['tags', 'certified', 'official', 'sort', 'limit'].includes(key)) warnings.push(`${at}: unknown query field "${key}" is ignored`);
-        out = {
-          type: 'packages', style: style('lockups'),
-          query: Object.fromEntries(Object.entries({ tags: q.tags?.length ? q.tags : undefined, certified: q.certified === true || undefined, official: q.official === true || undefined, sort: q.sort, limit: q.limit }).filter(([, v]) => v !== undefined)),
-        };
-        break;
-      }
-      default: fail(`unknown shelf type "${s.type}"`);
-    }
-    if (!ok) return undefined;
-    out = { ...out, ...common };
-    if (s.fallback !== undefined) {
-      if (nested) { errors.push(`${at}: a fallback cannot have its own fallback`); return undefined; }
-      const f = shelf(`${at}.fallback`, s.fallback, true);
-      if (f) out.fallback = f;
-    }
-    return out;
-  };
-  const pages = {};
-  for (const [page, shelves] of Object.entries(raw.pages ?? {})) {
-    if (!PAGE.test(page)) { errors.push(`${where}: unknown page "${page}" (discover or category:<id>)`); continue; }
-    pages[page] = (Array.isArray(shelves) ? shelves : []).map((s, i) => shelf(`${where}: pages.${page}[${i}]`, s, false)).filter(Boolean);
+      pages[page].push(id); used.add(id);
+    });
   }
-  return { errors, warnings, layout: { heroes, pages } };
+  return { errors, warnings, layout: { heroes, pages }, used };
 }
 
 // ---------- 媒体 ----------

@@ -2,7 +2,7 @@
 给市场投稿(文章 / 头图)请按 editorial/README.md 准备,一个 PR 只放一篇稿子。
 Submitting a post (article / hero) for the market: follow editorial/README.en.md, one post per pull request.
 别的改动(合集、货架顺序、脚本)由官方维护;想把包加进合集请开 issue,选「加入合集」。
-Collections, shelf order and scripts are maintained by the market team; to join a collection, open an issue ("Join a collection").
+Shelves, page layouts and scripts are maintained by the market team; to join a collection, open an issue ("Join a collection").
 -->
 
 ### 稿子 / Post

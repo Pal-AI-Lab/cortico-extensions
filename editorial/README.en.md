@@ -2,19 +2,19 @@
 
 [中文](README.md)
 
-The Discover page opens with a hero carousel, followed by rows of shelves. Shelf content comes from three sources:
+The market's Discover page opens with a hero carousel, followed by rows of shelves; each category also has a page of its own, with shelves only. Shelf content comes from three sources:
 
 | Source | Who | How a change goes live | Used in |
 |---|---|---|---|
 | **Submitted** | Developers send a PR (`posts/`); the market team reviews it | Published by the next sync after the merge | The hero carousel (the market team picks from posts) and "Happening now" |
-| **Editor-picked** | The market team picks packages (`collections/`); developers can ask to join by opening an issue | Same | Collection shelves, drawn as compact rows, large cards or a ranked list |
+| **Editor-picked** | The market team picks packages (collection shelves in `shelves/`); developers can ask to join by opening an issue | Same | Collection shelves, drawn as compact rows, large cards or a ranked list |
 | **Automatic** | Computed from market data; the market team only decides whether and where a shelf appears | Recomputed on every sync | Charts, rows picked by a query (such as "Coo Certified" or "Games on the rise"), and the update cards in "Happening now" |
 
 | Directory / file | Kept by | Contents |
 |---|---|---|
 | `posts/<id>/` | Developers (PR) | One post: a card in "Happening now" and the article it opens; a chosen post also appears in the hero carousel. It can be about an extension, or stand alone as pictures and text |
-| `collections/<id>.json` | Market team | A collection: a hand-picked row of packages |
-| `layout.json` | Market team | Which posts the hero carousel shows and the order of shelves on each page |
+| `shelves/<id>.json` | Market team | One shelf: its look and its contents (hand-picked packages, a query, a chart or Happening now); pages refer to it by id |
+| `layout.json` | Market team | Which posts the hero carousel shows, and which shelves each page shows from top to bottom |
 | `state.json` | Action | When a sync first saw each post, and whether its renewal reminder went out; do not edit |
 
 The sync runs every 30 minutes. After a merge into main, the next sync publishes it, and clients see it within about 15 more minutes. No app release is needed.
@@ -27,11 +27,11 @@ The sync runs every 30 minutes. After a merge into main, the next sync publishes
 4. Open a PR and fill in the template. One post per PR, touching only your own directory. The PR check validates every item; when it fails, the problems are marked on the files. Fix them and push again.
 5. Editors review the content, your rights to it and every external link against the [review standards](#review-standards), and decide whether the post goes into the hero carousel. The merge time is the go-live time of a post without `starts`.
 
-**What you may change**: a developer's PR may only add or change files in `editorial/posts/<id>/`. Collections, the layout, scripts and other directories are kept by the market team, and the PR check rejects changes to them.
+**What you may change**: a developer's PR may only add or change files in `editorial/posts/<id>/`. Shelves, the layout, scripts and other directories are kept by the market team, and the PR check rejects changes to them.
 
 **Posts we do not accept**: see the [review standards](#review-standards); we also turn down posts whose package is not in the market, is blocked or carries a warning tag, files that do not meet the specs, and PRs that contain other changes.
 
-**To join a collection**: open an issue and choose "Join a collection". Give the package name, the collection id and your reason.
+**To join a collection**: open an issue and choose "Join a collection". Give the package name, the collection's shelf id and your reason.
 
 ## Going live and coming down
 
@@ -176,65 +176,57 @@ If a file is too large, lower `-quality` (pictures) or raise `-crf` (video).
 - **Avatar**: shown like an extension icon at 128×128; of the 121 extension icons in the market up to 128 pixels, the 95th percentile is 7.5 KB and the largest 10 KB, so the limit is 16 KB.
 - **Whole post**: no separate number; it is the sum of the limits above (about 5.2 MB) and only guards against files added later.
 
-## Collections (market team)
+## Shelves (market team)
 
-`collections/<id>.json`; the file name is the collection id:
+Each shelf is one file, `shelves/<id>.json`; the file name is the shelf id (lowercase letters, digits and hyphens). A shelf is defined once, look and contents together, and any page that wants it lists its id in `layout.json`; the same shelf can sit on Discover and on several category pages at once.
 
 ```json
 {
+  "type": "collection",
   "title": { "zh": "和 Coo 一起玩", "en": "Play together" },
   "subtitle": { "zh": "牌桌、农场与冒险", "en": "Card tables, farms and adventures" },
+  "style": "tiles",
   "packages": ["cortico-world-parlor", "cortico-world-homestead", "…"]
 }
 ```
 
-Both zh and en text are required. Packages with a warning tag, blocked ones and ones not in the market are dropped when publishing; a collection with fewer than 3 usable packages is not published. A collection shows only when `layout.json` places it; the same collection can appear in several places with different styles, for example as large-card "Editor's picks".
+| `type` | Source | Other fields | Contents |
+|---|---|---|---|
+| `happening` | Submitted + automatic | Optional `kinds`: some of `story` / `event` / `update` | Happening now: posts (except hero posts) and releases with notes from the last two weeks |
+| `collection` | Editor-picked | `title` (required), `packages` (at least 3 usable) | A collection: a hand-picked row of packages, in the order written |
+| `packages` | Automatic | `title` (required), `query` | Picked by a query: `query.category` (the packages of one category; ids below), `tags` (has all these tags), `certified`, `official` (when true, only certified / official ones), `sort` (ordered like which chart, default `hot`), `limit` (3–30, default 9). "See all" opens the catalog with the same filters |
+| `chart` | Automatic | `chart`: `hot` / `rising` / `new` / `rated` | The top of a chart; "See all" opens the charts page |
+
+Any shelf may also have:
+
+- `title` / `subtitle`: replace the default title and subtitle (both zh and en).
+- `style`: `lockups` (two-line compact rows), `tiles` (large cards with a screenshot), `ranked` (three-line rows with a rank). Charts default to `ranked`, everything else to `lockups`.
+- `tint`: a background colour, `#rrggbb`. The shelf sits on a light wash of this colour, and its title takes a little of it; check it in both the light and the dark theme.
+- `color`: the colour of the title and of "See all", `#rrggbb`. It is used as is in both themes, so pick one that reads well on light and dark. Without it the title takes a little of the background colour (or the body text colour when there is none) and "See all" uses the theme colour.
+- `fallback`: the id of another shelf; see below.
+
+Packages with a warning tag, blocked ones and ones not in the market are dropped from collections when publishing; a shelf left with fewer than 3 usable packages is not published. A shelf with nothing to show (no events, every package in a collection gone) is left out entirely. Files whose names start with `_` are drafts and are not published.
+
+**Adding a shelf type**: clients must know it, so it ships with a client release, together with its validation in `scripts/editorial.mjs`. A shelf of a new type may name a `fallback`, which clients that have not updated use instead, for example `{ "type": "spotlight", …, "fallback": "play" }`. A fallback cannot have a fallback of its own.
 
 ## Layout (market team)
 
-`layout.json`: the hero carousel is fixed at the top of the page; everything else is a shelf, drawn top to bottom in this order. A shelf type may appear more than once.
+`layout.json`: which posts the hero carousel shows, and which shelves (by id) each page shows from top to bottom.
 
 ```json
 {
   "heroes": ["daily-tarot-launch", "parlor"],
   "pages": {
-    "discover": [
-      { "type": "happening" },
-      { "type": "collection", "id": "editors-picks", "style": "tiles" },
-      { "type": "packages", "title": { "zh": "Coo 认证", "en": "Coo Certified" }, "style": "tiles", "tint": "#3f7cff",
-        "query": { "certified": true, "limit": 12 } },
-      { "type": "happening", "kinds": ["event"], "title": { "zh": "限时活动", "en": "Limited-time events" } },
-      { "type": "chart", "chart": "hot" },
-      { "type": "packages", "title": { "zh": "最近在涨的游戏", "en": "Games on the rise" }, "style": "tiles",
-        "query": { "tags": ["game"], "sort": "rising", "limit": 6 } }
-    ]
+    "discover": ["happening", "editors-picks", "certified", "events", "hot", "games-rising"],
+    "category:game": ["games-rising", "play", "certified"]
   }
 }
 ```
 
-- `heroes`: the posts in the hero carousel, **in no particular order**: clients shuffle them on every visit to Discover and pick 10 at random when more are live. A post shows only if it is valid and within its time window; a post in the carousel no longer appears in "Happening now".
+- `heroes`: the posts in the hero carousel, **in no particular order**: clients shuffle them on every visit to Discover and pick 10 at random when more are live. A post shows only if it is valid and within its time window; a post in the carousel no longer appears in "Happening now". Only Discover has the carousel.
 - The fallback hero is built into the client (an introduction to the market and how to submit). It shows when no developer hero is live, offline too; nothing to set here.
-- `pages`: `discover` is the Discover page; `category:<category id>` (for example `category:game`) is reserved for per-category pages, which clients do not show yet.
-
-| Shelf `type` | Source | Other fields | Contents |
-|---|---|---|---|
-| `happening` | Submitted + automatic | Optional `kinds`: some of `story` / `event` / `update` | Happening now: posts (except hero posts) and releases with notes from the last two weeks |
-| `collection` | Editor-picked | `id`; optional `style` (default `lockups`) | One collection |
-| `packages` | Automatic | `title` (required); optional `style` (default `lockups`) and `query` | Picked by a query: `query.tags` (has all these tags), `certified`, `official` (when true, only certified / official ones), `sort` (ordered like which chart, default `hot`), `limit` (3–30, default 9). "See all" opens the catalog with the same filters |
-| `chart` | Automatic | `chart`: `hot` / `rising` / `new` / `rated`; optional `style` (default `ranked`) | The top of a chart; "See all" opens the charts page |
-
-Any shelf may also have:
-
-- `title` / `subtitle`: replace the default title and subtitle (both zh and en).
-- `tint`: a background colour, `#rrggbb`. The shelf sits on a light wash of this colour, and its title takes a little of it; check it in both the light and the dark theme.
-- `color`: the colour of the title and of "See all", `#rrggbb`. It is used as is in both themes, so pick one that reads well on light and dark. Without it the title takes a little of the background colour (or the body text colour when there is none) and "See all" uses the theme colour.
-- `fallback`: see below.
-
-`style`: `lockups` (two-line compact rows), `tiles` (large cards with a screenshot), `ranked` (three-line rows with a rank).
-
-A shelf with nothing to show (no events, every package in a collection gone) is left out entirely.
-
-**Adding a shelf type**: clients must know it, so it ships with a client release, together with its validation in `scripts/editorial.mjs`. A shelf of a new type may carry a `fallback` (any type in the table above), which clients that have not updated show instead, for example `{ "type": "spotlight", …, "fallback": { "type": "collection", "id": "play" } }`.
+- `pages`: `discover` is the Discover page; `category:<category id>` is the page a category opens on the categories page. Category ids are the ids under `categories` in `index.json` (each category's tags are in [TAGS.md](../TAGS.md#categories)), plus `other` (packages in no category). A category page not listed here gets three default rows from the client: popular, rising and new. A shelf can sit on several pages, but only once on each.
+- A shelf placed on a category page is not narrowed to that category: for "popular in this category", write a `packages` shelf whose `query.category` is that category.
 
 ## Template
 
