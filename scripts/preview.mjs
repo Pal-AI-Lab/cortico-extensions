@@ -2,8 +2,9 @@
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, lstatSync } from 'node:fs';
 import { join, resolve, basename, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { root, readJson, loadIndex } from './lib.mjs';
-import { packageCheck, readPost, readCollection, readLayout, postIds, postWindow, readState } from './editorial.mjs';
+import { root, readJson, loadIndex, blockReason } from './lib.mjs';
+import { renderer } from './preview-bundle.mjs';
+import { EDITORIAL_LANGS, packageCheck, readPost, readCollection, readLayout, postIds, postWindow, readState } from './editorial.mjs';
 
 export function targets(files) {
   const ids = pattern => [...new Set(files.map(f => pattern.exec(f)?.[1]).filter(Boolean))];
@@ -27,7 +28,7 @@ export function build(dir, target, now = new Date()) {
     throw Error('Links under editorial/ are not supported');
   const index = loadIndex(), catalog = readJson('catalog.json');
   const check = packageCheck(index, catalog);
-  const data = { target, posts:[], shelves:[], warnings:[], packages:Object.create(null) };
+  const data = { target,time:+now,languages:EDITORIAL_LANGS,tags:{}, posts:[], shelves:[], warnings:[], packages:Object.create(null) };
   function take(r) {
     if (r.errors.length) throw Error(r.errors.join('\n'));
     data.warnings.push(...r.warnings);
@@ -38,8 +39,11 @@ export function build(dir, target, now = new Date()) {
     const p = catalog.packages[name];
     const labels = v => ({ title:v.displayName, summary:v.description });
     data.packages[name] = { ...labels(p), locales:Object.fromEntries(Object.entries(p.locales ?? {}).map(([k,v])=>[k,labels(v)])),
-      icon:media(p.icon && join(root,p.icon)), shot:target.startsWith('post-') ? undefined : media(p.screenshots?.[0] && join(root,p.screenshots[0])),
-      version:p.version, author:p.author, certified:index.certified.includes(name) };
+      icon:media(p.icon && join(root,p.icon)), screenshots:target.startsWith('post-') ? [] : p.screenshots?.slice(0,3).map(f=>media(join(root,f))).filter(Boolean),
+      version:p.version, author:p.authors?.[0]?.name ?? p.author, kind:p.kind, os:p.os,
+      supersededBy:index.overrides?.[name]?.supersededBy, date:p.published, created:p.created,
+      downloads:{...p.downloads,recent:p.downloads.recent??p.downloads.week}, rating:p.discussion,
+      notes:p.changelog?.versions?.includes(p.version),tags:p.tags,official:p.official, certified:index.certified.includes(name) };
   }
   const layoutMode = target === 'layout';
   const postsDir = join(dir,'posts');
@@ -69,6 +73,13 @@ export function build(dir, target, now = new Date()) {
     const known = existsSync(collections) ? readdirSync(collections).filter(n=>n.endsWith('.json')).map(n=>basename(n,'.json')) : [];
     const {layout} = take(readLayout(join(dir,'layout.json'),{posts:new Set(ids),collections:new Set(known),tags:new Set(Object.keys(index.tags))}));
     data.heroes = layout.heroes;
+    data.window = catalog.downloadsWindow;
+    if (!data.window) {
+      const day = offset => new Date(+now-offset*86400000).toISOString().slice(0,10);
+      data.window = {from:day(6),to:day(0)};
+    }
+    for (const [id,t] of Object.entries(index.tags)) data.tags[id]={style:t.style,label:t.label,hint:t.hint};
+    for (const [name,p] of Object.entries(catalog.packages)) if (p.kind==='world' && !blockReason(index,name,p.maintainers)) pack(name);
     if (!catalog.downloadsWindow && layout.pages.discover?.some(s=>s.type==='chart'||s.type==='packages')) data.warnings.push('No download window. Weekly downloads approximate popularity. Rising ranks unavailable.');
     specs = layout.pages.discover ?? [];
   } else {
@@ -81,48 +92,21 @@ export function build(dir, target, now = new Date()) {
     if (s.type==='collection') {
       const c = take(readCollection(join(collections,s.id+'.json'),s.id,check)).collection;
       data.shelves.push({...c,...s});
-      c.packages.forEach(pack);
+      for (const name of c.packages) {
+        pack(name);
+        const hit = data.packages[name];
+        if (hit.supersededBy) data.warnings.push(c.id+': '+name+' hidden, superseded by '+hit.supersededBy);
+        else if (hit.kind !== 'world') data.warnings.push(c.id+': '+name+' is not a World');
+      }
     } else {
-      const names = automatic(s,index,catalog,now);
-      names.forEach(pack);
-      data.shelves.push({...s,packages:names});
+      data.shelves.push(s);
     }
   }
   return data;
 }
 
-function automatic(s,index,catalog,now) {
-  const q = s.query ?? {}, sort = s.chart ?? q.sort ?? 'hot';
-  const end = catalog.downloadsWindow ? Date.parse(catalog.downloadsWindow.to)+86400000 : +now;
-  const span = catalog.downloadsWindow ? end-Date.parse(catalog.downloadsWindow.from) : 14*86400000;
-  const scores = [];
-  for (const [name,p] of Object.entries(catalog.packages)) {
-    if (p.deprecated || (q.certified && !index.certified.includes(name)) || (q.official && !p.official)
-      || q.tags?.some(t=>!p.tags.includes(t))) continue;
-    const {recent=p.downloads.week,previous} = p.downloads;
-    let score = recent;
-    if (s.type==='happening') {
-      score = Date.parse(p.published);
-      if (!p.changelog?.versions?.includes(p.version) || now-score>=span || now-Date.parse(p.created)<span || (s.kinds && !s.kinds.includes('update'))) continue;
-    } else if (sort==='new') {
-      if (s.chart && end-Date.parse(p.created)>=span) continue;
-      if (!s.chart) score = Date.parse(p.created);
-    } else if (sort==='rising') {
-      score = recent>=50 && end-Date.parse(p.created)>=2*span ? recent/Math.max(25,previous) : 0;
-      if (s.chart && score<=1) continue;
-    } else if (sort==='rated') {
-      const {up=0,down=0} = p.discussion ?? {}, n=up+down, a=up/n, z=1.96;
-      if (s.chart && n<3) continue;
-      score = n ? (a+z*z/(2*n)-z*Math.sqrt((a*(1-a)+z*z/(4*n))/n))/(1+z*z/n) : 0;
-    } else if (s.chart && !recent) continue;
-    scores.push({name,score});
-  }
-  return scores.sort((a,b)=>b.score-a.score || a.name.localeCompare(b.name))
-    .slice(0,s.type==='happening'?4:s.chart?12:q.limit??9).map(x=>x.name);
-}
-
-export function html(data) {
-  return readFileSync(new URL('preview.html',import.meta.url),'utf8')
+export function html(data,template) {
+  return template
     .replace('/*DATA*/',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
 }
 
@@ -132,10 +116,15 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const dir = resolve(batch ? args[1] : root,'editorial');
   const out = resolve('dist/preview');
   const jobs = batch ? targets(readFileSync(args[0],'utf8').split(/\r?\n/)) : [mode];
+  let template;
   for (const target of jobs) {
     if (batch && target!=='layout' && !existsSync(target.startsWith('post-') ?
       join(dir,'posts',target.slice(5)) : join(dir,'collections',target.slice(11)+'.json'))) continue;
-    const page = html(build(dir,target));
+    const snapshot = build(dir,target);
+    const source = process.env.COOPANION_SOURCE || resolve(root,'../Coopanion');
+    if (!existsSync(join(source,'console/advanced/features/extensions/storefront/index.ts'))) throw Error('Set COOPANION_SOURCE to a Coopanion checkout with Market v2 and installed dependencies');
+    template ??= renderer(source);
+    const page = html(snapshot,template);
     mkdirSync(out,{recursive:true});
     const path = join(out,target+'.html');
     writeFileSync(path,page);

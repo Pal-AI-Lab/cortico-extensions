@@ -53,12 +53,25 @@ jobs:
         env:
           AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      - name: Coopanion storefront
+        if: steps.files.outputs.editorial == 'true' && hashFiles('base/scripts/preview.mjs') != ''
+        uses: actions/checkout@v5
+        with:
+          repository: Pal-AI-Lab/Coopanion
+          ref: ad8faa4c3ccbb086e4dc13cea7288bee4850d01c
+          path: Coopanion
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('Coopanion/pnpm-lock.yaml') != ''
+        with:
+          package_json_file: Coopanion/package.json
       - name: Build offline previews
-        if: steps.files.outputs.editorial == 'true'
+        if: hashFiles('Coopanion/pnpm-lock.yaml') != ''
+        env:
+          COOPANION_SOURCE: Coopanion
         run: |
-          if [ -f base/scripts/preview.mjs ]; then
-            node base/scripts/preview.mjs --changed changed.txt pr
-          fi
+          pnpm --dir Coopanion install --frozen-lockfile --ignore-scripts
+          node base/scripts/preview.mjs --changed changed.txt pr
       - name: Downloadable previews
         if: steps.files.outputs.editorial == 'true' && hashFiles('dist/preview/*.html') != ''
         uses: actions/upload-artifact@v4

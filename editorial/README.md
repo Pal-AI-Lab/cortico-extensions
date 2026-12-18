@@ -6,13 +6,13 @@
 
 投稿检查通过后，在 GitHub Actions 的 **Check editorial PR** 运行页下载 `market-preview`，解压后用浏览器打开 HTML。每次推送重新生成，保留 7 天。目标分支需要已包含预览工具。
 
-在仓库根目录用 Node.js 22 运行以下命令，打开输出的文件。修改后重新运行并刷新页面。
+预览直接打包 [Coopanion 的市场页面](https://github.com/Pal-AI-Lab/Coopanion/tree/ad8faa4c3ccbb086e4dc13cea7288bee4850d01c/console/advanced/features/extensions/storefront)。本地生成时，将同版本的 Coopanion 检出到相邻目录 `../Coopanion`，也可以设置环境变量 `COOPANION_SOURCE` 指向它。在该目录用项目指定的 pnpm 运行 `pnpm install --frozen-lockfile --ignore-scripts`。回到索引仓根目录，用 Node.js 22 运行以下命令，打开输出的文件。修改后重新运行并刷新页面。
 
 - `node scripts/preview.mjs post-<id>` 只展示这篇稿子的正文、动态卡片和头图试排，不受上线时间限制。视频仅在头图播放。试排不代表入选头图。
 - `node scripts/preview.mjs collection-<id>` 只展示该合集在发现页的排法，未排入布局时用两行小条。
-- `node scripts/preview.mjs layout` 展示当前时间的发现页。点击稿件可阅读正文。没有在挂的头图时，只提示客户端会使用内置头图。
+- `node scripts/preview.mjs layout` 展示当前时间的发现页。点击稿件可阅读正文。没有在挂的头图时，显示客户端内置头图。
 
-PR 按改动文件选择预览。改动布局时，合集在整页中预览。页面可离线打开，可切换语言、宽度和明暗主题。排版、榜单和自动更新卡片为近似效果，头图按配置顺序展示，省略安装操作与相关推荐。
+PR 按改动文件选择预览。改动布局时，合集在整页中预览。页面可离线打开，可切换语言、宽度和明暗主题。发现页按生成时的目录与排期展示，头图随机排序。缺少新版下载统计时使用周下载量。预览不连接 Core，不能安装扩展。
 
 发现页最上面是头图轮播,下面是一排排货架。货架的内容有三种来源:
 

@@ -6,13 +6,13 @@
 
 After the editorial check passes, download `market-preview` from the **Check editorial PR** run in GitHub Actions. Extract the archive and open the HTML in a browser. Each push generates fresh files, kept for seven days. The base branch must already include the preview tool.
 
-Run these commands with Node.js 22 from the repository root. Open the printed path. After edits, rerun the command and reload the page.
+The preview bundles the [Coopanion storefront](https://github.com/Pal-AI-Lab/Coopanion/tree/ad8faa4c3ccbb086e4dc13cea7288bee4850d01c/console/advanced/features/extensions/storefront). For local builds, check out that revision at `../Coopanion` or set `COOPANION_SOURCE` to its location. Run `pnpm install --frozen-lockfile --ignore-scripts` there with the project's pnpm version. Run these commands with Node.js 22 from the index repository root. Open the printed path. After edits, rerun the command and reload the page.
 
 - `node scripts/preview.mjs post-<id>` shows just the article, story card and a trial hero, even outside the publication window. Only the hero plays video. The trial does not select the post for the carousel.
 - `node scripts/preview.mjs collection-<id>` shows the collection as placed on Discover, or in two rows if unlisted.
-- `node scripts/preview.mjs layout` shows Discover at generation time. Open a post to read it. A note stands in for the built-in hero when no hero is live.
+- `node scripts/preview.mjs layout` shows Discover at generation time. Open a post to read it. The built-in hero appears when no hero is live.
 
-PR previews follow the changed files. Layout changes include collections in the page preview. Switch languages, widths and themes offline. Rendering, rankings and automatic update cards are approximate. Heroes follow configuration order. Installation and related posts are omitted.
+PR previews follow the changed files. Layout changes include collections in the page preview. Switch languages, widths and themes offline. Discover uses the catalog and schedule at generation time. Heroes are shuffled. Weekly downloads stand in for missing window statistics. The preview has no Core connection and cannot install extensions.
 
 The Discover page opens with a hero carousel, followed by rows of shelves. Shelf content comes from three sources:
 

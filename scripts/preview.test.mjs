@@ -45,7 +45,7 @@ test('article previews ignore scheduling, layout applies it and keeps heroes sep
 });
 
 test('post text cannot end the data script',()=>{
-  const page = html({title:'</script><script>alert(1)</script>'});
+  const page = html({title:'</script><script>alert(1)</script>'},'<script>/*DATA*/</script>');
   assert.equal(page.match(/<\/script>/g).length,1);
   assert.ok(page.includes('\\u003c/script>'));
 });
