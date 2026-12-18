@@ -1,6 +1,6 @@
 # Cortico 扩展市场升级:设计
 
-状态:控制台前端已在 Cortico 分支 `feat/extension-market-index` 上实现,待随 0.2.0 合并;服务端已做历史版本兼容、`platform` 与包详情的 `os`,其余未做;GitHub App 已建并装在本仓库;Action(扫 npm、开帖、评论快照、扩展申请)已跑通,讨论帖已为现有的包开好。
+状态:v1(main 上的 `catalog.json`、`index.json` 等)是已发布的控制台在读的数据。v2(GitHub Pages,见「v2 数据分发」)和发现页的编辑内容在本仓库 `feat/v2-layout`、Cortico 与 Coopanion 的 `feat/market-data-v2` 分支上,还没发布。
 
 - GitHub 仓库名定为 `Pal-AI-Lab/cortico-extensions`(本地目录仍叫 cortico-extension-index)。
 - 全部改动攒到 Cortico 0.2.0 一起发,world / provider / bot 三类契约版本各加一,硬切(见「0.2.0 发版」)。
@@ -30,7 +30,7 @@
 | `comments/` | 本仓库 | Action 定时生成 | 每个包讨论帖的评论快照,没登录 GitHub 的控制台读它 |
 | `TAGS.md` | 本仓库 | `scripts/render-tags.mjs` 按 `index.json` 生成 | 给作者和 coding agent 看的标签说明 |
 | Discussions | 本仓库 | 用户 | 每个包一帖:回复是评论,首楼 reaction 是喜欢 / 不喜欢 |
-| Issues | 本仓库 | 任何人 | 扩展申请:标签、认证、取代、拉黑申诉、举报、新增标签、其他、同步 |
+| Issues | 本仓库 | 任何人 | 扩展申请:标签、认证、取代、拉黑申诉、举报、新增标签、加入合集、稿子续期、其他、同步 |
 | GitHub App「Cortico 扩展市场」 | GitHub | 官方建 | 只有 Discussions 读写权限,只装在本仓库;控制台用它代用户投票、读写评论;安装 ID 与 Client ID 存为仓库变量 `APP_INSTALLATION_ID` / `APP_CLIENT_ID`,私钥存为 Actions secret `APP_PRIVATE_KEY`(Action 用安装令牌开帖) |
 | Action | 本仓库 `.github/workflows/` | 官方 | `sync.yml` 定时与 `[sync]` issue 触发扫 npm、开帖、写快照并提交;`triage.yml` 处理扩展申请,见「Action」 |
 | 控制台 | Cortico | | 服务端读索引并合进搜索结果;页面见「控制台」 |
@@ -119,7 +119,7 @@ v2/a/<哈希16>.<扩展名>               媒体
 
 - list.json 的包:`screenshotColors`(整张平均色,与 `screenshots` 一一对应,空串是没有)。
 - feed.json 的稿子:`coverColors` 是封面 2×2 四块的平均色(左上、右上、左下、右下),头图和它的背景光晕、视频没出来前都用它;配图块带 `color`。
-- 颜色写成 `#rrggbb`,和原来的字段并排加,旧客户端不认也照常显示。SVG 与视频不给颜色(视频用封面的)。
+- 颜色写成 `#rrggbb`。SVG 与视频不给颜色(视频用封面的)。
 - 头像(扩展图标、作者头像)不垫颜色:没加载出来时那一块什么都不画(没有底和阴影),只占位、能点。SVG 头像(没有图标时的 Cortico 标志、SVG 图标)在市场页上等第一张位图或视频到了再淡入,最多等 1.5 秒。头像不能拖出去。
 - 客户端:底色写在图片框的 `--sf-ph-color` / `--sf-ph` 上,高动态时微光叠在上面。第一张头图的封面立即、优先下载(`fetchpriority="high"`),其余图片进视野再取。
 
@@ -139,7 +139,7 @@ v2/a/<哈希16>.<扩展名>               媒体
 - **每个扩展同时最多 2 篇**:PR 检查按时间段算,叠出第 3 篇报错;发布时也按时间段算,和已排上的叠满两篇的那篇等前面的下架后再上(新上线的优先)。
 - **下架、续期与清理**:过了 `ends` 的下一次同步下架;到期前 7 天 `editorial-reminders.mjs`(Sync 里发布之后跑)开 `[renew] <稿子 id>` issue @ 投稿人(最早改这个目录的提交所属 PR 的作者),记在 `state.json` 里不重复提醒,改了 `ends` 后会再提醒;续期由编辑开 PR 改 `ends`。包被拉黑、带警示标签或下架时自动跳过;紧急下架是 PR 删目录后手动跑一次同步。每月 1 日 `editorial-cleanup.yml` 删掉下架满 30 天的稿子目录并提交,内容还在 git 历史里。
 - **不挂扩展的稿子**:`post.json` 写 `author.name` 加 `avatar.webp`,feed 里带 `author: { name, avatar }` 而没有 `package`;客户端署名样式不变,但没有安装按钮和结尾的扩展卡。
-- **外部链接**:Markdown 链接保留,只收 https,块上另给 `runs`(`[{ text, href? }]`,连起来就是 `text`)、列表给 `itemRuns`;旧客户端只读 `text`。PR 检查逐条列出,编辑合并前审批。
+- **外部链接**:Markdown 链接保留,只收 https,块上另给 `runs`(`[{ text, href? }]`,连起来就是 `text`)、列表给 `itemRuns`。PR 检查逐条列出,编辑合并前审批。
 - **兜底头图**:随客户端内置(Coo 的封面与配图打进设置页,介绍扩展市场和怎么投稿),没有开发者头图在上时显示,断网也有。数据里不再有 `fallbackHeroes`。
 - **审稿标准**:见 editorial/README.md「审稿标准」,底线与「不收录的扩展」一致,另外不收价格、站外引流、广告、拉踩与引战。
 - **feed.json** 是 `{ schema, posts, collections, layout }`:稿子的文字按语言分好(`text.<语言>.{title, summary, eyebrow?, article}`),正文已经从 Markdown 转成块(`lede`、`h`、`p`、`quote`、`image`、`steps`、`list`、`facts`),媒体是 `a/` 下的路径。Core 按界面语言取好,排进头图的稿子进 `heroes`,其余进 `stories`,布局里的合集填好内容,经 `GET /api/extensions/feed` 给页面。
@@ -347,12 +347,12 @@ v2/a/<哈希16>.<扩展名>               媒体
 
 | label | 意思 |
 |---|---|
-| `tags` `certify` `supersede` `appeal` `report` `new-tag` `other` `sync` | 扩展申请的类型,Action 按标题前缀贴,改了前缀会换 |
+| `tags` `certify` `supersede` `appeal` `report` `new-tag` `collection` `renew` `other` `sync` | 扩展申请的类型,Action 按标题前缀贴,改了前缀会换 |
 | `needs-info` | 前缀认不出、缺必填项、标签不在词表里、取代的旧包没弃用等;补好后 Action 自己撤 |
 
 ## 控制台
 
-列表以 npm 搜索结果为底,用 `catalog.json` 补全;刚发布、Action 还没扫到的包也能出现。
+v1 的列表以 npm 搜索结果为底,用 `catalog.json` 补全;v2 的列表就是 `list.json`,市场数据从没读到过时才退回 npm 搜索。下面写的是「全部」页与详情;发现页见「v2 数据分发」的编辑内容。
 
 - **分页标签**:World 扩展、供应商扩展、Bot 模板,带与左栏对应页面同一个图标,下面一行说明;窄屏只留图标和名称。
 - **已安装**:标题后一行小字「安装位置」;卡片比市场卡片紧凑;World 分页提示「在左侧的 World 总览页面加载或停用 World」;被拉黑的标红。
@@ -404,13 +404,10 @@ v2/a/<哈希16>.<扩展名>               媒体
 - 更新日志见「更新日志」一节:模板带一份只有当前版本标题的 `CHANGELOG.md`。
 - `pnpm check:extension` 从 raw 读词表:标签为空时列出整张词表与 `when`;不认识的标签给出接近的几个;列出提示与警示标签,请作者对照声明;官方改过这个包的标签时附申请链接与格式;连不上时跳过并说明。末尾的「发布前」一段见上面发现路径第 1 条。
 
-## 进度与分期
+## 进度
 
-1. **本仓库**:已公开在 GitHub,有 `index.json`(27 个标签、59 个公开包的覆盖;deepseek 与 coo 两个供应商没有贴切的标签)、TAGS.md、本文档、生成脚本。Discussions 的 Extensions 分类(Announcement 格式)已建。Action 已跑通:`catalog.json`、`packages/`、`assets/`、粘住名单、冒名排查、开帖与统计、评论快照、按版本切更新日志、扩展申请的解析与回帖(纯文本与表单两种);网页表单与 label 已建,README「我要…」已写。现有包都还没有 `describe.json`、图标与 `CHANGELOG.md`,这几项要等 0.2.0 重发的包验证。
-2. **控制台前端**:已在分支上实现,本文「控制台」一节与评论区、登录弹窗、平台标记、取代提示、更新日志都已做,另有预览页。待做:「反馈标签」链接(预填包名的扩展申请);自描述与更新日志正文改从包详情取(现在从搜索结果取,跟服务端一起改)。
-3. **控制台服务端**:已做历史版本兼容性;`/api/extensions` 已回 `platform`。待做:读 `index.json` / `catalog.json`(认 `schema`)并合进搜索结果(标签、作者声明、官方、认证、新品、评分、图标、截图、author、维护者、说明、`os`、取代、能力摘要、写了更新说明的版本号),打开详情时取 `packages/<包名>.json`(完整自描述、更新日志正文)合进包详情、过滤拉黑、缓存索引、投票与评论接口、设备码登录与令牌文件、`check:extension` 的标签检查与「发布前」一段、模板 `AGENTS.md` / `CLAUDE.md`、根目录 AGENTS.md 一行、迁移说明、文档。
-4. **GitHub App**:已建并只装在本仓库(Device Flow 开、用户令牌不过期、只有 Discussions 读写),私钥已存为 Actions secret;Discussions 的 Extensions 分类已建。
-5. **0.2.0 发版**:见「0.2.0 发版」。
+- v1:本仓库、Action、GitHub App、控制台前后端都已随 Cortico 0.2.x 发布。
+- v2:`publish.mjs`、Pages 部署、编辑内容的投稿 / 检查 / 提醒 / 清理,Core 的读取与缓存,控制台发现页都已做完,未发布。发布前:仓库设置里 Pages 的来源选 GitHub Actions、把 `Check editorial PR` 设为合并前必须通过;写好正式的 `editorial/layout.json` 与 `collections/`;Cortico 与 Coopanion 随后发版。
 
 ## 待定 / 未实测
 
