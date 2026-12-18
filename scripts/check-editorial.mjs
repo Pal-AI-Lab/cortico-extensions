@@ -7,7 +7,7 @@
 // 错误写成 PR 文件上的标注并让检查失败;提醒只写进摘要。
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { githubOwner, loadIndex, readJson, root, summary } from './lib.mjs';
+import { categoryIds, githubOwner, loadIndex, readJson, root, summary } from './lib.mjs';
 import { PER_PACKAGE, mostAtOnce, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState } from './editorial.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -68,9 +68,10 @@ for (const id of posts) {
 {
   const own = changed.some((f) => /^editorial\/(shelves\/|layout\.json)/.test(f));
   const report = own ? take : ({ errors: e, warnings: w }) => warnings.push(...e.map((x) => `${x} (already in the base branch or caused by this change)`), ...w);
-  const shelves = readShelves(join(pr, 'editorial', 'shelves'), { checkPackage, tags: new Set(Object.keys(index.tags)) });
+  const categories = categoryIds(index);
+  const shelves = readShelves(join(pr, 'editorial', 'shelves'), { checkPackage, tags: new Set(Object.keys(index.tags)), categories });
   report(shelves);
-  if (own || existsSync(join(pr, 'editorial', 'layout.json'))) report(readLayout(join(pr, 'editorial', 'layout.json'), { posts: new Set(allPosts.keys()), shelves: shelves.shelves }));
+  if (own || existsSync(join(pr, 'editorial', 'layout.json'))) report(readLayout(join(pr, 'editorial', 'layout.json'), { posts: new Set(allPosts.keys()), shelves: shelves.shelves, categories }));
 }
 
 

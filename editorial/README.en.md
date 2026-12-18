@@ -225,7 +225,7 @@ Packages with a warning tag, blocked ones and ones not in the market are dropped
 
 - `heroes`: the posts in the hero carousel, **in no particular order**: clients shuffle them on every visit to Discover and pick 10 at random when more are live. A post shows only if it is valid and within its time window; a post in the carousel no longer appears in "Happening now". Only Discover has the carousel.
 - The fallback hero is built into the client (an introduction to the market and how to submit). It shows when no developer hero is live, offline too; nothing to set here.
-- `pages`: `discover` is the Discover page; `category:<category id>` is the page a category opens on the categories page. Category ids: `chat` (Chat & social), `game` (Gaming), `streaming` (Live streams), `companion` (By your side), `media` (Voice & video), `creative` (Artwork), `web` (Surfing the web), `computer` (Computer & apps), `diagnostics` (Diagnostics & upkeep), `other` (Other). A category page not listed here gets three default rows from the client: popular, rising and new. A shelf can sit on several pages, but only once on each.
+- `pages`: `discover` is the Discover page; `category:<category id>` is the page a category opens on the categories page. Category ids are the ids under `categories` in `index.json` (each category's tags are in [TAGS.md](../TAGS.md#categories)), plus `other` (packages in no category). A category page not listed here gets three default rows from the client: popular, rising and new. A shelf can sit on several pages, but only once on each.
 - A shelf placed on a category page is not narrowed to that category: for "popular in this category", write a `packages` shelf whose `query.category` is that category.
 
 ## Template

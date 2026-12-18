@@ -8,10 +8,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { blockReason, tagStyle } from './lib.mjs';
+import { LANGS, blockReason, tagStyle } from './lib.mjs';
 
 /** 文章可用的语言;zh 与 en 必须有,其余可选,缺的由客户端按 zh-Hant → zh、其余 → en 补。 */
-export const EDITORIAL_LANGS = ['zh', 'en', 'zh-Hant', 'ja', 'ko', 'fr', 'de', 'es-419', 'pt-BR', 'it', 'ru'];
+export const EDITORIAL_LANGS = LANGS;
 export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /**
  * 时间精确到秒(秒可以不写),要写时区:`2027-01-01T20:00+08:00`、`2027-01-01T20:00:30+08:00` 或 `2027-01-01T12:00Z`。
@@ -104,8 +104,6 @@ export const SHELF_STYLES = ['lockups', 'tiles', 'ranked'];
 /** 「正在发生」里的条目种类:开发者的介绍、活动、自动的版本更新。 */
 export const HAPPENING_KINDS = ['story', 'event', 'update'];
 const TINT = /^#[0-9a-fA-F]{6}$/;
-/** 类别页的类别 id,与控制台「全部」页的类别一样(console 的 catalog.ts 按标签归类)。 */
-export const CATEGORIES = ['chat', 'game', 'streaming', 'companion', 'media', 'creative', 'web', 'computer', 'diagnostics', 'other'];
 
 /** 包能不能被编辑内容引用:在市场里、没被拉黑、不带警示标签。返回原因,能用时是空串。 */
 export function packageCheck(index, catalog) {
@@ -350,9 +348,9 @@ const CJK_START = new RegExp(`^[${CJK}]`, 'u');
  * 任一货架可带 `title` / `subtitle`(换掉默认的)、`style`(lockups、tiles、ranked)、`tint`(底色 #rrggbb)、
  * `color`(标题与「查看全部」的文字颜色 #rrggbb)与 `fallback`(另一个货架的 id):
  * 以后加了新类型,还不认识它的旧客户端显示 fallback。
- * `checkPackage` 见 packageCheck,`tags` 是标签词表。不能用的包去掉并提醒;不合格时整个货架不收。
+ * `checkPackage` 见 packageCheck,`tags` 是标签词表,`categories` 是类别 id(lib.mjs 的 categoryIds)。不能用的包去掉并提醒;不合格时整个货架不收。
  */
-export function readShelf(file, id, { checkPackage, tags }) {
+export function readShelf(file, id, { checkPackage, tags, categories }) {
   const errors = [], warnings = [];
   const where = `editorial/shelves/${id}.json`;
   let s;
@@ -411,7 +409,7 @@ export function readShelf(file, id, { checkPackage, tags }) {
     case 'packages': {
       own = ['query'];
       const q = s.query ?? {};
-      if (q.category !== undefined && !CATEGORIES.includes(q.category)) fail(`query.category must be one of ${CATEGORIES.join(', ')}`);
+      if (q.category !== undefined && !categories.includes(q.category)) fail(`query.category must be one of ${categories.join(', ')}`);
       for (const t of q.tags ?? []) if (!tags.has(t)) fail(`tag "${t}" is not in the vocabulary`);
       if (q.sort !== undefined && !CHARTS.includes(q.sort)) fail(`query.sort must be one of ${CHARTS.join(', ')}`);
       if (q.limit !== undefined && !(Number.isInteger(q.limit) && q.limit >= 3 && q.limit <= 30)) fail('query.limit is 3–30');
@@ -441,7 +439,7 @@ export function readShelves(dir, opts) {
 }
 
 /** 页面名是不是认得的:发现页 `discover`,或某个类别自己的页 `category:<类别 id>`。 */
-export const isPage = (page) => page === 'discover' || (page.startsWith('category:') && CATEGORIES.includes(page.slice('category:'.length)));
+export const isPage = (page, categories) => page === 'discover' || (page.startsWith('category:') && categories.includes(page.slice('category:'.length)));
 
 /**
  * `editorial/layout.json`:`heroes` 是放进头图轮播的稿子(轮播固定在发现页最上面,客户端每次随机排、最多 10 张);
@@ -452,7 +450,7 @@ export const isPage = (page) => page === 'discover' || (page.startsWith('categor
  * 返回的 `layout` 只含认得的字段;引用不存在的稿子或货架的去掉并记进 errors,其余照常。
  * `used` 是页面用到的货架与它们的 fallback,发布时只发这些。
  */
-export function readLayout(file, { posts, shelves }) {
+export function readLayout(file, { posts, shelves, categories }) {
   const errors = [], warnings = [];
   const where = 'editorial/layout.json';
   let raw;
@@ -465,7 +463,7 @@ export function readLayout(file, { posts, shelves }) {
   }
   const pages = {}, used = new Set();
   for (const [page, ids] of Object.entries(raw.pages ?? {})) {
-    if (!isPage(page)) { errors.push(`${where}: unknown page "${page}" (discover or category:<${CATEGORIES.join('|')}>)`); continue; }
+    if (!isPage(page, categories)) { errors.push(`${where}: unknown page "${page}" (discover or category:<${categories.join('|')}>)`); continue; }
     pages[page] = [];
     (Array.isArray(ids) ? ids : []).forEach((id, i) => {
       const at = `${where}: pages.${page}[${i}]`;

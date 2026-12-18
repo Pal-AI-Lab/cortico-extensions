@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mostAtOnce, parseMarkdownPost, postWindow, readLayout, readShelves, utc, webpSize } from './editorial.mjs';
+import { categoryIds, categoryProblems } from './lib.mjs';
 
 test('稿子:front matter 与正文的各种块;第一段是导语,中文软换行不加空格', () => {
   const { meta, blocks, errors, warnings } = parseMarkdownPost([
@@ -66,8 +67,9 @@ function withEditorial(shelves, layout, fn) {
     for (const [id, shelf] of Object.entries(shelves)) writeFileSync(join(dir, 'shelves', `${id}.json`), typeof shelf === 'string' ? shelf : JSON.stringify(shelf));
     writeFileSync(join(dir, 'layout.json'), JSON.stringify(layout));
     const usable = new Set(['p1', 'p2', 'p3', 'p4']);
-    const read = readShelves(join(dir, 'shelves'), { checkPackage: (name) => usable.has(name) ? '' : `"${name}" is not in the market`, tags: new Set(['game']) });
-    fn(read, readLayout(join(dir, 'layout.json'), { posts: new Set(['a']), shelves: read.shelves }));
+    const categories = ['game', 'other'];
+    const read = readShelves(join(dir, 'shelves'), { checkPackage: (name) => usable.has(name) ? '' : `"${name}" is not in the market`, tags: new Set(['game']), categories });
+    fn(read, readLayout(join(dir, 'layout.json'), { posts: new Set(['a']), shelves: read.shelves, categories }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -158,4 +160,28 @@ test('时间:精确到分钟、要带时区,换成 UTC;不写 starts 从第一�
   const w = (starts, ends) => ({ starts, ends });
   assert.equal(mostAtOnce([w('2027-01-01T00:00:00Z', '2027-01-10T00:00:00Z'), w('2027-01-10T00:00:00Z', '2027-01-20T00:00:00Z')]), 1);
   assert.equal(mostAtOnce([w('2027-01-01T00:00:00Z', '2027-01-10T00:00:00Z'), w('2027-01-05T00:00:00Z', '2027-01-20T00:00:00Z'), w('2027-01-08T00:00:00Z', '2027-01-09T00:00:00Z')]), 3);
+});
+
+test('类别:index.json 的类别是几个普通标签，名字与说明至少中英两种;all、other 留给客户端', () => {
+  const bi = { zh: '中', en: 'En' };
+  const index = {
+    tags: { game: {}, im: {}, risky: { style: 'warning' } },
+    categories: {
+      game: { tags: ['game'], label: bi, hint: bi },
+      chat: { tags: ['im', 'ghost', 'risky'], label: { zh: '聊天' }, hint: { ...bi, xx: '?' } },
+      other: { tags: ['game'], label: bi, hint: bi },
+      Bad: { tags: [], label: bi, hint: bi },
+    },
+  };
+  assert.deepEqual(categoryProblems(index), [
+    'categories.chat: tag "ghost" is not in the vocabulary',
+    'categories.chat: tag "risky" is not a plain tag',
+    'categories.chat: "label" needs both zh and en',
+    'categories.chat: "hint" has an unknown language "xx"',
+    'categories.other: "other" is the client\'s own category',
+    'categories.Bad: the id is lowercase letters, digits and hyphens',
+    'categories.Bad: "tags" lists the plain tags that put a package in this category',
+  ]);
+  assert.deepEqual(categoryIds(index), ['game', 'chat', 'other', 'Bad', 'other']);
+  assert.deepEqual(categoryProblems({ tags: {} }), []);
 });

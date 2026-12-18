@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { MEDIA_LIMITS, blockReason, fileName, loadIndex, nowArg, readJson, root, summary } from './lib.mjs';
+import { MEDIA_LIMITS, blockReason, categoryIds, fileName, loadIndex, nowArg, readJson, root, summary } from './lib.mjs';
 import { PER_PACKAGE, second, mostAtOnce, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, writeState } from './editorial.mjs';
 
 export const SCHEMA_V2 = 2;
@@ -93,6 +93,7 @@ const rules = {
   schema: SCHEMA_V2,
   official: { maintainers: index.official.maintainers, githubOwners: index.official.githubOwners },
   tags: Object.fromEntries(Object.entries(index.tags).map(([id, t]) => [id, clean({ style: t.style, label: t.label, hint: t.hint })])),
+  categories: Object.fromEntries(Object.entries(index.categories ?? {}).map(([id, c]) => [id, { tags: c.tags, label: c.label, hint: c.hint }])),
   certified: index.certified ?? [],
   newDays: index.newDays,
   blocked: index.blocked ?? {},
@@ -149,9 +150,10 @@ for (const p of live) {
 for (const id of Object.keys(state.posts)) if (!existsSync(join(dirOf('posts'), id))) delete state.posts[id];
 writeState(statePath, state);
 // 货架定义一次,页面按 id 引用;只发页面用到的货架(连同它们的 fallback)
-const shelves = readShelves(dirOf('shelves'), { checkPackage, tags: new Set(Object.keys(index.tags)) });
+const categories = categoryIds(index);
+const shelves = readShelves(dirOf('shelves'), { checkPackage, tags: new Set(Object.keys(index.tags)), categories });
 take(shelves);
-const layout = readLayout(join(root, 'editorial', 'layout.json'), { posts: valid, shelves: shelves.shelves });
+const layout = readLayout(join(root, 'editorial', 'layout.json'), { posts: valid, shelves: shelves.shelves, categories });
 take(layout);
 if (layout.layout) {
   for (const id of [...layout.used].sort()) feed.shelves[id] = shelves.shelves.get(id);
