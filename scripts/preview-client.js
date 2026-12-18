@@ -3,6 +3,8 @@ import { createConsoleUi } from './console/base/ui/index.ts';
 import { Lifecycle } from './console/base/lifecycle.ts';
 import { Router } from './console/base/router.ts';
 import { LANGUAGE, baseLanguage } from './console/base/language.ts';
+import { applyPalette } from './console/base/theme/palette.ts';
+import { DEFAULT_SCHEME_ID, fallbackPalette } from './console/base/theme/schemes.ts';
 import { mountWorlds } from './console/advanced/features/worlds/index.ts';
 
 const data = JSON.parse(document.getElementById('snapshot').textContent);
@@ -44,8 +46,9 @@ select(data.languages.map(k=>[k,k]),LANGUAGE,k=>{
 });
 select([['',tr('自适应','Auto')],['720px','720 px'],['960px','960 px'],['1280px','1280 px']],'',v=>root.style.maxWidth=v);
 function theme(dark){
-  document.documentElement.dataset.colorMode=dark?'dark':'light';
-  sessionStorage.setItem('preview-theme',dark?'dark':'light');
+  const appearance = dark ? 'dark' : 'light';
+  applyPalette(document, fallbackPalette(appearance), { appearance, schemeId: DEFAULT_SCHEME_ID });
+  sessionStorage.setItem('preview-theme',appearance);
 }
 theme(sessionStorage.getItem('preview-theme')==='dark');
 button(tr('明暗切换','Light / dark'),()=>theme(document.documentElement.dataset.colorMode!=='dark'));
