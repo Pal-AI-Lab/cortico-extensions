@@ -53,3 +53,16 @@ jobs:
         env:
           AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      - name: Build offline previews
+        if: steps.files.outputs.editorial == 'true'
+        run: |
+          if [ -f base/scripts/preview.mjs ]; then
+            node base/scripts/preview.mjs --changed changed.txt pr
+          fi
+      - name: Downloadable previews
+        if: steps.files.outputs.editorial == 'true' && hashFiles('dist/preview/*.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-preview
+          path: dist/preview/*.html
+          retention-days: 7
