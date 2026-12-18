@@ -24,9 +24,9 @@
 1. Fork 本仓库,复制 `posts/_template/` 为 `posts/<id>/`。`<id>` 是稿子的名字:小写字母、数字和连字符,48 个字符以内,全仓库唯一,例如 `daily-tarot-launch`。
 2. 按下面的格式写 `post.json`、`zh.md`、`en.md`,换上你自己的 `cover.webp`,按需放 `video.webm` 和 `images/`。模板里的图和视频只是示例,不要原样提交。
 3. 本地自查:`node scripts/check-post.mjs editorial/posts/<id>`(查视频要装 ffmpeg)。
+   投稿前可在本地运行 `node scripts/preview.mjs post-<id>`，打开生成的 HTML，检查正文、动态卡片和头图。[准备工作与语言回退](../scripts/preview/README.md)。
 4. 开 PR,按模板填写。一个 PR 只放一篇稿子,只改自己的目录。PR 检查会逐项校验,没通过时文件上有标注,改好再推送即可。
-5. 检查通过后，从 **Check editorial PR** 运行页下载 `market-preview`，解压后打开 `post-<id>.html`，检查正文、动态卡片和头图效果。[本地预览与语言回退](../scripts/preview/README.md)。
-6. 编辑按下面的[审稿标准](#审稿标准)看内容、授权和每一条外部链接,决定是否放进头图轮播。合并时间就是没写 `starts` 的稿子的上线时间。
+5. 编辑按下面的[审稿标准](#审稿标准)看内容、授权和每一条外部链接,决定是否放进头图轮播。合并时间就是没写 `starts` 的稿子的上线时间。
 
 **能改的范围**:开发者的 PR 只能新增或修改 `editorial/posts/<id>/` 里的文件。合集、布局、脚本与其他目录由官方维护,PR 检查会拒绝这类改动。
 
