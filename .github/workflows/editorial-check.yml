@@ -46,7 +46,10 @@ jobs:
         run: command -v ffprobe >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
       - name: Check
         if: steps.files.outputs.editorial == 'true'
-        run: node base/scripts/check-editorial.mjs --pr pr --changed changed.txt
+        # 目标分支还没有检查脚本，只会是加入这套检查的那个 PR 本身;合并以后目标分支总有它，PR 改不了目标分支上的脚本
+        run: |
+          if [ ! -f base/scripts/check-editorial.mjs ]; then echo 'The base branch has no editorial check yet (this pull request adds it)'; exit 0; fi
+          node base/scripts/check-editorial.mjs --pr pr --changed changed.txt
         env:
           AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
