@@ -53,8 +53,16 @@ jobs:
         env:
           AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-      - name: Coopanion storefront
+      - name: Select preview targets
+        id: preview
         if: steps.files.outputs.editorial == 'true' && hashFiles('base/scripts/preview.mjs') != ''
+        run: |
+          node base/scripts/preview.mjs --list changed.txt pr > previews.txt
+          if [ -s previews.txt ]; then
+            echo 'build=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Coopanion storefront
+        if: steps.preview.outputs.build == 'true'
         uses: actions/checkout@v5
         with:
           repository: Pal-AI-Lab/Coopanion
@@ -62,11 +70,11 @@ jobs:
           path: Coopanion
           persist-credentials: false
       - uses: pnpm/action-setup@v4
-        if: hashFiles('Coopanion/pnpm-lock.yaml') != ''
+        if: steps.preview.outputs.build == 'true'
         with:
           package_json_file: Coopanion/package.json
       - name: Build offline previews
-        if: hashFiles('Coopanion/pnpm-lock.yaml') != ''
+        if: steps.preview.outputs.build == 'true'
         env:
           COOPANION_SOURCE: Coopanion
         run: |

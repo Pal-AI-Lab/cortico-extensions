@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Coopanion · Market Preview</title>
 <style>
 /*CSS*/
@@ -11,8 +11,9 @@ body {display:flex;flex-direction:column;height:100dvh}
 #tools #heading{gap:12px;min-width:0}
 #heading>svg{width:32px;height:32px;flex:none;color:var(--accent)}
 #heading>div{min-width:0}
-#heading small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft);font-size:11px;line-height:16px}
-#heading strong{display:block;font-weight:650;font-size:15px;line-height:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#heading :is(small,strong){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#heading small{color:var(--ink-soft);font-size:11px;line-height:16px}
+#heading strong{font-weight:650;font-size:15px;line-height:22px}
 #tools #actions{justify-self:end;gap:4px}
 #tools svg.icon{width:16px;height:16px;flex:none}
 #tools :is(button,label){position:relative;height:34px;border-radius:9px;padding:0 10px;color:var(--ink-soft);cursor:pointer;font-weight:550}
@@ -33,9 +34,8 @@ body[data-focus] :is(.sf-glow,.sf-hero-stage),
 body[data-focus] #market>.featureintro,
 body[data-single] .sf-article-more{display:none}
 body[data-focus] .sf-discover-content{padding-top:38px}
-body[data-card] .sf-stories .sf-shelf-row{justify-content:center}
-body[data-card] .sf-stories .sf-shelf-head{justify-content:center}
-body[data-card] .sf-discover{background:radial-gradient(color-mix(in srgb,var(--line-2) 50%,transparent) .75px,transparent .85px) 50% 0/16px 16px}
+body[data-single][data-focus] .sf-stories :is(.sf-shelf-row,.sf-shelf-head){justify-content:center}
+body[data-single][data-focus] .sf-discover{background:radial-gradient(color-mix(in srgb,var(--line-2) 50%,transparent) .75px,transparent .85px) 50% 0/16px 16px}
 @media(max-width:1060px){
   #tools{grid-template-columns:minmax(0,1fr) auto auto;padding:10px 14px}
   #tools nav button{padding-inline:10px}
