@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-zhaomuwen",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "describe": {
     "tools": [
       {
@@ -1379,6 +1379,7 @@
     ]
   },
   "changelog": {
+    "0.3.9": "- **历史相册无限保留、按档案筛选与旧图补回**：\n  - 解除历史相册 `240` 条硬截断上限，所有生成记录长期保留；历史相册新增「**补回旧图**」一键扫描找回此前被挤出索引的磁盘历史图片。\n  - 历史相册与通用相册选图弹窗（试画参考图、小房间挂画、纪念卡封面等）全部新增「**按档案筛选**」下拉框（按 `profileId` 自动聚合，并与用途分类及搜索联动）。\n- **本地 ComfyUI 拼词顺序与 LoRA 挂载顺序全面可控**：\n  - 默认正向拼词改为「**档案正向前缀 → 激活词 → 核心正文 → 词表 → 档案正向后缀 → [参考图]**」，避免质量/起手前缀被长激活词挤出前排；每个档案支持自由切换起手顺序并新增可选「**档案默认正面收尾后缀**」。\n  - 默认 LoRA 四层挂载顺序调整为「**档案默认 → 画风包 → 素材库（人物/服饰） → 单次额外**」，激活词同步按层序对齐；档案编辑器支持四层 `←/→` 自由排布、常驻 LoRA 行内 `↑/↓` 调序，试画预览按 `#1 → #2 → #3` 清晰展示最终挂载链。\n- **全链路性能优化与无损大图体验升级**：\n  - 彻底异步化后端 `spawnSync`（屏幕检测、截屏、LoRA 进程探测），消除主线程卡顿拖死主对话的问题；`readGalleryRecords` 增加按文件 `mtime + size` 内存缓存。\n  - 新增轻量磁盘缩略图缓存（`<dataDir>/studio/.thumbs/`，宽 ≤ 420px JPEG，删图同步清理）与前端最多 3 并发队列限流，相册单页传输体积从 ~48 MB 降至 ~1.5 MB（-97%），首页与小房间快照直降 87%+；历史相册、试画结果、纪念墙、日历当日相册、生活手记配图、小房间画框等全站所有放大灯箱与下载入口均自动按需无缝切换为无损原图（带 16 张原图 LRU 缓存）。\n  - 首页、日程、记忆库、生图工坊与小房间接入切页秒开缓存（SWR），切回页签 0ms 呈现并后台静默刷新。",
     "0.3.8": "- **修复屏幕探测 `tick 失败 ReferenceError: imageHasContent is not defined`**：\n  - 补齐零外部依赖的 PNG 黑屏/纯色帧检测函数 `imageHasContent`（按 8×8 网格抽样计算亮度均值与方差，避免锁屏/黑屏触发误唤醒，同时不再跳过当拍 `tick` 的日程与精力推进）。\n  - 顺手补齐 `src/world.ts` 缺失的 `LocalParts` 类型导入，并新增屏幕探测单元测试。",
     "0.3.7": "- **热修 `companion_consolidate` 与 `companion_idle_decide` 暴露机制（适配 Cortico 静态工具表）**：\n  - 修复 `v0.3.6` 中夜间整理与空闲活动工具按运行中临时状态开关，导致宿主未重建工具表、角色凌晨无法调用 `companion_consolidate` 而被迫逐条调用 `companion_remember` 的问题。\n  - `companion_consolidate` 改回随静态配置 `memoryEnabled` 暴露，`companion_idle_decide` 改为随静态配置 `idleActivitiesEnabled` 暴露；彻底避免运行途中工具列表漂移。\n  - `companion_memory` 与 `companion_proactive` 继续由静态开关 `exposeMaintenanceTools` 控制（默认关闭）。",
     "0.3.6": "- **大幅精简常驻上下文与工具 Schema（全开三内置实测每轮直降 ~53.7% tokens）**：\n  - 合并零碎工具：`companion_memory_read` 与 `companion_memory_timeline` 合并进 `companion_recall`（新增 `action: search | read | timeline`，兼容旧调用），移除旧版冗余 `companion_agenda`（20 → 17 个声明工具）。\n  - `companion_life_plan` 消除 `segments` 12 字段整套重复定义（`split` 直接复用 `items`，后端继续兼容 `segments`）；全面压缩全部工具与参数描述，去除与常驻环境提示词的重复说明。\n  - 精简 `ENV_PROMPT.md`（清理不存在的 `companion_web` 幽灵联网段与冗余规则，2,532 → 832 字）以及衣柜/生图/房间/日程动态环境行。\n- **工具按需动态暴露与维护开关**：\n  - 新增设置项「暴露维护与调试工具（`exposeMaintenanceTools`，默认关闭）」，日常隐藏 `companion_memory`、`companion_proactive` 与手动 `companion_consolidate`。\n  - `companion_idle_decide` 仅在挂有有效空闲邀请时暴露；`companion_consolidate` 在夜间自动整理投递时临时开放 30 分钟窗口并在提交后自动收起；关闭记忆或生活引擎时同步隐藏对应模块工具。\n- **陪伴上下文文案精简与规则长度护栏**：\n  - 去掉 `【陪伴上下文】` 中重复的括号教学说明；新增「上下文规则总字数上限（`contextRulesMaxChars`，默认 360，0 为不限）」，防止规则过长撑大每轮上下文。",

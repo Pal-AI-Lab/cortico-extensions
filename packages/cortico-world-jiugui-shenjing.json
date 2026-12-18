@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "name": "cortico-world-jiugui-shenjing",
+  "version": "0.1.1",
+  "describe": {
+    "tools": [
+      {
+        "name": "pukey_state",
+        "description": "看酒鬼女神当前局势：两边醉酒度、桌上三杯各多少度、梵诡锁的是哪条、游戏自己抽到了哪条。",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "summary": {
+          "zh": "看当前局势：两边醉酒度、桌上三杯、锁着的梵诡、游戏自己抽到哪条。",
+          "en": "Show the round: both meters, the three glasses, the locked rule, and what the game rolled."
+        }
+      },
+      {
+        "name": "pukey_glasses",
+        "description": "只报桌上三杯的度数。偷看的时候用：一次只挑一杯说，说多了等于把另外两杯也交代了。",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "summary": {
+          "zh": "只报桌上三杯的度数，偷看时用。",
+          "en": "Report just the three glass strengths, for when peeking."
+        }
+      },
+      {
+        "name": "pukey_lock",
+        "description": "把这一轮的梵诡锁成指定的那条。改上限的 0017 别连着用，会崩。",
+        "tags": [
+          "write"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "四位编号，比如 0013"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "summary": {
+          "zh": "把这一轮的梵诡锁成指定的那条。",
+          "en": "Lock this round's rule to a specific id."
+        }
+      },
+      {
+        "name": "pukey_toggle",
+        "description": "开关自动选杯（pick）或梵诡守护（guard）。选杯会把女神的杯子挪到最淡那杯。",
+        "tags": [
+          "write"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "what": {
+              "type": "string",
+              "enum": [
+                "pick",
+                "guard",
+                "free"
+              ],
+              "description": "pick 选杯，guard 梵诡守护，free 免费换规则"
+            },
+            "on": {
+              "type": "boolean",
+              "description": "true 开，false 关"
+            }
+          },
+          "required": [
+            "what",
+            "on"
+          ]
+        },
+        "summary": {
+          "zh": "开关自动选杯、梵诡守护、免费换规则。",
+          "en": "Toggle auto-pick, the rule guard, and free rule changes."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "pukey.fam",
+        "description": {
+          "zh": "梵诡触发了，该选这一轮的规则了；正文里带着当前局势。",
+          "en": "A rule round fired; the body carries the current score."
+        }
+      },
+      {
+        "type": "pukey.shuffle",
+        "description": {
+          "zh": "洗杯完成，桌上三杯都能读到了。",
+          "en": "The glasses were reshuffled and all three are readable."
+        }
+      }
+    ],
+    "prompts": []
+  }
+}
