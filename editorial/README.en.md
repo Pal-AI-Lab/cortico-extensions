@@ -24,6 +24,7 @@ The sync runs every 30 minutes. After a merge into main, the next sync publishes
 1. Fork this repository and copy `posts/_template/` to `posts/<id>/`. `<id>` names the post: lowercase letters, digits and hyphens, at most 48 characters, unique in the repository, for example `daily-tarot-launch`.
 2. Write `post.json`, `zh.md` and `en.md` in the formats below, replace `cover.webp` with your own, and add `video.webm` and `images/` if you want them. The pictures and video in the template are examples only; do not submit them as they are.
 3. Check it locally: `node scripts/check-post.mjs editorial/posts/<id>` (checking a video needs ffmpeg).
+   Pass your local post folder before submission. For example, run `node scripts/preview.mjs "../drafts/daily-tarot-launch"` locally and open the HTML to check the article, card and hero. [Setup and language fallback](../scripts/preview/README.md#english).
 4. Open a PR and fill in the template. One post per PR, touching only your own directory. The PR check validates every item; when it fails, the problems are marked on the files. Fix them and push again.
 5. Editors review the content, your rights to it and every external link against the [review standards](#review-standards), and decide whether the post goes into the hero carousel. The merge time is the go-live time of a post without `starts`.
 
