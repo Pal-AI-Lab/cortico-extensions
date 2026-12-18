@@ -15,6 +15,7 @@ The official index for the Cortico WebUI extension market. Extensions are still 
 | 举报恶意代码或冒名 | Report malicious code or impersonation | `[report] 包名` |
 | 提议新增标签 | Propose a new tag | `[new-tag] 标签 id`,或直接提 PR 改 `index.json` / or a PR against `index.json` |
 | 给发现页投稿(介绍文章、活动、头图) | Submit a post (article, event, hero) for the Discover page | 按 [editorial/README.md](editorial/README.md) 提 PR / a PR following [editorial/README.en.md](editorial/README.en.md) |
+| 预览稿件、合集和发现页 | Preview a post, collection or layout | [离线预览工具](scripts/preview/README.md) / [Offline preview](scripts/preview/README.md#english) |
 | 把包加进发现页的某个合集 | Add a package to a collection on the Discover page | `[collection] 包名` |
 | 延长发现页上一篇稿子的下架时间 | Extend when a post on the Discover page comes down | `[renew] 稿子 id`(到期前 7 天机器人也会开一条 / a bot also opens one 7 days before it ends) |
 | 以上都不是 | Anything else | `[other] 包名` |
