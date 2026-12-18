@@ -187,8 +187,8 @@ export async function compose(issue) {
         const why = packageCheck(index, catalog)(pkg);
         if (why) problems.push(`这个包现在不能进合集 / This package cannot join a collection now: ${why}`);
         const id = fields.collection?.split(/\s+/)[0];
-        const file = id && id !== 'new' ? readJson(`editorial/collections/${id}.json`) : undefined;
-        if (id && id !== 'new' && !file) problems.push(`没有这个合集 / No such collection: \`${id}\`(见 / see [editorial/collections](https://github.com/Pal-AI-Lab/cortico-extensions/tree/main/editorial/collections))`);
+        const file = id && id !== 'new' ? readJson(`editorial/shelves/${id}.json`) : undefined;
+        if (id && id !== 'new' && file?.type !== 'collection') problems.push(`没有这个合集 / No such collection: \`${id}\`(合集是 / collections are the \`collection\` shelves in [editorial/shelves](https://github.com/Pal-AI-Lab/cortico-extensions/tree/main/editorial/shelves))`);
         else if (file?.packages?.includes(pkg)) problems.push(`已经在合集 \`${id}\` 里了 / Already in collection \`${id}\``);
       }
       if (type === 'supersede') {

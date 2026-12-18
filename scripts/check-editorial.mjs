@@ -5,10 +5,10 @@
 // 环境变量:AUTHOR_ASSOCIATION(OWNER / MEMBER / COLLABORATOR 算官方)、PR_AUTHOR(PR 作者的 GitHub 账号)。
 // 开发者只能改 editorial/posts/<id>/ 下的文件;官方还能改合集与布局。改到的稿子、合集与布局逐条校验,
 // 错误写成 PR 文件上的标注并让检查失败;提醒只写进摘要。
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { githubOwner, loadIndex, readJson, root, summary } from './lib.mjs';
-import { PER_PACKAGE, mostAtOnce, packageCheck, postIds, postWindow, readCollection, readLayout, readPost, readState } from './editorial.mjs';
+import { PER_PACKAGE, mostAtOnce, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState } from './editorial.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const pr = arg('--pr');
@@ -24,11 +24,11 @@ const take = (r) => { errors.push(...r.errors); warnings.push(...r.warnings); };
 
 // 改动的范围
 const POST_FILE = /^editorial\/posts\/([a-z0-9][a-z0-9-]*)\//;
-const OFFICIAL = /^editorial\/(collections\/[^/]+\.json|layout\.json|state\.json|README(\.en)?\.md|posts\/_[^/]+\/.*)$/;
+const OFFICIAL = /^editorial\/(shelves\/[^/]+\.json|layout\.json|state\.json|README(\.en)?\.md|posts\/_[^/]+\/.*)$/;
 for (const file of changed) {
   if (POST_FILE.test(file)) continue;
   if (maintainer && OFFICIAL.test(file)) continue;
-  errors.push(`${file}: ${maintainer ? 'not an editorial file' : 'outside your post. Pull requests from developers may only add or change files in editorial/posts/<id>/; collections and the layout are maintained by the market team (ask for a collection with an issue)'}`);
+  errors.push(`${file}: ${maintainer ? 'not an editorial file' : 'outside your post. Pull requests from developers may only add or change files in editorial/posts/<id>/; shelves and the layout are maintained by the market team (ask for a shelf with an issue)'}`);
 }
 
 // PR 里所有合格的稿子(查同一个扩展同时上几篇、布局引用)。上线时间按目标分支的 state.json 算
@@ -63,19 +63,14 @@ for (const id of posts) {
   if (existsSync(join(root, 'editorial', 'posts', id))) warnings.push(`editorial/posts/${id}: changes an existing post; a maintainer should confirm it is the same author`);
 }
 
-// 合集与布局整套重查一遍(布局引用稿子与合集,改稿子也可能让布局失效,比如兜底头图)。
-// 这次没改合集或布局时,它们原有的问题只作提醒,不挡开发者的 PR。
+// 货架与布局整套重查一遍(布局引用稿子与货架,改稿子也可能让布局失效)。
+// 这次没改货架或布局时,它们原有的问题只作提醒,不挡开发者的 PR。
 {
-  const own = changed.some((f) => /^editorial\/(collections\/|layout\.json)/.test(f));
+  const own = changed.some((f) => /^editorial\/(shelves\/|layout\.json)/.test(f));
   const report = own ? take : ({ errors: e, warnings: w }) => warnings.push(...e.map((x) => `${x} (already in the base branch or caused by this change)`), ...w);
-  const collections = new Set();
-  const cdir = join(pr, 'editorial', 'collections');
-  for (const f of existsSync(cdir) ? readdirSync(cdir).filter((n) => n.endsWith('.json')) : []) {
-    const read = readCollection(join(cdir, f), f.slice(0, -5), checkPackage);
-    report(read);
-    if (read.collection) collections.add(read.collection.id);
-  }
-  if (own || existsSync(join(pr, 'editorial', 'layout.json'))) report(readLayout(join(pr, 'editorial', 'layout.json'), { posts: new Set(allPosts.keys()), collections, tags: new Set(Object.keys(index.tags)) }));
+  const shelves = readShelves(join(pr, 'editorial', 'shelves'), { checkPackage, tags: new Set(Object.keys(index.tags)) });
+  report(shelves);
+  if (own || existsSync(join(pr, 'editorial', 'layout.json'))) report(readLayout(join(pr, 'editorial', 'layout.json'), { posts: new Set(allPosts.keys()), shelves: shelves.shelves }));
 }
 
 

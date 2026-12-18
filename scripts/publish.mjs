@@ -8,7 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { MEDIA_LIMITS, blockReason, fileName, loadIndex, nowArg, readJson, root, summary } from './lib.mjs';
-import { PER_PACKAGE, second, mostAtOnce, packageCheck, postIds, postWindow, readCollection, readLayout, readPost, readState, writeState } from './editorial.mjs';
+import { PER_PACKAGE, second, mostAtOnce, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, writeState } from './editorial.mjs';
 
 export const SCHEMA_V2 = 2;
 
@@ -103,7 +103,7 @@ const rules = {
 // ---- 编辑内容 ----
 // 一条一个目录或文件,见 editorial/README.md;不合格的那一条跳过并写进摘要,不挡整站。
 // 没写 starts 的稿子从合并后第一次被同步看到时算起,记在 editorial/state.json(见 editorial.mjs 的 readState)。
-const feed = { schema: SCHEMA_V2, posts: [], collections: [] };
+const feed = { schema: SCHEMA_V2, posts: [], shelves: {} };
 const stamp = second(now);
 const statePath = join(root, 'editorial', 'state.json');
 const state = readState(statePath);
@@ -148,15 +148,13 @@ for (const p of live) {
 // 删掉的稿子不再记
 for (const id of Object.keys(state.posts)) if (!existsSync(join(dirOf('posts'), id))) delete state.posts[id];
 writeState(statePath, state);
-const collectionFiles = existsSync(dirOf('collections')) ? readdirSync(dirOf('collections')).filter((f) => f.endsWith('.json') && !f.startsWith('_')).sort() : [];
-for (const file of collectionFiles) {
-  const read = readCollection(join(dirOf('collections'), file), file.slice(0, -5), checkPackage);
-  take(read);
-  if (read.collection) feed.collections.push(read.collection);
-}
-const layout = readLayout(join(root, 'editorial', 'layout.json'), { posts: valid, collections: new Set(feed.collections.map((c) => c.id)), tags: new Set(Object.keys(index.tags)) });
+// 货架定义一次,页面按 id 引用;只发页面用到的货架(连同它们的 fallback)
+const shelves = readShelves(dirOf('shelves'), { checkPackage, tags: new Set(Object.keys(index.tags)) });
+take(shelves);
+const layout = readLayout(join(root, 'editorial', 'layout.json'), { posts: valid, shelves: shelves.shelves });
 take(layout);
 if (layout.layout) {
+  for (const id of [...layout.used].sort()) feed.shelves[id] = shelves.shelves.get(id);
   // 头图只给发出去的稿子(含快开始的,客户端到点才显示);客户端每次随机排,超过 10 张时随机取 10 张。
   // 一张都没有在显示时客户端用内置的兜底头图。
   const shown = new Set(feed.posts.map((p) => p.id));
@@ -186,7 +184,7 @@ summary([
   `- ${listed.length} packages listed (${Object.keys(catalog.packages).length - listed.length} blocked left out)`,
   `- first load: ${['list', 'rules', 'feed', 'text.zh'].map((p) => `${p}.json ${kb(statSync(join(gen, `${p}.json`)).size)} (gzip ${kb(gzipSync(readFileSync(join(gen, `${p}.json`))).length)})`).join(', ')}`,
   `- stats (re-read when only downloads, ratings or comments change): ${kb(statSync(join(site, statsPath)).size)} (gzip ${kb(gzipSync(readFileSync(join(site, statsPath))).length)})`,
-  `- editorial: ${feed.posts.filter((p) => p.starts <= stamp).length} posts live, ${feed.posts.filter((p) => p.starts > stamp).length} starting within ${LOOKAHEAD_MS / 3_600_000} h, ${feed.layout?.heroes.length ?? 0} heroes, ${feed.collections.length} collections${feed.layout ? '' : ', no layout (clients use their default shelves)'}`,
+  `- editorial: ${feed.posts.filter((p) => p.starts <= stamp).length} posts live, ${feed.posts.filter((p) => p.starts > stamp).length} starting within ${LOOKAHEAD_MS / 3_600_000} h, ${feed.layout?.heroes.length ?? 0} heroes, ${Object.keys(feed.shelves).length} shelves on ${Object.keys(feed.layout?.pages ?? {}).length} pages${feed.layout ? '' : ', no layout (clients use their default shelves)'}`,
   ...(skipped.length ? ['', '#### Skipped editorial entries', '', ...skipped.map((e) => `- ${e}`), ''] : []),
   `- details ${kb(size(join(site, 'd')))}, comment snapshots ${kb(existsSync(join(site, 'c')) ? size(join(site, 'c')) : 0)}, media ${kb(size(join(site, 'a')))} (${media.size} files); site ${kb(size(join(dist, 'site')))}`,
   ...notes.map((n) => `- ${n}`),
