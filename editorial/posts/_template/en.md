@@ -14,7 +14,7 @@ A paragraph. Bold loses its marks and keeps the words; [links](https://github.co
 
 ## Getting started
 
-1. Install: choose "Get" in the extension market
+1. Install: choose "Install" in the extension market
 2. Open: say "…" in chat
 
 - A list item
