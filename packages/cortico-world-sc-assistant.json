@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-sc-assistant",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "describe": {
     "tools": [
       {
@@ -35,6 +35,19 @@
           "zh": "浮窗体检：查游戏在不在跑、浮窗进程起没起、是不是被压在底下或跑到屏幕外，给一句结论和怎么改。",
           "en": "HUD health check: is the game running, did the overlay start, is it buried or off-screen; one verdict and one fix."
         }
+      },
+      {
+        "name": "sc_hud_test",
+        "description": "试浮窗：从本地静态库随机抽一艘船，写到认船浮条上让它冒出来（约 30 秒后自动收回；手动浮窗模式下也到点收回）。装完不用进游戏就能验证「认船浮窗」这条线通没通——浮条冒了＝通了。需要设置里已开「认船浮窗」。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "read",
+          "act"
+        ]
       },
       {
         "name": "sc_shot",
@@ -201,7 +214,7 @@
       },
       {
         "name": "sc_trade_scan",
-        "description": "跑商一键：读屏幕上开着的交易终端（截一张屏 + OCR，约 5-6 秒），报「站名 / 余额 / 每种货的屏上单价和库存」，再查 UEX 算「拉到哪个站卖、每 SCU 赚多少、一船落多少」。玩家站在终端前问「我该拉什么」「这货值不值」时用。玩家自己报了货名就传 item，只算这一件、不用等 OCR 认出来。只读屏幕，不碰游戏内存、不注入。",
+        "description": "跑商一键：读屏幕上开着的交易终端（截一张屏 + OCR，约 5-6 秒），报「站名 / 余额 / 每种货的屏上单价和库存」，再查 UEX 算「拉到哪个站卖、每 SCU 赚多少、一船落多少」。玩家站在终端前问「我该拉什么」「这货值不值」时用。玩家自己报了货名就传 item，只算这一件、不用等 OCR 认出来。要算一船落多少得知道货舱容量：传 scu 或 ship（只用来查货舱），都没有就先问玩家货舱多少 SCU——只说货量、不报船名。行情会波动，说的时候讲清不打包票。只读屏幕，不碰游戏内存、不注入。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -394,7 +407,7 @@
       },
       {
         "name": "sc_compare",
-        "description": "敌我舰船对比：给敌方舰名和己方舰名（如 sc_compare enemy=先锋 mine=复仇者），返回两船 dps/护盾/速度/量子射程等参数对比和基于数值差的打法提示，附装甲面板（破甲阈值/受击倍率/抗性/信号）。不给 mine 只报敌方单船档案。数据来自 erkul 4.10.3 静态参数 + 游戏 p4k 装甲数据。",
+        "description": "敌我舰船对比：给敌方舰名和己方舰名（如 sc_compare enemy=先锋 mine=复仇者），返回两船 dps/护盾/速度/量子射程等参数对比和基于数值差的打法提示，附装甲面板（破甲阈值/受击倍率/抗性/信号）。不给 mine 只报敌方单船档案。数据来自 erkul 4.10.3 等社区 datamining 的公开静态数据。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -425,7 +438,7 @@
       },
       {
         "name": "sc_ship_card",
-        "description": "手动查船卡：给一个船名（中文/英文/代码片段），查本地船参数表，把这张卡浮到游戏画面的认船浮条里（默认 45 秒后自动回到自动认船）。查的是 erkul 4.10.3 原厂静态参数 + 游戏 p4k 装甲面板，不是目标的当前实时值。玩家自己知道对面是什么船、说「查个毛虫」「看看锤头鲨什么来头」时用。",
+        "description": "手动查船卡：给一个船名（中文/英文/代码片段），查本地船参数表，把这张卡浮到游戏画面的认船浮条里（默认 45 秒后自动回到自动认船）。查的是 erkul 4.10.3 等社区 datamining 的公开静态参数，不是目标的当前实时值。玩家自己知道对面是什么船、说「查个毛虫」「看看锤头鲨什么来头」时用。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -663,6 +676,58 @@
           "zh": "认船：读右上锁定面板的船名/血量/护盾/尺寸，可开后台自动认船。",
           "en": "Target ID: reads the locked-target panel, optionally watching in the background."
         }
+      },
+      {
+        "name": "sc_guide",
+        "description": "星际公民攻略路线图（活路线图，不是死数据）：货运线 hauling（1 亿 aUEC）、维克洛线 wikelo（北极星 → 伊德里斯）、行政机库线 exec-hangar。不给参数列出全部攻略；给 guide（id 或中文别名，如 hauling / 维克洛）看路线步骤标题；再给 step=N 展开那一步的每一条；full=true 全展开（含坑和数据缺口）。玩家问「怎么做 XX」「攻略」「维克洛怎么换」「行政机库怎么开」时用。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "guide": {
+              "type": "string",
+              "description": "攻略 id 或别名：hauling / wikelo / exec-hangar，或中文（货运、维克洛、行政机库…）；不给就列清单"
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "看第几步的细节（从 0 起，对应输出里的 n）"
+            },
+            "full": {
+              "type": "boolean",
+              "description": "true 时把所有步骤全部展开，并带上「坑」"
+            },
+            "show": {
+              "type": "boolean",
+              "description": "true 时把这条攻略推到屏幕上的「攻略浮窗」（挂屏路线图）；要先在设置里开「攻略浮窗」开关。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "sc_lang",
+        "description": "星际公民简体中文汉化包（本插件自带，官方简中 + AI 自翻，92,564 条）：status 看装没装，action=install 一键写进游戏（<LIVE>\\data\\Localization\\chinese_(simplified)\\global.ini），action=uninstall 卸掉并还原装之前那份。玩家说「中文」「汉化」「没有中文」「装个汉化」「卸载中文」时用。AI 翻译可能有个别错漏。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "status",
+                "install",
+                "uninstall"
+              ],
+              "description": "默认 status：看状态；install：写进游戏目录；uninstall：还原装之前那份（没有就删掉我们的）。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ]
       }
     ],
     "events": [
@@ -695,6 +760,14 @@
         "description": {
           "zh": "首装引导：四个功能出厂全关时，装好后提醒一次该去哪开、最常开哪两个。只提示一次。",
           "en": "First-run hint: sent once after install when every feature is still off, telling the player where to turn them on."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "sc-assistant.see",
+        "description": {
+          "zh": "手动「看屏幕」圆球（框选）读到字时推的一条：把框里读到的文字原文交给模型，用来判断玩家是不是在交易终端等。只在玩家自己点球截屏后才会有。",
+          "en": "Pushed when the player uses the manual screen-look ball: the raw OCR lines of the box she drew, so the model can tell what she is looking at (e.g. a trade terminal)."
         },
         "trigger": "flush"
       }
