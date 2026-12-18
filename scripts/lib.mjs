@@ -30,11 +30,47 @@ export function writeJson(path, value) {
 /** `@scope/name` → `@scope__name`;非作用域包名不能以 `@` 开头,换回时不会撞。 */
 export const fileName = (pkg) => pkg.replace('/', '__');
 
+/** 索引与编辑内容里多语言文字认的语言;zh 与 en 必填。 */
+export const LANGS = ['zh', 'en', 'zh-Hant', 'ja', 'ko', 'fr', 'de', 'es-419', 'pt-BR', 'it', 'ru'];
+/** 客户端自己的两个类别:`all` 是全部,`other` 是不在任何类别里的包。index.json 的类别不能用这两个 id。 */
+export const CLIENT_CATEGORIES = ['all', 'other'];
+
 export function loadIndex() {
   const index = readJson('index.json');
   if (index?.schema !== SCHEMA) throw new Error(`index.json: expected "schema": ${SCHEMA}`);
+  const problems = categoryProblems(index);
+  if (problems.length) throw new Error(`index.json:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   return index;
 }
+
+/**
+ * `categories`:市场的类别，按显示顺序。一个类别是几个普通标签，带其中任一个的包就在这个类别里(可以同时在好几个);
+ * 一个都不带的包在客户端自己的「其他」里。`label` 与 `hint` 和标签一样至少给中英两种。
+ */
+export function categoryProblems(index) {
+  const out = [];
+  const categories = index.categories ?? {};
+  if (typeof categories !== 'object' || Array.isArray(categories)) return ['"categories" is an object: id → { tags, label, hint }'];
+  for (const [id, c] of Object.entries(categories)) {
+    const at = `categories.${id}`;
+    if (!/^[a-z][a-z0-9-]*$/.test(id)) out.push(`${at}: the id is lowercase letters, digits and hyphens`);
+    if (CLIENT_CATEGORIES.includes(id)) out.push(`${at}: "${id}" is the client's own category`);
+    if (!Array.isArray(c?.tags) || !c.tags.length) out.push(`${at}: "tags" lists the plain tags that put a package in this category`);
+    for (const tag of Array.isArray(c?.tags) ? c.tags : []) {
+      if (!index.tags[tag]) out.push(`${at}: tag "${tag}" is not in the vocabulary`);
+      else if (index.tags[tag].style) out.push(`${at}: tag "${tag}" is not a plain tag`);
+    }
+    for (const field of ['label', 'hint']) {
+      const t = c?.[field];
+      if (!t || typeof t !== 'object' || !t.zh?.trim() || !t.en?.trim()) { out.push(`${at}: "${field}" needs both zh and en`); continue; }
+      for (const lang of Object.keys(t)) if (!LANGS.includes(lang)) out.push(`${at}: "${field}" has an unknown language "${lang}"`);
+    }
+  }
+  return out;
+}
+
+/** 类别页与 `query.category` 能用的类别 id:index.json 的类别加上「其他」。 */
+export const categoryIds = (index) => [...Object.keys(index.categories ?? {}), 'other'];
 
 export const tagStyle = (index, id) => index.tags[id]?.style ?? 'plain';
 
@@ -142,3 +178,18 @@ export function summary(markdown) {
   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`, { flag: 'a' });
   else console.log(markdown);
 }
+
+/** 命令行的 `--now <ISO 时间>`:脚本按这个时间算(试跑用),没给时是现在。 */
+export function nowArg(argv = process.argv) {
+  const i = argv.indexOf('--now');
+  if (i < 0) return new Date();
+  const now = new Date(argv[i + 1]);
+  if (Number.isNaN(now.getTime())) throw new Error(`--now needs an ISO time, got "${argv[i + 1]}"`);
+  return now;
+}
+
+/** 包里的图标与截图发布前转成 WebP 的尺寸上限。编辑内容(稿子)的规格见 editorial.mjs 的 POST_LIMITS,开发者交成品,不转码。 */
+export const MEDIA_LIMITS = {
+  icon: { size: 128 },
+  screenshot: { width: 1600, height: 1000 },
+};
