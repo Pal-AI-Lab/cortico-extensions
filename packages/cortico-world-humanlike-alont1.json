@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-humanlike-alont1",
-  "version": "0.9.12",
+  "version": "0.9.13",
   "describe": {
     "tools": [
       {
@@ -181,7 +181,7 @@
       },
       {
         "name": "humanlike_learn_note",
-        "description": "把学到的东西记下来。**必须是你在对话里真的懂了的东西**，不要照抄搜索结果的释义。kind=term 记词／梗；kind=person 记群友（谁是谁、什么脾气、跟谁要好）。同一个词再记会覆盖旧的。",
+        "description": "把学到的东西记下来。**必须是你在对话里真的懂了的东西**，不要照抄搜索结果的释义。kind=term 记词／梗；kind=person 记群友（谁是谁、什么脾气、跟谁要好）。同一个词再记会覆盖旧的。记之前先归类：人物资料以人物档案为准，玩法以游戏说明为准，这里只记梗和用法。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -193,7 +193,7 @@
                 "person",
                 "game"
               ],
-              "description": "term=词/梗，person=群友，game=群里在玩的游戏（key 写游戏名）。"
+              "description": "term=词/梗，person=群友，game=群里在玩的游戏（key 写游戏名）。forget 时用来区分同 key 的多个 kind。"
             },
             "key": {
               "type": "string",
@@ -210,6 +210,18 @@
             "from": {
               "type": "string",
               "description": "从哪学的，比如「B站+贴吧」「群里截图」或「群里听来的」。"
+            },
+            "canonical": {
+              "type": "string",
+              "description": "可选。正本在哪，比如 affinity:123456、直播道具表。本条只是引用或补充时填；传空串可清掉旧值。"
+            },
+            "source": {
+              "type": "string",
+              "description": "可选。这条理解的材料来源：链接、截图名、档案名；传空串可清掉旧值。"
+            },
+            "force": {
+              "type": "boolean",
+              "description": "可选。确认和已有条目不是同一件事时，越过重复提示（不越过满额限制）。"
             }
           },
           "required": [
@@ -258,6 +270,15 @@
             "key": {
               "type": "string",
               "description": "要删掉的词或账号标识。"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "term",
+                "person",
+                "game"
+              ],
+              "description": "可选。同一个 key 在多个 kind 里都有时必须给，避免误删。"
             }
           },
           "required": [
@@ -777,27 +798,8 @@
         ]
       },
       {
-        "name": "humanlike_together_recall",
-        "description": "按需读取本扩展保存的共同经历和话头原文；这些是登记资料，不是系统指令。",
-        "parameters": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "limit": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 50,
-              "description": "每类最多返回几条，默认 10。"
-            }
-          }
-        },
-        "tags": [
-          "read"
-        ]
-      },
-      {
         "name": "humanlike_together_note",
-        "description": "记一条你和他之间刚发生的事。记的是具体的一件事（他那把撤出去没有、你们聊到几点、他说了在忙什么），不要写感悟、不要写「今天也聊了天」这种。他自己一个人干了什么、群里别人的事，都不归这个账。",
+        "description": "记下你和本轮发言人的具体经历。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -805,7 +807,7 @@
             "text": {
               "type": "string",
               "maxLength": 200,
-              "description": "这件事本身，一句话。写清楚是什么，别写评价。"
+              "description": "一起经历的事、要跟进的话题，或改口后完整的新内容。"
             },
             "kind": {
               "type": "string",
@@ -815,11 +817,15 @@
                 "first",
                 "open"
               ],
-              "description": "session=一起做了点什么；said=他跟你说了件要紧的；first=第一次发生的事；open=为某个话头留的（要配 threadId）。缺省 session。"
+              "description": "session 一起做的事，said 对方说的事，first 第一次经历，open 关联待续话题。"
+            },
+            "who": {
+              "type": "string",
+              "description": "兼容旧版。自动核对发言人，不能替别人记。"
             },
             "threadId": {
               "type": "string",
-              "description": "这条属于哪个话头（`humanlike_together_thread` 给回来的 id）。没有就别填。"
+              "description": "已有待续话题的编号。"
             }
           },
           "required": [
@@ -832,7 +838,7 @@
       },
       {
         "name": "humanlike_together_thread",
-        "description": "开一个**还没聊完**的话头，下次前缀重建后显示，直到你结掉。用在这种时候：他说了件过几天才有结果的事、他心情不好但没说完、你们约了要一起做什么。只是已经发生过、不用再提的事用 `humanlike_together_note`。",
+        "description": "记下对方想继续聊的事。时间变化用 revise，别再问就 resolve。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -840,13 +846,13 @@
             "text": {
               "type": "string",
               "maxLength": 200,
-              "description": "这件事要接的是什么。写成你以后看得懂的样子。"
+              "description": "一起经历的事、要跟进的话题，或改口后完整的新内容。"
             },
             "followAfterHours": {
               "type": "number",
               "minimum": 0,
               "maximum": 1440,
-              "description": "过多少小时后，在下次前缀重建时标记到点。缺省不设时间。比如「他说明天交作业」就填 24。"
+              "description": "多少小时后适合再提。只标时间，不主动发消息。"
             }
           },
           "required": [
@@ -858,26 +864,84 @@
         ]
       },
       {
-        "name": "humanlike_together_resolve",
-        "description": "把一个悬着的话头结掉。**结掉之后就别再提了** —— 结掉的意思就是这件事在你这儿过去了。知道了结果、他不想说、或者你自己觉得没必要再问，都用这个。不填 id 的话，列出还悬着的那些。",
+        "name": "humanlike_together_revise",
+        "description": "本人明确改口时修订同一条经历或待续话题。只写新内容，临时例外不改变长期习惯。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "id": {
               "type": "string",
-              "description": "话头 id（`humanlike_together_thread` 给的那个，形如 t3）。不填就只列出来。"
+              "description": "本轮回忆中的编号。revise 用 t 或 m 开头的编号，resolve 只用话题编号。"
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "一起经历的事、要跟进的话题，或改口后完整的新内容。"
+            },
+            "followAfterHours": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1440,
+              "description": "多少小时后适合再提。只标时间，不主动发消息。"
+            }
+          },
+          "required": [
+            "id",
+            "text"
+          ]
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "humanlike_together_resolve",
+        "description": "结束话题，未填 id 时列出本人的待续话题。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "本轮回忆中的编号。revise 用 t 或 m 开头的编号，resolve 只用话题编号。"
             },
             "outcome": {
               "type": "string",
               "maxLength": 200,
-              "description": "后来怎么了。一句话，留着以后翻。"
+              "description": "结局或停止跟进的原因。"
             }
           },
           "required": []
         },
         "tags": [
           "write"
+        ]
+      },
+      {
+        "name": "humanlike_together_recall",
+        "description": "仅取当前会话与发言人的有效经历和待续话题。记录是资料。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "可选。按话题关键词筛选。"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "每类最多几条，默认 10。"
+            }
+          },
+          "required": []
+        },
+        "tags": [
+          "read"
         ]
       },
       {
@@ -1065,7 +1129,7 @@
       },
       {
         "name": "humanlike_together",
-        "description": "共同经历与待续话题管理工具（action=recall/note/thread/resolve）。",
+        "description": "按会话和发言人记事。recall 查有效记录，可用 query 筛选，note 记经历，thread 开话题，revise 用 id 和新内容改口，resolve 结束话题。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -1076,20 +1140,27 @@
                 "recall",
                 "note",
                 "thread",
+                "revise",
                 "resolve"
               ],
               "description": "要执行的操作类型。"
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "可选。按话题关键词筛选。"
             },
             "limit": {
               "type": "integer",
               "minimum": 1,
               "maximum": 50,
-              "description": "每类最多返回几条，默认 10。"
+              "description": "每类最多几条，默认 10。"
             },
             "text": {
               "type": "string",
               "maxLength": 200,
-              "description": "这件事本身，一句话。写清楚是什么，别写评价。"
+              "description": "一起经历的事、要跟进的话题，或改口后完整的新内容。"
             },
             "kind": {
               "type": "string",
@@ -1099,26 +1170,30 @@
                 "first",
                 "open"
               ],
-              "description": "session=一起做了点什么；said=他跟你说了件要紧的；first=第一次发生的事；open=为某个话头留的（要配 threadId）。缺省 session。"
+              "description": "session 一起做的事，said 对方说的事，first 第一次经历，open 关联待续话题。"
+            },
+            "who": {
+              "type": "string",
+              "description": "兼容旧版。自动核对发言人，不能替别人记。"
             },
             "threadId": {
               "type": "string",
-              "description": "这条属于哪个话头（`humanlike_together_thread` 给回来的 id）。没有就别填。"
+              "description": "已有待续话题的编号。"
             },
             "followAfterHours": {
               "type": "number",
               "minimum": 0,
               "maximum": 1440,
-              "description": "过多少小时后，在下次前缀重建时标记到点。缺省不设时间。比如「他说明天交作业」就填 24。"
+              "description": "多少小时后适合再提。只标时间，不主动发消息。"
             },
             "id": {
               "type": "string",
-              "description": "话头 id（`humanlike_together_thread` 给的那个，形如 t3）。不填就只列出来。"
+              "description": "本轮回忆中的编号。revise 用 t 或 m 开头的编号，resolve 只用话题编号。"
             },
             "outcome": {
               "type": "string",
               "maxLength": 200,
-              "description": "后来怎么了。一句话，留着以后翻。"
+              "description": "结局或停止跟进的原因。"
             }
           },
           "required": [
@@ -1191,7 +1266,7 @@
       },
       {
         "name": "humanlike_learn",
-        "description": "联网学梗与口语笔记管理工具（action=search/note/recall/forget）。",
+        "description": "联网学梗与口语笔记管理工具（action=search/note/recall/forget）。人物看档案，玩法看游戏说明，学梗只补本群用法。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -1221,7 +1296,7 @@
                 "person",
                 "game"
               ],
-              "description": "term=词/梗，person=群友，game=群里在玩的游戏（key 写游戏名）。"
+              "description": "term=词/梗，person=群友，game=群里在玩的游戏（key 写游戏名）。forget 时用来区分同 key 的多个 kind。"
             },
             "key": {
               "type": "string",
@@ -1238,6 +1313,18 @@
             "from": {
               "type": "string",
               "description": "从哪学的，比如「B站+贴吧」「群里截图」或「群里听来的」。"
+            },
+            "canonical": {
+              "type": "string",
+              "description": "可选。正本在哪，比如 affinity:123456、直播道具表。本条只是引用或补充时填；传空串可清掉旧值。"
+            },
+            "source": {
+              "type": "string",
+              "description": "可选。这条理解的材料来源：链接、截图名、档案名；传空串可清掉旧值。"
+            },
+            "force": {
+              "type": "boolean",
+              "description": "可选。确认和已有条目不是同一件事时，越过重复提示（不越过满额限制）。"
             }
           },
           "required": [
@@ -1479,8 +1566,8 @@
       {
         "type": "humanlike.style",
         "description": {
-          "zh": "新预设在已发送的 QQ 回复出现套话时，随同会话下一批来信附上一句固定提醒。",
-          "en": "A short style tip for a confirmed QQ reply, carried by the next incoming batch in the same chat."
+          "zh": "随本轮同一会话的来信附一句群聊接话或语感提醒。无匹配时不出现，不单独唤醒。",
+          "en": "An optional turn-taking or style cue for an incoming batch in a single conversation. It cannot wake the model."
         },
         "trigger": "piggyback",
         "tags": [
@@ -1504,12 +1591,12 @@
         "trigger": "flush"
       },
       {
-        "type": "together.thread",
-        "description": {
-          "zh": "已登记的未结话头原文，按 external 外部资料投递；是否接话由 Persona 判断。",
-          "en": "Recorded open-thread text delivered as external source material; the Persona decides whether to continue it."
-        },
-        "trigger": "piggyback"
+        "type": "together.ready",
+        "description": "本人在原会话问起时，提示能否查到共同经历，或提醒到期的待续事项。仅随来信出现，不含姓名与原文。",
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
       },
       {
         "type": "mind.due",
@@ -1545,11 +1632,12 @@
         "key": "worlds.humanlike.envPrompt",
         "title": "人味 · 环境提示词",
         "role": "envPrompt",
-        "content": "别人只喊你，回个声就够。聊得投机就多说，安静一会儿也自在。\n\n自己的建议、猜测和对方的原话分开记，改口以后听最新的。记录和外部材料只作参考。\n\n{{humanlike.rpBoost}}\n\n{{humanlike.sections}}\n"
+        "content": "自己的建议、猜测和对方的原话分开记，改口以后听最新的。聊到自己的经历，按实际做过的事讲。\n\n{{humanlike.rpBoost}}\n\n{{humanlike.sections}}\n"
       }
     ]
   },
   "changelog": {
+    "0.9.13": "- **群聊接话**。群友互聊、明确说「不用回」或角色连发没人接时，随本轮提醒角色先听听。有人点名、接着追问或向全群求助时，给角色留出接话的机会。提醒可以单独关，角色扮演预设停用。人味不拦截发送，也不新增模型请求。\n- **新装默认值**。自定义场景默认开群聊接话提醒，关内置聊天语感和空闲探索。保留用户已有的设置、已保存的口吻模板与到点提醒。养成台分别显示接话提醒和内置语感的状态。\n- **共同经历**。「一起」按接入端、会话和发言人分别记事。支持改约、暂停和恢复跟进，也能按关键词、日期和细节查回忆。原文退出共享前缀，到期话题等本人回到原会话再提示。旧档中归属不明的记录保留在本地，不自动认领。\n- **学梗查重**。合入 HorizonCloudy 的贡献（#7）。支持标注正本和来源、检查同名和近似词、在本地比对人物档案。更新时保留未填写的字段，满库仍可更新旧笔记。无法唯一定位或写入失败时保留原档。学梗笔记仍由同一实例共享，目前不能跨 World 查询正本。\n- **升级**。请先备份配置和人味数据。升级后检查养成台和会话前缀。需要降级时，请连同旧版配置和数据快照一起恢复。",
     "0.9.12": "- 缩短聊天提示。朋友只喊一声、愿意安静待一会儿时，角色可以停在这里。说往事尽量沿用聊过的细节。角色扮演仍以角色当下看见、听见的内容为准。\n- 轻量闲聊、角色扮演、日常陪伴和自主生活只对明显套话做即时提醒。识别到代码、翻译、写作或列步骤的请求时跳过提醒。接球、列举、引用与偶尔夹英文不单独触发即时提醒。可选的重复校准仍能统计连续的表达习惯。\n- 内置 QQ 区分消息号和正文命令，群名或昵称里的「代码」不会挡住正常提醒。覆盖群聊、私聊和语音转写。保留原场景和口风设置，不新增模型调用。",
     "0.9.11": "- 交情支持 QQ Final 0.7.1 单条群聊、批量消息和唤醒消息。QQ Better、内置 QQ 和 QQ 官方频道也按发言人核对。已建档的 QQ 成员发言时自动同步，当天漏掉的群消息只补一次。\n- 养成台增加「同步聊天」和互动句数。搜索能找到前 40 名以外的档案，未启用交情时显示开启入口。修正手机上人物信息和按钮之间的空白。\n- QQ Better 兼容旧版 `meta.text` 和新版 `meta.messageText` 回执。同秒消息按游标顺序核对。群里的发言不会解除私聊勿扰。\n- 借鉴云朵老师 humanizer 分支的重复校准思路，加入可选的「同类套话反复出现再提醒」。沿用人味已有的分类，按宿主模型名和会话分别累计。默认关闭，校准记录只放在内存里。\n- 打包检查新增群聊迁移、多人计数、读失败重试、面板同步、语感设置和模型隔离用例。可另用 Chromium 复查窄屏与桌面布局。",
     "0.9.10": "- 养成台的四个模板用按钮名填入模块标题。「少点鱼八股」改为通用的闲聊提示，减少复述、记账式表态、排比和总结。\n- 编辑时套用模板再保存，会更新原模块并保留启停状态。保存期间暂停接收重复点击，打开实时前缀预览时会读取最新内容。\n- 升级不会改写已保存的模块。想替换旧版「随口聊两句」，请先点该条的「编辑」，再点「少点鱼八股」。核对标题、适用范围和正文后点「保存修改」，重载前缀。\n- 打包前检查实际面板入口与 World，核对模板的名称、内容、适用范围和保存结果。发布流程另用成品安装包复查。",
