@@ -142,3 +142,18 @@ export function summary(markdown) {
   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`, { flag: 'a' });
   else console.log(markdown);
 }
+
+/** 命令行的 `--now <ISO 时间>`:脚本按这个时间算(试跑用),没给时是现在。 */
+export function nowArg(argv = process.argv) {
+  const i = argv.indexOf('--now');
+  if (i < 0) return new Date();
+  const now = new Date(argv[i + 1]);
+  if (Number.isNaN(now.getTime())) throw new Error(`--now needs an ISO time, got "${argv[i + 1]}"`);
+  return now;
+}
+
+/** 包里的图标与截图发布前转成 WebP 的尺寸上限。编辑内容(稿子)的规格见 editorial.mjs 的 POST_LIMITS,开发者交成品,不转码。 */
+export const MEDIA_LIMITS = {
+  icon: { size: 128 },
+  screenshot: { width: 1600, height: 1000 },
+};

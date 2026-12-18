@@ -1,0 +1,32 @@
+name: "加入合集 / Join a collection"
+description: "申请把包加进发现页的某个合集 / Ask for a package to be added to a collection on the Discover page"
+title: "[collection] "
+labels:
+  - "collection"
+body:
+  - type: "markdown"
+    attributes:
+      value: "标题写成 `[collection] 包名`。合集由官方维护,看过后在这里回复;带警示标签或被拉黑的包不进合集。现有合集见 [editorial/collections](https://github.com/Pal-AI-Lab/cortico-extensions/tree/main/editorial/collections)。\n\nTitle: `[collection] package-name`. Collections are maintained by the market team, who reply here after review; packages with a warning tag or that are blocked are not added. Existing collections are in [editorial/collections](https://github.com/Pal-AI-Lab/cortico-extensions/tree/main/editorial/collections)."
+  - type: "input"
+    id: "package"
+    attributes:
+      label: "包名 / Package (`package`)"
+      description: "npm 上的包名 / The package name on npm"
+      placeholder: "cortico-world-xxx"
+    validations:
+      required: true
+  - type: "input"
+    id: "collection"
+    attributes:
+      label: "合集 / Collection (`collection`)"
+      description: "合集 id,即 editorial/collections/ 下的文件名(不含 .json);想要新合集就写 new / The collection id (file name without .json), or `new` to propose one"
+      placeholder: "play"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "reason"
+    attributes:
+      label: "理由 / Reason (`reason`)"
+      description: "为什么适合这个合集 / Why it fits"
+    validations:
+      required: true

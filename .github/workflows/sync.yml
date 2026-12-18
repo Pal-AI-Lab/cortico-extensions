@@ -1,4 +1,5 @@
-# 扫 npm 上的 Cortico 扩展,用 GitHub App 给新包开讨论帖,提交 catalog.json、packages/、assets/ 与 comments/ 快照。
+# 扫 npm 上的 Cortico 扩展,用 GitHub App 给新包开讨论帖,提交 catalog.json、packages/、assets/ 与 comments/ 快照,
+# 再生成 v2 数据(scripts/publish.mjs)部署到 GitHub Pages。仓库设置里 Pages 的来源要选 GitHub Actions。
 # 标题是 `[sync] 包名` / `[同步] 包名` 的 issue 开出或重新打开时马上跑一次,扫完回帖并关闭(scripts/sync-requests.mjs)。
 name: Sync catalog and discussions
 
@@ -12,6 +13,8 @@ on:
 permissions:
   contents: write
   issues: write
+  pages: write
+  id-token: write
 
 jobs:
   sync:
@@ -25,6 +28,9 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       # 检出分支最新提交而不是触发时的提交,重跑旧的运行也从上一次生成的数据接着算。
       - uses: actions/checkout@v5
@@ -61,6 +67,44 @@ jobs:
           git commit -q -m 'Sync catalog and comment snapshots'
           git pull -q --rebase -X theirs origin "$GITHUB_REF_NAME"
           git push -q origin "HEAD:$GITHUB_REF_NAME"
+
+      # 转码缓存不进仓库:按源图内容命名,跨运行复用,只有新图要转
+      - uses: actions/cache@v4
+        with:
+          path: .media-cache
+          key: media-${{ github.run_id }}
+          restore-keys: media-
+
+      # 截图与图标转 WebP、核对编辑内容的视频要 ffmpeg / ffprobe;视频本身由编辑在本机编码
+      - name: ffmpeg
+        run: command -v ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+
+      - name: Build v2 site
+        run: node scripts/publish.mjs
+
+      # 到期前 7 天 @ 投稿人提醒续期;发布与提醒都写 editorial/state.json(稿子第一次上线的时间、提醒过没有)。
+      # 提醒失败(比如 GitHub API 一时不通)不挡后面的提交与部署,没提醒到的下次运行再提醒
+      - name: Expiry reminders
+        continue-on-error: true
+        run: node scripts/editorial-reminders.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Commit editorial state
+        run: |
+          git add editorial/state.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m 'Record editorial state'
+          git pull -q --rebase -X theirs origin "$GITHUB_REF_NAME"
+          git push -q origin "HEAD:$GITHUB_REF_NAME"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
 
       - name: Answer sync requests
         run: node scripts/sync-requests.mjs
