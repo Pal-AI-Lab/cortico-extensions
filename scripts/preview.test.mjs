@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { root, readJson, loadIndex } from './lib.mjs';
 import { packageCheck } from './editorial.mjs';
-import { build, html } from './preview.mjs';
+import { build, html, preview } from './preview.mjs';
 
 test('article previews ignore scheduling, layout applies it and keeps heroes separate', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'market-preview-'));
@@ -41,12 +41,17 @@ test('article previews ignore scheduling, layout applies it and keeps heroes sep
   const single = build(dir, 'post-story', before);
   assert.equal(single.shelves.length, 0);
   assert.match(single.posts[0].images['images/example.webp'], /^data:image\/webp;base64,/);
-  const collection = build(dir, 'collection-books');
+  assert.deepEqual(preview(post, before), single);
+  assert.deepEqual(preview(join(post, 'post.json'), before), single);
+  const collection = preview(join(dir, 'collections', 'books.json'), before);
   assert.equal(collection.posts.length, 0);
   assert.equal(collection.shelves[0].style, 'tiles');
   assert.deepEqual(collection.shelves[0].packages, packages);
   assert.equal(build(dir, 'layout', before).posts.length, 0);
-  const page = build(dir, 'layout', new Date('2027-01-01T00:00Z'));
+  const during = new Date('2027-01-01T00:00Z');
+  const page = preview(join(dir, 'layout.json'), during);
+  assert.deepEqual(preview(dir, during), page);
+  assert.deepEqual(page.shelves[1].packages, packages);
   assert.deepEqual(
     page.posts.map((p) => p.id),
     page.heroes,

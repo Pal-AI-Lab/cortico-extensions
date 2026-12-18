@@ -1,10 +1,12 @@
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, lstatSync } from 'node:fs';
-import { join, resolve, basename, extname } from 'node:path';
+import { parseArgs } from 'node:util';
+import { join, resolve, basename, dirname, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root, readJson, loadIndex, blockReason } from './lib.mjs';
 import { renderer } from './preview/bundle.mjs';
 import {
   EDITORIAL_LANGS,
+  utc,
   packageCheck,
   readPost,
   readCollection,
@@ -21,14 +23,31 @@ function media(path) {
   return 'data:' + type + ';base64,' + readFileSync(path).toString('base64');
 }
 
-export function build(dir, target, now = new Date()) {
+// 单篇只读指定目录。整版的稿件与合集以 layout.json 所在目录为准。
+export function preview(input, now = new Date()) {
+  if (!existsSync(input)) return build(join(root, 'editorial'), input, now);
+  const path = resolve(input);
+  if (lstatSync(path).isDirectory()) {
+    if (existsSync(join(path, 'post.json'))) return build(path, 'post-' + basename(path), now, path);
+    if (existsSync(join(path, 'layout.json'))) return build(path, 'layout', now);
+    throw Error('Expected a post directory with post.json or a layout directory with layout.json');
+  }
+  const folder = dirname(path);
+  if (basename(path) === 'post.json') return preview(folder, now);
+  if (basename(path) === 'layout.json') return build(folder, 'layout', now);
+  if (basename(folder) === 'collections' && extname(path) === '.json')
+    return build(dirname(folder), 'collection-' + basename(path, '.json'), now);
+  throw Error('Expected post.json, layout.json or collections/<id>.json');
+}
+
+function rejectLink(path) {
+  if (existsSync(path) && lstatSync(path).isSymbolicLink()) throw Error('Unsupported symbolic link: ' + path);
+}
+
+export function build(dir, target, now = new Date(), postDir) {
   if (!/^(layout|(?:post|collection)-[a-z0-9-]+)$/.test(target))
-    throw Error('Expected layout, post-ID or collection-ID');
-  if (
-    lstatSync(dir).isSymbolicLink() ||
-    readdirSync(dir, { recursive: true, withFileTypes: true }).some((d) => d.isSymbolicLink())
-  )
-    throw Error('Links under editorial/ are not supported');
+    throw Error('Expected a local path, layout, post-ID or collection-ID');
+  rejectLink(dir);
   const index = loadIndex(),
     catalog = readJson('catalog.json');
   const check = packageCheck(index, catalog);
@@ -80,10 +99,15 @@ export function build(dir, target, now = new Date()) {
   }
   const layoutMode = target === 'layout';
   const postsDir = join(dir, 'posts');
+  if (!postDir && (single || layoutMode)) rejectLink(postsDir);
+  if (layoutMode) rejectLink(join(dir, 'state.json'));
   const ids = layoutMode ? postIds(postsDir) : single ? [target.slice(5)] : [];
   const state = layoutMode && ids.length ? readState(join(dir, 'state.json')).posts : {};
   for (const id of ids) {
-    const folder = join(postsDir, id);
+    const folder = postDir ?? join(postsDir, id);
+    rejectLink(folder);
+    if (readdirSync(folder, { recursive: true, withFileTypes: true }).some((d) => d.isSymbolicLink()))
+      throw Error('Unsupported symbolic link in ' + folder);
     const { post: p } = take(readPost(folder, id, check));
     const window = postWindow(p, state[id]?.firstSeen, now);
     if (layoutMode && (now < new Date(window.starts) || now >= new Date(window.ends))) continue;
@@ -108,6 +132,8 @@ export function build(dir, target, now = new Date()) {
   if (single) return data;
   data.posts.sort((a, b) => b.starts.localeCompare(a.starts) || a.id.localeCompare(b.id));
   const collections = join(dir, 'collections');
+  rejectLink(collections);
+  rejectLink(join(dir, 'layout.json'));
   let specs;
   if (layoutMode) {
     const known = existsSync(collections)
@@ -147,7 +173,9 @@ export function build(dir, target, now = new Date()) {
   }
   for (const s of specs) {
     if (s.type === 'collection') {
-      const c = take(readCollection(join(collections, s.id + '.json'), s.id, check)).collection;
+      const file = join(collections, s.id + '.json');
+      rejectLink(file);
+      const c = take(readCollection(file, s.id, check)).collection;
       data.shelves.push({ ...c, ...s });
       for (const name of c.packages) {
         pack(name);
@@ -167,15 +195,21 @@ export function html(data, template) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const target = process.argv[2] ?? 'layout';
-  const snapshot = build(join(root, 'editorial'), target);
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { at: { type: 'string' } },
+  });
+  if (positionals.length > 1) throw Error('Pass one post, collection or layout at a time');
+  const at = utc(values.at);
+  if (values.at !== undefined && !at) throw Error('Use a timestamp with its time zone, e.g. 2027-01-01T20:00+08:00');
+  const snapshot = preview(positionals[0] ?? 'layout', at ? new Date(at) : new Date());
   const source = process.env.COOPANION_SOURCE || resolve(root, '../Coopanion');
   if (!existsSync(join(source, 'console/advanced/features/extensions/storefront/index.ts')))
     throw Error('Set COOPANION_SOURCE to a Coopanion checkout with Market v2 and installed dependencies');
   const page = html(snapshot, await renderer(source));
   const out = join(root, 'dist', 'preview');
   mkdirSync(out, { recursive: true });
-  const file = join(out, target + '.html');
+  const file = join(out, snapshot.target + '.html');
   writeFileSync(file, page);
   console.log(file);
 }

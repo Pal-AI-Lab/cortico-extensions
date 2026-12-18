@@ -8,19 +8,39 @@
 
 1. 安装 Node.js 22，准备包含市场 v2 的 [Coopanion 源码](https://github.com/Pal-AI-Lab/Coopanion/tree/ad8faa4c3ccbb086e4dc13cea7288bee4850d01c)。将它放在索引仓旁的 `../Coopanion`，或设置环境变量 `COOPANION_SOURCE` 指向该源码目录。
 2. 在 Coopanion 目录用项目指定的 pnpm 运行 `pnpm install --frozen-lockfile --ignore-scripts`。检查视频需要 FFmpeg 的 `ffprobe`。
-3. 回到索引仓根目录，按下表选择命令。将 `<id>` 替换为稿件目录名或合集文件名（去掉 `.json`）。
+3. 回到索引仓根目录运行下列命令。输入可以放在仓库外，路径有空格时用引号括起来。
 
-| 预览 | 命令 | 检查内容 |
-|---|---|---|
-| 稿件 | `node scripts/preview.mjs post-<id>` | 正文配图、卡片截断、头图裁切和视频。试排不受上线时间限制 |
-| 合集 | `node scripts/preview.mjs collection-<id>` | 排序和可见扩展。未排入布局的合集用两行小条展示 |
-| 发现页 | `node scripts/preview.mjs layout` | 生成时的轮播、栏目顺序、底色和榜单。可直接跳到指定栏目 |
+## 开发者预览单篇稿件
 
-例如，预览 `editorial/posts/daily-tarot-launch/` 下的稿件，在本地运行以下命令。
+按[投稿格式](../../editorial/README.md)准备一个以稿件 ID 命名的目录，包含 `post.json`、`zh.md`、`en.md`、`cover.webp` 和需要的配图、头像或视频。直接传目录或其中的 `post.json`。单篇试排不受上线时间限制。
 
 ```sh
-node scripts/preview.mjs post-daily-tarot-launch
+node scripts/preview.mjs "../drafts/daily-tarot-launch"
 ```
+
+## 编辑预览整版或单个合集
+
+把本期使用的资源放在同一目录，以 `layout.json` 中的 ID 关联稿件和合集。只需准备本期用到的文件。扩展名称、图标、截图和统计取自本地索引仓。
+
+```text
+issue-one/
+  layout.json
+  collections/chat.json
+  posts/daily-tarot-launch/
+    post.json
+    zh.md
+    en.md
+    cover.webp
+    images/
+```
+
+```sh
+node scripts/preview.mjs "../issue-one/layout.json"
+node scripts/preview.mjs "../issue-one/collections/chat.json"
+node scripts/preview.mjs "../issue-one" --at 2027-01-01T20:00+08:00
+```
+
+整版按当前时间筛选稿件，也可以用 `--at` 查看指定时刻的排期。单独预览未排入布局的合集时，使用两行小条。仓库内的内容也可用 `post-<id>`、`collection-<id>` 和 `layout` 简写。
 
 用浏览器打开终端输出的文件。修改后重新运行并刷新页面。结果只写入 `dist/preview/`，无需提交。
 
@@ -36,15 +56,29 @@ Review uncommitted posts, collections and layouts before submission or publicati
 
 1. Install Node.js 22 and check out [Coopanion with Market v2](https://github.com/Pal-AI-Lab/Coopanion/tree/ad8faa4c3ccbb086e4dc13cea7288bee4850d01c) at `../Coopanion` beside the index repository, or set `COOPANION_SOURCE` to its path.
 2. In Coopanion, run `pnpm install --frozen-lockfile --ignore-scripts` with the project's pnpm version. Video checks require FFmpeg’s `ffprobe`.
-3. From the index repository root, choose a command below. Replace `<id>` with the post directory name or collection filename without `.json`.
+3. Run the commands below from the index repository root. Inputs may live outside the checkout. Quote paths with spaces.
 
-| Preview | Command | What to check |
-|---|---|---|
-| Post | `node scripts/preview.mjs post-<id>` | Article images, card truncation, hero crop and video. Trial placement ignores scheduling |
-| Collection | `node scripts/preview.mjs collection-<id>` | Order and visible extensions. Unlisted collections use two rows |
-| Discover | `node scripts/preview.mjs layout` | Carousel, shelf order, colors and charts. Jump directly to a shelf |
+### Authors
 
-For example, run `node scripts/preview.mjs post-daily-tarot-launch` for a draft in `editorial/posts/daily-tarot-launch/`. Open the printed path in a browser. Rerun and refresh after edits. Output stays in `dist/preview/` and should stay out of commits.
+Prepare a [submission folder](../../editorial/README.en.md) named after the post ID with `post.json`, `zh.md`, `en.md`, `cover.webp` and any required images, avatar or video. Pass the folder or its `post.json` to preview the article, card and hero regardless of schedule.
+
+```sh
+node scripts/preview.mjs "../drafts/daily-tarot-launch"
+```
+
+### Editors
+
+Place `layout.json`, `collections/<id>.json` and `posts/<id>/` together under a folder such as `issue-one`. Use the IDs referenced in the layout. Package names, icons, screenshots and statistics come from the local index.
+
+```sh
+node scripts/preview.mjs "../issue-one/layout.json"
+node scripts/preview.mjs "../issue-one/collections/chat.json"
+node scripts/preview.mjs "../issue-one" --at 2027-01-01T20:00+08:00
+```
+
+The full preview uses the current time unless you specify `--at` with a time zone. Standalone collections use two rows if unlisted. For files in the index checkout, the shortcuts `post-<id>`, `collection-<id>` and `layout` are also available.
+
+Open the printed HTML path in a browser. Rerun and refresh after edits. Output stays in `dist/preview/`.
 
 Switch themes, widths and 11 interface languages. The label above the title identifies the article language. Missing Traditional Chinese articles fall back to Simplified Chinese. Other missing translations fall back to English.
 
