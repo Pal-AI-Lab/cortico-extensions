@@ -5,18 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { root, readJson, loadIndex } from './lib.mjs';
 import { packageCheck } from './editorial.mjs';
-import { build, html, targets } from './preview.mjs';
-
-test('a push groups post assets by id and skips redundant collection previews', () => {
-  const files = [
-    'editorial/posts/story/cover.webp',
-    'editorial/posts/story/en.md',
-    'editorial/collections/books.json',
-    'editorial/README.md',
-  ];
-  assert.deepEqual(targets(files), ['post-story', 'collection-books']);
-  assert.deepEqual(targets([...files, 'editorial/layout.json']), ['post-story', 'layout']);
-});
+import { build, html } from './preview.mjs';
 
 test('article previews ignore scheduling, layout applies it and keeps heroes separate', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'market-preview-'));
@@ -48,19 +37,6 @@ test('article previews ignore scheduling, layout applies it and keeps heroes sep
       ],
     },
   });
-  assert.deepEqual(
-    targets(
-      [
-        'editorial/posts/removed/post.json',
-        'editorial/collections/books.json',
-        'editorial/collections/gone.json',
-        'editorial/README.md',
-      ],
-      dir,
-    ),
-    ['collection-books'],
-  );
-  assert.deepEqual(targets(['editorial/posts/_template/zh.md', 'editorial/README.md'], dir), []);
   const before = new Date('2026-12-31T00:00Z');
   const single = build(dir, 'post-story', before);
   assert.equal(single.shelves.length, 0);

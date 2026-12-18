@@ -1,4 +1,3 @@
-// PR 数据只从 editorial/ 读取。模板、市场目录和包图片取自运行脚本的分支。
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, lstatSync } from 'node:fs';
 import { join, resolve, basename, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,26 +13,6 @@ import {
   postWindow,
   readState,
 } from './editorial.mjs';
-
-export function targets(files, dir) {
-  const ids = (pattern) => [...new Set(files.map((f) => pattern.exec(f)?.[1]).filter(Boolean))];
-  return [
-    ...ids(/^editorial\/posts\/([a-z0-9-]+)\//).map((id) => 'post-' + id),
-    ...(files.includes('editorial/layout.json')
-      ? ['layout']
-      : ids(/^editorial\/collections\/([a-z0-9-]+)\.json$/).map((id) => 'collection-' + id)),
-  ].filter(
-    (target) =>
-      !dir ||
-      existsSync(
-        target === 'layout'
-          ? join(dir, 'layout.json')
-          : target.startsWith('post-')
-            ? join(dir, 'posts', target.slice(5))
-            : join(dir, 'collections', target.slice(11) + '.json'),
-      ),
-  );
-}
 
 function media(path) {
   if (!path || !existsSync(path)) return;
@@ -188,26 +167,15 @@ export function html(data, template) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [mode = 'layout', ...args] = process.argv.slice(2);
-  const batch = mode === '--changed' || mode === '--list';
-  const dir = resolve(batch ? args[1] : root, 'editorial');
-  const out = resolve('dist/preview');
-  const jobs = batch ? targets(readFileSync(args[0], 'utf8').split(/\r?\n/), dir) : [mode];
-  if (mode === '--list') {
-    for (const job of jobs) console.log(job);
-    process.exit(0);
-  }
-  let template;
-  for (const target of jobs) {
-    const snapshot = build(dir, target);
-    const source = process.env.COOPANION_SOURCE || resolve(root, '../Coopanion');
-    if (!existsSync(join(source, 'console/advanced/features/extensions/storefront/index.ts')))
-      throw Error('Set COOPANION_SOURCE to a Coopanion checkout with Market v2 and installed dependencies');
-    template ??= await renderer(source);
-    const page = html(snapshot, template);
-    mkdirSync(out, { recursive: true });
-    const path = join(out, target + '.html');
-    writeFileSync(path, page);
-    console.log(path);
-  }
+  const target = process.argv[2] ?? 'layout';
+  const snapshot = build(join(root, 'editorial'), target);
+  const source = process.env.COOPANION_SOURCE || resolve(root, '../Coopanion');
+  if (!existsSync(join(source, 'console/advanced/features/extensions/storefront/index.ts')))
+    throw Error('Set COOPANION_SOURCE to a Coopanion checkout with Market v2 and installed dependencies');
+  const page = html(snapshot, await renderer(source));
+  const out = join(root, 'dist', 'preview');
+  mkdirSync(out, { recursive: true });
+  const file = join(out, target + '.html');
+  writeFileSync(file, page);
+  console.log(file);
 }

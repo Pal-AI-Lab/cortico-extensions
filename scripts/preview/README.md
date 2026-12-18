@@ -1,63 +1,51 @@
-# [发现页预览工具](../preview.mjs)
+# [发现页本地预览](../preview.mjs)
 
 [English](#english)
 
-在合并前，用浏览器查看稿件、合集或整版发现页。HTML 内含 Coopanion 的市场组件、样式和媒体，可以离线打开，无需运行 Core。
+开发者和编辑可以在投稿或发布前，直接预览工作区中尚未提交的改动。工具读取本地市场目录和编辑内容，用 Coopanion 的市场组件生成独立 HTML。无需启动 Core、推送分支或连接市场服务。
 
-## 从 PR 下载
+## 准备工作
 
-在 PR 的 **Checks** 中打开 **Check editorial PR**，进入对应的 Actions 运行摘要，从 **Artifacts** 下载 `market-preview`。解压后打开 HTML。每次推送都会重新检查，产物保留 7 天。目标分支需已包含预览工具。
+1. 安装 Node.js 22，准备包含市场 v2 的 [Coopanion 源码](https://github.com/Pal-AI-Lab/Coopanion/tree/ad8faa4c3ccbb086e4dc13cea7288bee4850d01c)。将它放在索引仓旁的 `../Coopanion`，或设置环境变量 `COOPANION_SOURCE` 指向该源码目录。
+2. 在 Coopanion 目录用项目指定的 pnpm 运行 `pnpm install --frozen-lockfile --ignore-scripts`。检查视频需要 FFmpeg 的 `ffprobe`。
+3. 回到索引仓根目录，按下表选择命令。将 `<id>` 替换为稿件目录名或合集文件名（去掉 `.json`）。
 
-| 改动 | 打开的文件 | 重点检查 |
+| 预览 | 命令 | 检查内容 |
 |---|---|---|
-| 稿件或媒体 | `post-<id>.html` | 正文配图、卡片截断、头图裁切和视频。试排不受上线时间限制，也不代表入选头图 |
-| 合集 | `collection-<id>.html` | 排序和可见扩展。尚未排入布局的合集以两行小条展示 |
-| 布局 | `layout.html` | 按生成时间查看轮播、栏目顺序、底色和榜单。可直接跳到指定栏目 |
+| 稿件 | `node scripts/preview.mjs post-<id>` | 正文配图、卡片截断、头图裁切和视频。试排不受上线时间限制 |
+| 合集 | `node scripts/preview.mjs collection-<id>` | 排序和可见扩展。未排入布局的合集用两行小条展示 |
+| 发现页 | `node scripts/preview.mjs layout` | 生成时的轮播、栏目顺序、底色和榜单。可直接跳到指定栏目 |
 
-同时修改布局和合集时，在整页中预览合集。仅修改说明、模板或删除稿件不会生成单独的预览。
-
-可切换明暗、内容宽度和 11 种界面语言。正文优先使用同语言稿件，繁体中文缺译时使用简体中文，其他语言缺译时使用英文。标题上方标明正文实际使用的语言。
-
-预览使用目标分支的市场目录和构建时的排期。没有分期统计时，热门榜使用周下载量，上升榜不可用。预览不能安装扩展。头图顺序和推荐内容可能随每次打开而变化。
-
-## 本地生成
-
-准备 Node.js 22、[Coopanion 源码](https://github.com/Pal-AI-Lab/Coopanion/tree/ad8faa4c3ccbb086e4dc13cea7288bee4850d01c) 和该项目指定的 pnpm。含视频的稿件还需要 FFmpeg 的 `ffprobe`。
-
-1. 将 Coopanion 检出到索引仓旁的 `../Coopanion`，或用环境变量 `COOPANION_SOURCE` 指向该源码目录。在该目录运行 `pnpm install --frozen-lockfile --ignore-scripts`。
-2. 回到索引仓根目录，选择下列命令。将 `<id>` 替换为稿件目录名或合集文件名（去掉 `.json`）。
-3. 打开命令输出的 `dist/preview/` 下的 HTML。修改稿件后重新运行并刷新。
+例如，预览 `editorial/posts/daily-tarot-launch/` 下的稿件，在本地运行以下命令。
 
 ```sh
-node scripts/preview.mjs post-<id>
-node scripts/preview.mjs collection-<id>
-node scripts/preview.mjs layout
+node scripts/preview.mjs post-daily-tarot-launch
 ```
+
+用浏览器打开终端输出的文件。修改后重新运行并刷新页面。结果只写入 `dist/preview/`，无需提交。
+
+支持明暗主题、不同宽度和 11 种界面语言。标题上方标明正文语言。缺少对应译稿时，繁体中文回退到简体中文，其他语言回退到英文。
+
+预览使用本地源码版本、目录统计和生成时的排期。缺少分期统计时，热门榜使用周下载量，上升榜不可用。头图顺序可能随每次打开而变化。预览不能安装扩展。
 
 ## English
 
-Use the [preview tool](../preview.mjs) to review a post, collection or complete Discover page before merging. Each HTML file bundles the Coopanion storefront, styles and media. Open it offline without running Core.
+Review uncommitted posts, collections and layouts before submission or publication. The [local preview tool](../preview.mjs) bundles the Coopanion storefront and local catalog into standalone HTML. It requires no running Core, remote branch or market connection.
 
-### Download from a PR
+### Setup
 
-From **Checks**, open **Check editorial PR** and follow the link to the Actions run summary. Download `market-preview` under **Artifacts**, extract it and open the HTML. Each push triggers a new check. Artifacts expire after seven days. The base branch must already contain the tool.
+1. Install Node.js 22 and check out [Coopanion with Market v2](https://github.com/Pal-AI-Lab/Coopanion/tree/ad8faa4c3ccbb086e4dc13cea7288bee4850d01c) at `../Coopanion` beside the index repository, or set `COOPANION_SOURCE` to its path.
+2. In Coopanion, run `pnpm install --frozen-lockfile --ignore-scripts` with the project's pnpm version. Video checks require FFmpeg’s `ffprobe`.
+3. From the index repository root, choose a command below. Replace `<id>` with the post directory name or collection filename without `.json`.
 
-| Change | File | What to check |
+| Preview | Command | What to check |
 |---|---|---|
-| Post or media | `post-<id>.html` | Article images, card truncation, hero crop and video. Trial placement ignores scheduling and does not select the post for the carousel |
-| Collection | `collection-<id>.html` | Order and visible extensions. Unlisted collections use two rows |
-| Layout | `layout.html` | Carousel, shelf order, colors and charts at generation time. Jump directly to a shelf |
+| Post | `node scripts/preview.mjs post-<id>` | Article images, card truncation, hero crop and video. Trial placement ignores scheduling |
+| Collection | `node scripts/preview.mjs collection-<id>` | Order and visible extensions. Unlisted collections use two rows |
+| Discover | `node scripts/preview.mjs layout` | Carousel, shelf order, colors and charts. Jump directly to a shelf |
 
-When a layout and collections change together, review the collections on the full page. Docs, templates and deleted posts do not generate individual previews.
+For example, run `node scripts/preview.mjs post-daily-tarot-launch` for a draft in `editorial/posts/daily-tarot-launch/`. Open the printed path in a browser. Rerun and refresh after edits. Output stays in `dist/preview/` and should stay out of commits.
 
-Switch between light and dark modes, content widths and 11 interface languages. The label above the title identifies the article language. Missing Traditional Chinese articles fall back to Simplified Chinese. Other missing translations fall back to English.
+Switch themes, widths and 11 interface languages. The label above the title identifies the article language. Missing Traditional Chinese articles fall back to Simplified Chinese. Other missing translations fall back to English.
 
-The preview uses the base branch catalog and the schedule at build time. Without window statistics, weekly downloads determine the hot chart and rising ranks are unavailable. Installation is disabled. Hero order and recommendations may vary each time you open the file.
-
-### Build locally
-
-Use Node.js 22 and the pnpm version specified by [Coopanion](https://github.com/Pal-AI-Lab/Coopanion/tree/ad8faa4c3ccbb086e4dc13cea7288bee4850d01c). Video checks require FFmpeg’s `ffprobe`.
-
-1. Check out that revision at `../Coopanion` beside the index repository or set `COOPANION_SOURCE` to its location. Run `pnpm install --frozen-lockfile --ignore-scripts` there.
-2. From the index repository root run [one of the commands above](#本地生成). Replace `<id>` with the post directory name or collection filename without `.json`.
-3. Open the printed path under `dist/preview/`. After edits rerun the command and refresh the page.
+Results reflect your local Coopanion revision, catalog and schedule at generation time. Without window statistics, weekly downloads determine the hot chart and rising ranks are unavailable. Hero order may vary. Installation is disabled.
