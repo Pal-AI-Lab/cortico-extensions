@@ -3,7 +3,7 @@ import { icon, brandMark } from './console/base/ui/icons.ts';
 import { createConsoleUi } from './console/base/ui/index.ts';
 import { Lifecycle } from './console/base/lifecycle.ts';
 import { Router } from './console/base/router.ts';
-import { LANGUAGE, baseLanguage } from './console/base/language.ts';
+import { LANGUAGE, baseLanguage, pick } from './console/base/language.ts';
 import { applyPalette } from './console/base/theme/palette.ts';
 import { DEFAULT_SCHEME_ID, fallbackPalette } from './console/base/theme/schemes.ts';
 import { mountWorlds } from './console/advanced/features/worlds/index.ts';
@@ -16,7 +16,7 @@ const tools = document.getElementById('tools');
 const root = document.getElementById('market');
 const layout = data.target === 'layout';
 const tr = (zh,en) => baseLanguage(LANGUAGE)==='zh' ? zh : en;
-const local = value => value?.[LANGUAGE] ?? value?.[baseLanguage(LANGUAGE)] ?? value?.en ?? value?.zh;
+const local = value => value && pick(value);
 const title = single ? local(data.posts[0].text).title : layout ? tr('发现页','Discover') : local(data.shelves[0].title);
 document.title = title+' · Coopanion';
 function add(host,tag,text) {
@@ -46,7 +46,25 @@ const heading=add(tools,'div');
 heading.id='heading';
 heading.append(brandMark(document));
 const caption=add(heading,'div');
-add(caption,'small',single?tr('稿件预览','Post preview'):layout?tr('市场预览','Market preview'):tr('合集预览','Collection preview'));
+const context=add(caption,'small');
+const names=new Intl.DisplayNames([LANGUAGE],{type:'language'});
+const languageTag=k=>k==='zh'?'zh-Hans':k;
+const bodyLabel=pick({
+  zh:'正文', 'zh-Hant':'內文', en:'Article', ja:'本文', ko:'본문', fr:'Article',
+  de:'Text', 'es-419':'Artículo', 'pt-BR':'Artigo', it:'Articolo', ru:'Текст',
+});
+function articleLanguage(language,post){
+  return post.text[language]?.article ? language : baseLanguage(language);
+}
+function showContext(post){
+  const label=single?tr('稿件预览','Post preview'):layout?tr('市场预览','Market preview'):tr('合集预览','Collection preview');
+  const language=post && articleLanguage(LANGUAGE,post);
+  context.textContent=language ? bodyLabel+' · '+names.of(languageTag(language)) : label;
+  context.title=context.textContent;
+  if(language)context.dataset.language=language;
+  else delete context.dataset.language;
+}
+showContext(single ? data.posts[0] : undefined);
 add(caption,'strong',title).title=title;
 const views=add(tools,'nav');
 const actions=add(tools,'div');
@@ -57,12 +75,20 @@ function active(key) {
   for(const [id,b] of modes)b.setAttribute('aria-pressed',String(key===id));
   sessionStorage.setItem(data.target,key);
 }
+const [articleTab,cardTab,heroTab,autoWidth]=pick({
+  zh:['正文','动态卡片','头图','自适应'], 'zh-Hant':['內文','動態卡片','主圖','自動'],
+  en:['Article','Card','Hero','Auto'], ja:['本文','カード','メイン画像','自動'],
+  ko:['본문','카드','대표 이미지','자동'], fr:['Article','Carte','Bannière','Auto'],
+  de:['Artikel','Karte','Titelbild','Auto'], 'es-419':['Artículo','Tarjeta','Portada','Auto'],
+  'pt-BR':['Artigo','Cartão','Capa','Auto'], it:['Articolo','Scheda','Copertina','Auto'],
+  ru:['Статья','Карточка','Обложка','Авто'],
+});
 if(single){
   document.body.dataset.single='';
   for(const [key,text,glyph] of [
-    ['article',tr('正文','Article'),'text'],
-    ['card',tr('动态卡片','Card'),'grid'],
-    ['hero',tr('头图','Hero'),'image'],
+    ['article',articleTab,'text'],
+    ['card',cardTab,'grid'],
+    ['hero',heroTab,'image'],
   ]) modes.set(key,button(views,text,()=>mount(key),glyph));
 }else if(layout){
   const jump=select(views,'list',tr('跳转栏目','Jump to shelf'),[['',tr('跳转栏目','Jump to shelf')]],'',key=>{
@@ -77,13 +103,16 @@ if(single){
     if(rows.length===lastRows.length && lastRows.every((el,i)=>el===rows[i]))return;
     lastRows=Array.from(rows);
     jump.length=1;
-    rows.forEach((node,i)=>jump.add(new Option(node.querySelector('.sf-shelf-title')?.textContent||tr('头图','Hero'),String(i))));
+    rows.forEach((node,i)=>jump.add(new Option(node.querySelector('.sf-shelf-title')?.textContent||heroTab,String(i))));
   });
   watch.observe(root,{childList:true,subtree:true});
 }
-const languages=single ? data.languages.filter(k=>data.posts[0].text[k] || k===LANGUAGE) : data.languages;
-const names=new Intl.DisplayNames([LANGUAGE],{type:'language'});
-select(actions,'globe',tr('语言','Language'),languages.map(k=>[k,names.of(k)+(single&&!data.posts[0].text[k]?' → '+names.of(baseLanguage(k)):'')]),languages.includes(LANGUAGE)?LANGUAGE:baseLanguage(LANGUAGE),k=>{
+const options=data.languages.map(k=>{
+  const name=new Intl.DisplayNames([k],{type:'language'}).of(languageTag(k));
+  const body=single && articleLanguage(k,data.posts[0]);
+  return [k,body && body!==k ? name+' → '+names.of(languageTag(body)) : name];
+});
+select(actions,'globe',tr('界面语言','Interface language'),options,LANGUAGE,k=>{
   localStorage.setItem('cortico.console.language',k);
   location.reload();
 });
@@ -93,7 +122,7 @@ function resize(value){
 }
 const width=sessionStorage.getItem('preview-width')||'';
 resize(width);
-select(actions,'monitor',tr('内容最大宽度','Maximum width'),[['',tr('自适应','Auto')],['720px','720 px'],['960px','960 px'],['1280px','1280 px']],width,resize);
+select(actions,'monitor',tr('内容最大宽度','Maximum width'),[['',autoWidth],['720px','720 px'],['960px','960 px'],['1280px','1280 px']],width,resize);
 const toggle=button(actions,'',()=>theme(document.documentElement.dataset.colorMode!=='dark'));
 toggle.id='theme';
 function theme(dark){
@@ -195,6 +224,11 @@ function mount(next){
   lifecycle.own(router.start());
   mountWorlds({root,ui,lifecycle,signal:lifecycle.signal,router,route:router.route,
     capabilities:{worlds:true,extensions:true},onError:console.error});
+  if(layout){
+    const update=route=>showContext(data.posts.find(p=>p.id===route.query.story));
+    update(router.route);
+    lifecycle.own(router.onChange(update));
+  }
   if(single)lifecycle.own(router.onChange(route=>active(route.query.story?'article':mode==='hero'?'hero':'card')));
 }
 mount(mode);
