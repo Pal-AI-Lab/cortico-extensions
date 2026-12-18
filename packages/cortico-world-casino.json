@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-casino",
-  "version": "1.2.26",
+  "version": "1.2.27",
   "describe": {
     "tools": [
       {
@@ -34,6 +34,10 @@
             "limit": {
               "type": "number",
               "description": "For \"history\": how many recent records, 1-20. Default 10."
+            },
+            "includeActions": {
+              "type": "boolean",
+              "description": "For history: include public Hold’em actions per hand when recorded. Default false."
             }
           },
           "required": [
@@ -44,8 +48,8 @@
           "read"
         ],
         "summary": {
-          "zh": "看牌桌状态:当前游戏、轮到谁、双方的牌与筹码;查各游戏的历史。",
-          "en": "Read the table state, the running score and the games history."
+          "zh": "看牌桌状态、回合和筹码;查历史时可用 includeActions=true 查看德州公开行动线。",
+          "en": "Read table state, score and history. Use includeActions=true for public Hold’em action logs in history."
         }
       },
       {
@@ -225,7 +229,7 @@
             },
             "amount": {
               "type": "number",
-              "description": "act=bet: the stake. act=raise (holdem): the street total to raise to (same semantics as local holdem_act)."
+              "description": "Positive safe integer in chips. act=bet: the stake. act=raise (holdem): the street total to raise to (same semantics as local holdem_act)."
             }
           },
           "required": [
@@ -281,7 +285,7 @@
             },
             "amount": {
               "type": "number",
-              "description": "For bet: the stake. For raise: the street total to raise to."
+              "description": "Positive safe integer in chips. For bet: the stake. For raise: the street total to raise to."
             },
             "winRate": {
               "type": "number",
@@ -296,8 +300,8 @@
           "act"
         ],
         "summary": {
-          "zh": "德州扑克里轮到你时行动:弃牌、过牌、跟注、下注、加注(下注/加注要带金额)。",
-          "en": "Act on your Hold'em turn: fold, check, call, bet or raise (bet and raise take an amount)."
+          "zh": "德州扑克轮到你时按提示行动。bet 为本次下注额，raise 为加注后本街总额，均为正安全整数筹码。",
+          "en": "Act on your Hold'em turn. Use positive safe integers in chips: bet is the stake, raise is the resulting street total."
         }
       },
       {
@@ -573,6 +577,7 @@
     ]
   },
   "changelog": {
+    "1.2.27": "### 德州行动与下注金额\n\n- AI 状态、回合提示、操作校验和面板共用下注范围。按行动方识别对手全押，区分余额不足、已达封顶和最小加注超过封顶；跟不齐时显示实际支付额。\n- 修复小数金额被截断或改写的问题。下注和加注使用正安全整数筹码，非法输入不能提交；加注金额仍是本街目标总额。\n- `casino_table` 查询 `history` 时可选 `includeActions: true` 查看德州每手公开行动线。默认摘要不变，旧记录没有流水时保留摘要，不展示弃牌底牌。",
     "1.2.26": "### 结算恢复与存档一致性\n\n- 每手/每局结算生成稳定事务 ID 并写入结果历史；桌面存档先持有待完成事务，再幂等补写个人复盘，最后清除待办标记。写入中断后启动或下一次操作会重试，不重复划账或重复记复盘。\n- 五种玩法的本地结算均使用恢复流程；结果事件仅在桌面结算和个人复盘都持久化后发出。旧桌面与个人档案仍可读取，新增字段为可选。\n- 花札把下一局状态一并纳入结算事务，事务完成后才广播新局与结算事件。\n- `.gitattributes` 固定中英文环境提示词为 LF，减轻 Windows CRLF 与自描述文件比较造成的差异。",
     "1.2.25": "### 德州扑克\n\n- 新增本手逐街公开行动线：记录盲注及双方成功执行的弃牌、过牌、跟注、下注和加注；加注同时标明追加额与目标额，并在结算历史中固化本手流水。\n- 状态与 AI 回合事件附行动线及本场对手面对自愿下注后的弃牌/继续次数。翻牌前盲注不计为主动下注，非法动作不进入记录；摘要只呈现事实，不推断对手策略。\n- 新增状态字段均可选，旧存档缺失行动线或统计时仍可继续对局；行动线不含底牌，弃牌结算继续隐藏弃牌方底牌。",
     "1.2.24": "### AI 自我记录\n\n- 新增跨场的 AI 个人牌局档案（`casino-self-review.json`，与场次归档同目录）：汇总记录 AI 在五个玩法中的实际决策与结果——21 点每手的基本策略一致/偏离明细与胜率自估、德州每手胜负与自估、抽鬼牌/花札/道具版每局结果与自估；只保存引擎可验证的事实与 AI 当时可见信息，不保存对手暗牌、藏牌、山札顺序等隐藏信息。旧档缺文件按空表处理，文件损坏也按空表读取。\n- `casino_table` 的 `status` 与轮到你时的事件（花札含二选一提示、道具版随状态带出）新增一行「近况(自我记录)」：显示近期基本策略一致率与最常见偏离、胜负/净变化与胜率自估校准；无记录时不显示。只是事实摘要，不是命令。\n- 场次归档 `MatchRecord` 新增可选 `review` 字段：在「记录并重来/新开一场」归档时保留本场累计的基本策略一致情况与胜率自估累计（旧档无此字段）。\n- 环境提示词与 `describe.json` 同步说明近期自我记录；无 WebUI 与联机协议改动。",
