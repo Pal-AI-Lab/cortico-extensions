@@ -369,7 +369,8 @@ export function readCollection(file, id, checkPackage) {
  *                                                            按条件挑包的一排,客户端现算(Coo 认证就是 certified: true)
  *   { "type": "chart", "chart": "hot|rising|new|rated", "style"? }   榜单的前几名
  *
- * 任一货架可带 `title` / `subtitle`(换掉默认的)、`tint`(底色 #rrggbb)与 `fallback`(一个上面列出的货架):
+ * 任一货架可带 `title` / `subtitle`(换掉默认的)、`tint`(底色 #rrggbb)、`color`(标题与「查看全部」的文字颜色 #rrggbb)
+ * 与 `fallback`(一个上面列出的货架):
  * 以后加了新类型,还不认识它的旧客户端显示 fallback。
  *
  * `posts` 是合格的稿子 id(含还没上线的),`collections` 是合格合集的 id,`tags` 是标签词表。
@@ -396,11 +397,13 @@ export function readLayout(file, { posts, collections, tags }) {
     if (!s || typeof s !== 'object') { errors.push(`${at}: a shelf is an object with "type"`); return undefined; }
     let ok = true;
     const fail = (msg) => { errors.push(`${at}: ${msg}`); ok = false; };
-    // 所有货架都可以有的:标题、副标题(换掉默认的)、底色
+    // 所有货架都可以有的:标题、副标题(换掉默认的)、底色、文字颜色
     const common = {};
     if (words(at, 'title', s.title, s.type === 'packages')) { if (s.title) common.title = s.title; } else ok = false;
     if (words(at, 'subtitle', s.subtitle, false)) { if (s.subtitle) common.subtitle = s.subtitle; } else ok = false;
-    if (s.tint !== undefined) { if (TINT.test(s.tint)) common.tint = s.tint.toLowerCase(); else fail('tint is a colour like "#3f7cff"'); }
+    for (const key of ['tint', 'color']) {
+      if (s[key] !== undefined) { if (TINT.test(s[key])) common[key] = s[key].toLowerCase(); else fail(`${key} is a colour like "#3f7cff"`); }
+    }
     const style = (fallbackStyle) => {
       if (s.style === undefined) return fallbackStyle;
       if (SHELF_STYLES.includes(s.style)) return s.style;

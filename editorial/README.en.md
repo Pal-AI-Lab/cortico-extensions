@@ -227,6 +227,7 @@ Any shelf may also have:
 
 - `title` / `subtitle`: replace the default title and subtitle (both zh and en).
 - `tint`: a background colour, `#rrggbb`. The shelf sits on a light wash of this colour, and its title takes a little of it; check it in both the light and the dark theme.
+- `color`: the colour of the title and of "See all", `#rrggbb`. It is used as is in both themes, so pick one that reads well on light and dark. Without it the title takes a little of the background colour (or the body text colour when there is none) and "See all" uses the theme colour.
 - `fallback`: see below.
 
 `style`: `lockups` (two-line compact rows), `tiles` (large cards with a screenshot), `ranked` (three-line rows with a rank).

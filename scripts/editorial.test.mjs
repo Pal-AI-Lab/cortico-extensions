@@ -62,7 +62,7 @@ test('布局:货架可以任意排、同一种出现多次,可换标题和底色
   const dir = mkdtempSync(join(tmpdir(), 'layout-'));
   try {
     const file = join(dir, 'layout.json');
-    const certified = { type: 'packages', title: { zh: 'Coo 认证', en: 'Coo Certified' }, style: 'tiles', tint: '#3F7CFF', query: { certified: true } };
+    const certified = { type: 'packages', title: { zh: 'Coo 认证', en: 'Coo Certified' }, style: 'tiles', tint: '#3F7CFF', color: '#2457D6', query: { certified: true } };
     writeFileSync(file, JSON.stringify({
       heroes: ['a', 'gone'],
       pages: {
@@ -89,7 +89,7 @@ test('布局:货架可以任意排、同一种出现多次,可换标题和底色
       { type: 'collection', id: 'play', style: 'tiles' },
       { type: 'happening', kinds: ['event'], title: { zh: '限时活动', en: 'Events' } },
       { type: 'happening' },
-      { type: 'packages', style: 'tiles', query: { certified: true }, title: certified.title, tint: '#3f7cff' },
+      { type: 'packages', style: 'tiles', query: { certified: true }, title: certified.title, tint: '#3f7cff', color: '#2457d6' },
       { type: 'packages', style: 'lockups', query: { tags: ['game'], sort: 'rising', limit: 6 }, title: { zh: '游戏', en: 'Games' } },
       { type: 'chart', chart: 'hot', style: 'ranked', fallback: { type: 'chart', chart: 'rated', style: 'ranked' } },
     ]);

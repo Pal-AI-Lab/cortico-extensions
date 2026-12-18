@@ -233,6 +233,7 @@ ffmpeg -i shot.png -vf "scale='min(1760,iw)':'min(1120,ih)':force_original_aspec
 
 - `title` / `subtitle`:换掉默认的标题、副标题(zh 与 en 都要写)。
 - `tint`:底色,`#rrggbb`。货架放在这个颜色的淡色底上,标题也带一点这个颜色;浅色和深色主题都要看一眼。
+- `color`:标题和「查看全部」的文字颜色,`#rrggbb`,原样使用,不随主题变,所以选一个在浅色和深色主题上都看得清的颜色。不写时标题带一点底色(没有底色就是正文色),「查看全部」用主题色。
 - `fallback`:见下。
 
 `style`:`lockups`(两行小条)、`tiles`(大卡片,带截图)、`ranked`(三行小条带名次)。
