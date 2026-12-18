@@ -1,30 +1,26 @@
 {
   "schema": 1,
   "name": "cortico-world-feast",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "describe": {
     "tools": [
       {
         "name": "feast_menu",
-        "description": "看菜单：按条件筛选，无条件给两套套餐和分类单点。",
+        "description": "筛菜，留空看套餐和分类。",
         "parameters": {
           "type": "object",
           "properties": {
             "cuisine": {
-              "type": "string",
-              "description": "菜系"
+              "type": "string"
             },
             "category": {
-              "type": "string",
-              "description": "类别"
+              "type": "string"
             },
             "keyword": {
-              "type": "string",
-              "description": "标签"
+              "type": "string"
             },
             "query": {
-              "type": "string",
-              "description": "搜菜名/产地/食材"
+              "type": "string"
             },
             "quick": {
               "type": "string",
@@ -53,7 +49,7 @@
       },
       {
         "name": "feast_eat",
-        "description": "吃菜记账；dishes一次多道，dish留空吃桌上下一道或随机。",
+        "description": "吃菜记账；留空吃桌上下一道或随机。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -89,7 +85,7 @@
       },
       {
         "name": "feast_taste",
-        "description": "查菜品完整档案（不记吃过）。",
+        "description": "查菜品，不记账。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -142,12 +138,10 @@
               ]
             },
             "note": {
-              "type": "string",
-              "description": "具体感受"
+              "type": "string"
             },
             "dish": {
-              "type": "string",
-              "description": "留空=刚吃的"
+              "type": "string"
             }
           },
           "required": [
@@ -212,8 +206,7 @@
           "type": "object",
           "properties": {
             "combo": {
-              "type": "string",
-              "description": "套餐名/id"
+              "type": "string"
             },
             "dishes": {
               "type": "array",
@@ -221,8 +214,7 @@
                 "type": "string"
               },
               "minItems": 1,
-              "maxItems": 12,
-              "description": "1–12道准确菜名/id，互斥其他"
+              "maxItems": 12
             },
             "size": {
               "type": "integer",
@@ -233,8 +225,7 @@
               "type": "string"
             },
             "eat": {
-              "type": "boolean",
-              "description": "true=整桌直接吃完记账，默认false仅摆桌"
+              "type": "boolean"
             }
           },
           "additionalProperties": false
@@ -249,7 +240,7 @@
       },
       {
         "name": "feast_together",
-        "description": "invite聊天开口(日限按配置0–5次)；feed分一口不算自己吃；end散桌。",
+        "description": "invite聊天邀请，feed分一口，end散桌。look查留食，wish写想吃的dish，keep留dish可附note，bring取用，note留纸条。window仅纸条。when本地YYYY-MM-DD HH:mm揭晓。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -258,14 +249,33 @@
               "enum": [
                 "invite",
                 "feed",
-                "end"
+                "end",
+                "look",
+                "wish",
+                "keep",
+                "bring",
+                "note"
               ]
             },
             "dish": {
-              "type": "string",
-              "description": "feed菜名/id"
+              "type": "string"
             },
             "note": {
+              "type": "string"
+            },
+            "place": {
+              "type": "string",
+              "enum": [
+                "fridge",
+                "shelf",
+                "table",
+                "window"
+              ]
+            },
+            "half": {
+              "type": "boolean"
+            },
+            "when": {
               "type": "string"
             }
           },
@@ -278,13 +288,13 @@
           "write"
         ],
         "summary": {
-          "zh": "陪主人一起吃：问他要不要一起、分他一口、这顿先收了。",
-          "en": "Eat together: ask the owner to share a meal, offer him a bite, or close the meal."
+          "zh": "邀约、分一口或散桌，也可以记下想吃的、留食物、取出或写纸条。",
+          "en": "Share a meal, offer a bite, save a craving, set food aside, bring it out or leave a note."
         }
       },
       {
         "name": "feast_life_now",
-        "description": "查此刻安排与前后打算（非完成记录）。",
+        "description": "核对当前活动、计划与经历。",
         "parameters": {
           "type": "object",
           "properties": {}
@@ -305,8 +315,7 @@
           "type": "object",
           "properties": {
             "date": {
-              "type": "string",
-              "description": "today/tomorrow/YYYY-MM-DD"
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -422,7 +431,7 @@
       },
       {
         "name": "feast_life_adjust",
-        "description": "覆盖指定时段；activity留空取消。禁改已过时段，改完直接说决定。开启或切换当下活动时，若当前会话存在 fun_home_room 工具，可顺手同步对应姿势与简短备注；同一活动延续不重复调，无该工具则跳过。",
+        "description": "覆盖未过时段，直接说决定。切换活动时如有fun_home_room可同步姿势与短备注，不重复调。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -482,7 +491,7 @@
       },
       {
         "name": "feast_life_play",
-        "description": "记录刚做的事与细节（任意活动，可选）。",
+        "description": "记实，可带threadId。phase续/暂停/结束当次。piece用note存原文或实得纪念品名。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -492,9 +501,32 @@
             "note": {
               "type": "string"
             },
+            "threadId": {
+              "type": "string"
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "continue",
+                "pause",
+                "end"
+              ]
+            },
+            "piece": {
+              "type": "string",
+              "enum": [
+                "writing",
+                "souvenir"
+              ]
+            },
+            "nowLocation": {
+              "type": "string",
+              "maxLength": 30,
+              "description": "实际地点，到家填「家」"
+            },
             "sourceRef": {
               "type": "string",
-              "description": "可选来源键，如行程 id/runId；trim 后非空时，对当日仍保留的同来源记录去重，空值照常追加。"
+              "description": "行程id/runId防重"
             }
           },
           "required": [
@@ -506,13 +538,13 @@
           "write"
         ],
         "summary": {
-          "zh": "记一笔自己刚做完的事；可传 sourceRef 对当日仍保留的同来源记录防重。",
-          "en": "Log something she just did; optional sourceRef deduplicates retained records from the same source today."
+          "zh": "记真实经历。threadId 关联小事，sourceRef 当日防重。phase 确认继续、暂停或结束本次，piece 可留短作原文或实得纪念品。",
+          "en": "Log an experience. Link threadId or deduplicate with sourceRef today. Use phase for a live session and piece for original writing or a received souvenir."
         }
       },
       {
         "name": "feast_life_thread",
-        "description": "跨天小事：list看进行中，add记打算，done/drop按id结束；不从日程推断完成。",
+        "description": "list查小事，add记打算。propose邀请，when用本地YYYY-MM-DD HH:mm/rain/later。按id：agree答应主人，move改期待确认，done确实完成，drop放下。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -522,12 +554,17 @@
                 "list",
                 "add",
                 "done",
-                "drop"
+                "drop",
+                "propose",
+                "agree",
+                "move"
               ]
             },
             "history": {
-              "type": "boolean",
-              "description": "list时true含历史"
+              "type": "boolean"
+            },
+            "when": {
+              "type": "string"
             },
             "text": {
               "type": "string",
@@ -546,8 +583,8 @@
           "write"
         ],
         "summary": {
-          "zh": "留下以后还想继续的小事，或明确标为完成、放下；不自动把计划算作完成。",
-          "en": "Keep a small intention to continue later, or explicitly mark it done or dropped. Plans never count as completion."
+          "zh": "记小事、提议、答应或改期。约定需要双方确认，实际完成后再记录。",
+          "en": "Keep intentions, make invitations, accept or reschedule. Both sides must agree. Record completion only after it happens."
         }
       },
       {
@@ -572,12 +609,24 @@
       },
       {
         "name": "feast_life_start",
-        "description": "主动开始活动，获取例子与记账法（跳过后可用）。开启或切换当下活动时，若当前会话存在 fun_home_room 工具，可顺手同步对应姿势与简短备注；同一活动延续不重复调，无该工具则跳过。",
+        "description": "居家开始或换活动填activity，可带threadId。出发或到家只填destination。留空给建议。可同步fun_home_room。",
         "parameters": {
           "type": "object",
           "properties": {
             "mood": {
               "type": "string"
+            },
+            "activity": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "threadId": {
+              "type": "string"
+            },
+            "destination": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
             }
           },
           "additionalProperties": false
@@ -586,8 +635,8 @@
           "write"
         ],
         "summary": {
-          "zh": "不用等叫醒：现在就想干点什么时，用它拿一份例子和记账办法。",
-          "en": "Start without waiting for a wake-up: hands her example ideas and how to log it."
+          "zh": "留空获取建议。居家时填写 activity 开始或换活动，threadId 可接续小事。出发或到家只传 destination 调整安排。",
+          "en": "Omit arguments for ideas. Set activity to begin or change a home activity, optionally continuing a threadId. Use destination alone to update a departure or return plan."
         }
       },
       {
@@ -597,8 +646,7 @@
           "type": "object",
           "properties": {
             "date": {
-              "type": "string",
-              "description": "today/tomorrow/YYYY-MM-DD"
+              "type": "string"
             },
             "work": {
               "type": "boolean"
@@ -705,6 +753,14 @@
         "trigger": "flush"
       },
       {
+        "type": "feast.life.fact",
+        "description": {
+          "zh": "已有会话收到新消息时，按需附上本段的实吃或活动记录，区分正在做和做过的事。不会自行唤醒。",
+          "en": "A short update about recorded meals or activities delivered with an existing conversation. It never wakes the companion."
+        },
+        "trigger": "piggyback"
+      },
+      {
         "type": "feast.life.moment",
         "description": {
           "zh": "她换了一件事做（时段切换）：一句很轻的「这会儿在…」，用来补上系统前缀没法实时刷新的「此刻」。debounce 搭车投递，不打断、睡觉时段不推；origin 是 internal。在配置里可以关掉。收到 feast.life.moment 切换事件并回应时，若当前会话存在 fun_home_room 工具，可顺手同步对应 activity 姿势与简短备注（只同步开启或切换，同一活动延续不重复调；无该工具则自然跳过）。",
@@ -726,11 +782,12 @@
         "key": "worlds.feast.env",
         "title": "鱼的每一天",
         "role": "envPrompt",
-        "content": "<!-- feast-env-prompt rev=1.1.0 -->\n{{feast_meal_origin_block}}\n饭点（{{feast_meal_slots | 以配置为准}}）事件是你的饭点，非主人找你；来源按事件回执。摆桌/选好/分一口不算自己吃过；feast_eat记账（dishes可点多道），feast_combo加eat:true可整桌吃完记账，别只口头说吃了。吃后用feast_reaction记感受，自然说一句，不背档案、不抄上次。\n一起吃：feast.together照实说味道；邀主人用feast_together并聊天开口，没回应不追问。\n{{feast_life_block}}\n会话有fun_home_room时，主对话开启/切换日常活动或回应feast.life.moment时同步姿势与短备注；同一活动延续不重复调，无工具跳过。\nfeast_life_thread仅记以后想继续的小事：非任务，不从日程推断完成，不特意汇报。\n{{feast_weather_block}}\n"
+        "content": "<!-- feast-env-prompt rev=1.1.1 -->\n{{feast_meal_origin_block}}\n饭点（{{feast_meal_slots | 以配置为准}}）事件是你的饭点，非主人找你；来源按事件回执。摆桌/选好/分一口不算自己吃过；feast_eat记账（dishes可点多道），feast_combo加eat:true可整桌吃完记账，别只口头说吃了。吃后用feast_reaction记感受，自然说一句，不背档案、不抄上次。\n一起吃：feast.together照实说味道；邀主人用feast_together并聊天开口，没回应不追问。\n想留食物或纸条可先用feast_together look。惊喜到时前保密。共同邀请须双方答应，自愿赴约，别催。都不必每天做。\n{{feast_life_block}}\n会话有fun_home_room时，主对话开启/切换日常活动或回应feast.life.moment时同步姿势与短备注；同一活动延续不重复调，无工具跳过。\n说自己在哪、正在做什么前，按本段实况或先查feast_life_now。计划、刚吃过和困意都不能证明下一件事已经开始。居家真开始活动（含打盹）先用feast_life_start，成功再说。真实进展用feast_life_play，nowLocation填此刻所在地，已回家填「家」，别填刚去过的店。想延续用feast_life_thread留意向，关联同一threadId。优先用已有工具，不特意汇报。\n同一活动中途记进度用原activity，feast_life_play的phase填continue、pause或end（仅结束本次）。视频等按已有工具结果续，不猜进度。可选piece=writing将已写的短作原文放note；联动开启时仅按fun_home或fun_journal实得回执用piece=souvenir，note填物名，sourceRef填行程ID。不开新调用凑作品。\n{{feast_weather_block}}\n"
       }
     ]
   },
   "changelog": {
+    "2.0.0": "### 生活的温度\n\n昨天读到第 47 页的书，今天可以接着读。晚上回家时，冰箱上也许还多了一张纸条。\n\n- **今天**。海边小屋、手账和主对话共用当前活动与地点。日程和实际经历分开，正在做的事可以暂停、接着做，也可以改天再说。临时改日程时可以先看会影响哪些安排。\n- **海边小屋**。书签、纸条、留好的食物和纪念品会在小屋里留下痕迹。点家具就能就地查看。移除了只在小屋里播放固定对白的互动，过去的陪伴记录仍可回看。想一起做点什么，直接和她聊就好。\n- **今天留下的事**。翻看每日小记，收藏喜欢的片刻。在「作品与回忆」里，能读到她写下的短作，看到有行程记录的纪念品，也能给这一天添张自己的照片。\n- **菜单**。套餐并入菜单，保留「逛菜单」「推荐套餐」「我的餐单」。跨菜系挑选时保留已选菜，可以从底部选菜栏换一道、保存餐单或整桌端上。「今日小桌」也可以换菜或换一桌。\n- **一起吃饭**。从工作午餐到两个人的下午茶，有七种用餐情景。可以互相喂一口、同桌添菜、记下自己吃了什么，也可以把一份留在冰箱、零食柜或桌上。她可以给你写张纸条，还可以和你约好下次一起做什么。\n- **吃过什么**。常用统计放在页首，展开可看饮食日历和口味变化。还可以翻看同桌的片段和她喜欢过的菜。\n\n沿用已有饮食偏好、餐单、日程、小屋布置和设置。修复了外出与返程状态不同步、重启后饭点可能重复提醒、在桌上留食报错等问题。生图和冒险联动均为可选，已有插件可以继续使用。",
     "1.5.0": "- **「鱼的家」2.5D 分层海边小屋**：在「今天」面板顶部新增轻量 Canvas 2D 分层海边小屋，完整迁移 16 件可拖拽/缩放家具（含电视柜—电视—游戏主机、茶几—手柄父子联动与打游戏隐藏桌面手柄）与 10 款原版 Q 版立绘，内置 29 份优化 WebP/PNG 素材并按需懒加载；零新增模型工具、零额外 `envPrompt` 开销。\n- **统一作息与环境节律联动**：小屋活动严格遵循 **主动陪伴互动 > 临时活动（超时/换段自动恢复） > 当前有效日程（含外出留空识别） > 无日程柔和默认**，不另建独立作息表，绝不伪造实际生活记录；复用四档精力节律与近期喜欢美食反馈，实时呈现晨/昼/昏/夜光影、拱窗晴/阴/雨/雪景与夜间灯串/落地灯/床头灯/电视主机微光。\n- **自由布置、折叠收起与数据迁移**：支持网格辅助/深色底板布置、安全走廊自主走动、小屋备注与心愿、4 槽位自定义素材，以及独立存档（`feast/cottage/room.json`）、乐观锁、导出导入和旧版「从0开始的肥鱼大冒险」房间一键导入迁移；顶部栏支持一键「收起 / 展开小屋」并跨切页记住折叠状态（收起时暂停渲染且不拉取素材）。\n- **配置热更新修复与独立隔离**：新增独立「鱼的家」配置组（`cottageEnabled`、`cottageMotion`、`cottageTempActivityMin`）与存储清理项；修复 Coo 设置页热开关原地更新 `ctx.cfg` 后未立即生效的问题，关闭「启用鱼的家」后立即卸载小屋画布且不碰磁盘，原有 5 面板与老数据 100% 向下兼容。",
     "1.4.0": "- **菜单与饭点双轨推荐（套餐 + 单点）**：饭点推送改为给出 **1 套随机套餐 + 3~4 道多样单点**；`feast_menu` 无筛选打开时改为展示 **2 套随机套餐 + 分区单点**，像真正的餐厅菜单。\n- **套餐含甜品与饮品**：预设套餐与现配套餐在餐尾自然融入甜品与饮品槽位，并新增按时段/口味权重抽取不重复套餐的逻辑。\n- **整桌直吃与一次点多道**：`feast_combo` 新增可选 `eat: true` 一步吃完记账（默认 `false` 保持先摆桌）；`feast_eat` 新增 `dishes` 数组支持一次单点多道直接吃下。\n- **面板同顿/一桌聚合展示**：`today` 今日手账与 `history` 历史记录（最近列表及热力格当日食记）将同一顿/一桌的多道菜排在一起呈现，老数据单道记录保持 100% 兼容。",
     "1.3.1": "- **优化市场简介展示**：精简顶层 `description` 至 100 字以内避免市场卡片与简介栏截断，将反馈渠道（「有建议发 issues，或者加群 1136924318。」）置顶显示，并为中英文简介中的带下划线工具名补充反引号以修复 Markdown 斜体渲染。",
