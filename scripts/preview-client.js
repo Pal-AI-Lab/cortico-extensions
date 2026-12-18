@@ -1,3 +1,4 @@
+import { icon, brandMark } from './console/base/ui/icons.ts';
 // 在 Coopanion 源码目录打包。只提供窗口上下文和 WebUI 只读快照，市场由 mountWorlds 创建。
 import { createConsoleUi } from './console/base/ui/index.ts';
 import { Lifecycle } from './console/base/lifecycle.ts';
@@ -11,101 +12,196 @@ const data = JSON.parse(document.getElementById('snapshot').textContent);
 const single = data.target.startsWith('post-');
 // 稿件试排时将市场时钟定在稿件的上线时间，活动保留真实截止日期。
 globalThis.previewNow = () => single ? Date.parse(data.posts[0].starts) : data.time;
-const mode = single ? sessionStorage.getItem(data.target) || 'article' : 'layout';
 const tools = document.getElementById('tools');
 const root = document.getElementById('market');
+const layout = data.target === 'layout';
 const tr = (zh,en) => baseLanguage(LANGUAGE)==='zh' ? zh : en;
 const local = value => value?.[LANGUAGE] ?? value?.[baseLanguage(LANGUAGE)] ?? value?.en ?? value?.zh;
-function button(text,fn) {
-  const el=document.createElement('button');
-  el.textContent=text;
-  el.onclick=fn;
-  tools.append(el);
+const title = single ? local(data.posts[0].text).title : layout ? tr('发现页','Discover') : local(data.shelves[0].title);
+document.title = title+' · Coopanion';
+function add(host,tag,text) {
+  const el=document.createElement(tag);
+  if(text) el.textContent=text;
+  host.append(el);
   return el;
 }
-function select(options,value,change) {
-  const node=document.createElement('select');
-  for(const [key,label] of options) node.add(new Option(label,key,false,key===value));
-  node.onchange=()=>change(node.value);
-  tools.append(node);
+function button(host,label,action,glyph) {
+  const el=add(host,'button');
+  if(glyph) el.append(icon(document,glyph));
+  add(el,'span',label);
+  el.onclick=action;
+  return el;
 }
-const label=document.createElement('strong');
-label.textContent=data.target==='layout'?tr('发现页预览','Discover preview'):data.target;
-tools.append(label);
+function select(host,glyph,label,options,value,change) {
+  const box=add(host,'label');
+  box.title=label;
+  box.append(icon(document,glyph));
+  const node=add(box,'select');
+  node.setAttribute('aria-label',label);
+  for(const [key,text] of options) node.add(new Option(text,key,false,key===value));
+  node.onchange=()=>change(node.value);
+  return node;
+}
+const heading=add(tools,'div');
+heading.id='heading';
+heading.append(brandMark(document));
+const caption=add(heading,'div');
+add(caption,'small',single?tr('稿件预览','Post preview'):layout?tr('市场预览','Market preview'):tr('合集预览','Collection preview'));
+add(caption,'strong',title).title=title;
+const views=add(tools,'nav');
+const actions=add(tools,'div');
+actions.id='actions';
+const modes=new Map();
+let mode=single ? sessionStorage.getItem(data.target)||'article' : 'layout';
+function active(key) {
+  for(const [id,b] of modes)b.setAttribute('aria-pressed',String(key===id));
+  sessionStorage.setItem(data.target,key);
+}
 if(single){
   document.body.dataset.single='';
-  for(const [key,text] of [['article',tr('正文','Article')],['card',tr('动态卡片','Story card')],['hero',tr('头图试排','Hero test')]]){
-    button(text,()=>{sessionStorage.setItem(data.target,key);location.reload()})
-      .setAttribute('aria-pressed',String(key===mode));
-  }
+  for(const [key,text,glyph] of [
+    ['article',tr('正文','Article'),'text'],
+    ['card',tr('动态卡片','Card'),'grid'],
+    ['hero',tr('头图','Hero'),'image'],
+  ]) modes.set(key,button(views,text,()=>mount(key),glyph));
+}else if(layout){
+  const jump=select(views,'list',tr('跳转栏目','Jump to shelf'),[['',tr('跳转栏目','Jump to shelf')]],'',key=>{
+    const el=root.querySelectorAll('.sf-discover .sf-hero-stage,.sf-discover .sf-shelf')[Number(key)];
+    el?.scrollIntoView({block:'start'});
+    jump.value='';
+  });
+  let lastRows=[];
+  const watch=new MutationObserver(()=>{
+    const rows=root.querySelectorAll('.sf-discover .sf-hero-stage,.sf-discover .sf-shelf');
+    jump.disabled=!!router.route.query.story;
+    if(rows.length===lastRows.length && lastRows.every((el,i)=>el===rows[i]))return;
+    lastRows=Array.from(rows);
+    jump.length=1;
+    rows.forEach((node,i)=>jump.add(new Option(node.querySelector('.sf-shelf-title')?.textContent||tr('头图','Hero'),String(i))));
+  });
+  watch.observe(root,{childList:true,subtree:true});
 }
-if(data.target.startsWith('collection-') || (single && mode!=='hero')) document.body.dataset.focus='';
-select(data.languages.map(k=>[k,k]),LANGUAGE,k=>{
+const languages=single ? data.languages.filter(k=>data.posts[0].text[k] || k===LANGUAGE) : data.languages;
+const names=new Intl.DisplayNames([LANGUAGE],{type:'language'});
+select(actions,'globe',tr('语言','Language'),languages.map(k=>[k,names.of(k)+(single&&!data.posts[0].text[k]?' → '+names.of(baseLanguage(k)):'')]),languages.includes(LANGUAGE)?LANGUAGE:baseLanguage(LANGUAGE),k=>{
   localStorage.setItem('cortico.console.language',k);
   location.reload();
 });
-select([['',tr('自适应','Auto')],['720px','720 px'],['960px','960 px'],['1280px','1280 px']],'',v=>root.style.maxWidth=v);
+function resize(value){
+  root.style.maxWidth=value;
+  sessionStorage.setItem('preview-width',value);
+}
+const width=sessionStorage.getItem('preview-width')||'';
+resize(width);
+select(actions,'monitor',tr('内容最大宽度','Maximum width'),[['',tr('自适应','Auto')],['720px','720 px'],['960px','960 px'],['1280px','1280 px']],width,resize);
+const toggle=button(actions,'',()=>theme(document.documentElement.dataset.colorMode!=='dark'));
+toggle.id='theme';
 function theme(dark){
   const appearance = dark ? 'dark' : 'light';
   applyPalette(document, fallbackPalette(appearance), { appearance, schemeId: DEFAULT_SCHEME_ID });
   sessionStorage.setItem('preview-theme',appearance);
+  toggle.title=dark?tr('切换到浅色','Light mode'):tr('切换到深色','Dark mode');
+  toggle.setAttribute('aria-label',toggle.title);
 }
-theme(sessionStorage.getItem('preview-theme')==='dark');
-button(tr('明暗切换','Light / dark'),()=>theme(document.documentElement.dataset.colorMode!=='dark'));
-if(data.warnings.length){
-  const notes=document.createElement('details'), summary=document.createElement('summary');
-  summary.textContent=tr('提示','Notes')+' · '+data.warnings.length;
-  notes.append(summary,document.createTextNode(data.warnings.join(' · ')));
-  tools.append(notes);
+theme((sessionStorage.getItem('preview-theme')|| (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark');
+const info=add(document.body,'aside');
+info.id='notes';
+info.popover='auto';
+const details=button(actions,data.warnings.length||'',()=>info.togglePopover(),data.warnings.length?'alert':'info');
+details.title=tr('预览信息','Preview details');
+details.setAttribute('aria-label',details.title);
+add(info,'strong',details.title);
+add(info,'p',tr('离线快照 · ','Offline snapshot · ')+new Date(data.time).toLocaleString(LANGUAGE));
+if(single){
+  const post=data.posts[0];
+  add(info,'p',[post.starts,post.ends].map(t=>new Date(t).toLocaleString(LANGUAGE)).join(' – '));
+  add(info,'p',tr('头图仅供试排，实际位置由发现页布局决定。','Hero placement depends on the published layout.'));
 }
+if(!single){
+  const collections=data.shelves.filter(s=>s.type==='collection');
+  const available=new Set(collections.flatMap(s=>s.packages).filter(name=>{
+    const hit=data.packages[name];
+    return hit.kind==='world' && !hit.supersededBy;
+  }));
+  add(info,'p',tr(collections.length+' 个合集 · '+available.size+' 个可见扩展',collections.length+' collections · '+available.size+' visible extensions'));
+}
+for(const warning of data.warnings){
+  const text=warning.startsWith('No download window.') ?
+    tr('目录缺少分期统计，热门榜按周下载量预览，上升榜暂不可用。',warning) : warning;
+  add(info,'p',text);
+}
+const toast=add(document.body,'div');
+toast.id='notice';
+toast.setAttribute('role','status');
+let timer;
+function readOnly(){
+  toast.textContent=tr('离线预览中无法执行此操作','This action is unavailable offline');
+  clearTimeout(timer);
+  timer=setTimeout(()=>toast.textContent='',2400);
+}
+let router,lifecycle;
+function mount(next){
+  if(lifecycle && modes.get(next)?.getAttribute('aria-pressed')==='true')return;
+  lifecycle?.dispose();
+  root.replaceChildren();
+  mode=next;
+  if(single)active(mode);
+  document.body.toggleAttribute('data-focus',!layout && mode!=='hero');
+  document.body.toggleAttribute('data-card',single && mode!=='hero');
 
-const tags=Object.fromEntries(Object.entries(data.tags).map(([key,t])=>[key,{
-  style:t.style,label:local(t.label)||key,hint:local(t.hint),
-}]));
-const hits=Object.entries(data.packages).filter(([,p])=>single||p.kind==='world').map(([name,p])=>{
-  const text=p.locales[baseLanguage(LANGUAGE)];
-  return {...p,locales:undefined,name,displayName:text?.title||p.title,description:text?.summary||p.summary||'',
-    installed:false,links:{},keywords:[],dependents:0};
-});
-const heroes=[], stories=[];
-for(const p of data.posts){
-  const t=local(p.text);
-  const article=t.article.map(b=>b.kind==='image'?{...b,src:p.images[b.src]}:b);
-  const entry={id:p.id,package:p.package,author:p.author,title:t.title,article};
-  if(single?mode==='hero':data.heroes?.includes(p.id)){
-    heroes.push({...entry,eyebrow:t.eyebrow,subtitle:t.summary,poster:p.cover,
-      video:p.video && p.video+'#preview.webm'});
-  }else{
-    stories.push({...entry,kind:p.kind,body:t.summary,cover:p.cover,ends:p.ends});
+  const tags=Object.fromEntries(Object.entries(data.tags).map(([key,t])=>[key,{
+    style:t.style,label:local(t.label)||key,hint:local(t.hint),
+  }]));
+  const hits=Object.entries(data.packages).filter(([,p])=>single||p.kind==='world').map(([name,p])=>{
+    const text=p.locales[baseLanguage(LANGUAGE)];
+    return {...p,locales:undefined,name,displayName:text?.title||p.title,description:text?.summary||p.summary||'',
+      installed:false,links:{},keywords:[],dependents:0};
+  });
+  const heroes=[], stories=[];
+  for(const p of data.posts){
+    const t=local(p.text);
+    const article=t.article.map(b=>b.kind==='image'?{...b,src:p.images[b.src]}:b);
+    const entry={id:p.id,package:p.package,author:p.author,title:t.title,article};
+    if(single?mode==='hero':data.heroes?.includes(p.id)){
+      heroes.push({...entry,eyebrow:t.eyebrow,subtitle:t.summary,poster:p.cover,
+        video:p.video && p.video+'#preview.webm'});
+    }else{
+      stories.push({...entry,kind:p.kind,body:t.summary,cover:p.cover,ends:p.ends});
+    }
   }
+  const discover=single ? (mode==='hero'?[]:[{type:'happening',kinds:['event','story']}]) :
+    data.shelves.map(s=>({...s,title:local(s.title),subtitle:local(s.subtitle)}));
+  const routes={
+    '/api/extensions/feed':{heroes,stories,collections:[],pages:{discover}},
+    '/api/extensions/search':{hits,index:{tags,window:data.window}},
+    '/api/extensions':{dir:'',extensions:[]},
+    '/api/extensions/updates':{updates:[],errors:[]},
+    '/api/worlds':{worlds:[]},
+    '/api/worlds/layout':{layout:null},
+    '/api/capabilities':{capabilities:{worlds:true,extensions:true}},
+  };
+  window.fetch=async (url,opts={})=>{
+    const value=routes[String(url).split('?')[0]];
+    if(!value || (opts.method && opts.method!=='GET')) return new Response(null,{status:403});
+    return Response.json(value);
+  };
+  const reading = layout && new URLSearchParams(location.hash.split('?')[1]).get('story');
+  const id = mode==='article' ? data.posts[0].id : reading;
+  const story = id ? '&story='+encodeURIComponent(id) : '';
+  history.replaceState(null,'','#/world?view=market'+story);
+  lifecycle=new Lifecycle(console.error);
+  const ui=createConsoleUi({memo:{get:()=>null,set:()=>{}},overlayHost:document.body,signal:lifecycle.signal,doc:document});
+  router=new Router({win:window,confirmLeave:async()=>true,onError:console.error});
+  lifecycle.own(router.start());
+  mountWorlds({root,ui,lifecycle,signal:lifecycle.signal,router,route:router.route,
+    capabilities:{worlds:true,extensions:true},onError:console.error});
+  if(single)lifecycle.own(router.onChange(route=>active(route.query.story?'article':mode==='hero'?'hero':'card')));
 }
-const discover=single ? (mode==='hero'?[]:[{type:'happening',kinds:['event','story']}]) :
-  data.shelves.map(s=>({...s,title:local(s.title),subtitle:local(s.subtitle)}));
-const routes={
-  '/api/extensions/feed':{heroes,stories,collections:[],pages:{discover}},
-  '/api/extensions/search':{hits,index:{tags,window:data.window}},
-  '/api/extensions':{dir:'',extensions:[]},
-  '/api/extensions/updates':{updates:[],errors:[]},
-  '/api/worlds':{worlds:[]},
-  '/api/worlds/layout':{layout:null},
-  '/api/capabilities':{capabilities:{worlds:true,extensions:true}},
-};
-window.fetch=async (url,opts={})=>{
-  const value=routes[String(url).split('?')[0]];
-  if(!value || (opts.method && opts.method!=='GET')) return new Response(null,{status:403});
-  return Response.json(value);
-};
-const story=mode==='article'?'&story='+data.posts[0].id:'';
-history.replaceState(null,'','#/world?view=market'+story);
-const lifecycle=new Lifecycle(console.error);
-const ui=createConsoleUi({memo:{get:()=>null,set:()=>{}},overlayHost:document.body,signal:lifecycle.signal,doc:document});
-const router=new Router({win:window,confirmLeave:async()=>true,onError:console.error});
-lifecycle.own(router.start());
-mountWorlds({root,ui,lifecycle,signal:lifecycle.signal,router,route:router.route,
-  capabilities:{worlds:true,extensions:true},onError:console.error});
+mount(mode);
 // 保留真实按钮的占位和外观。预览只允许浏览文章、头图和货架。
 root.addEventListener('click',event=>{
   if(event.target.closest('.featureintro,.extension-get,.sf-more,.sf-lockup-main,.sf-tile-open,.sf-article-by,.sf-article-card-open')){
+    readOnly();
     event.preventDefault();
     event.stopImmediatePropagation();
   }
