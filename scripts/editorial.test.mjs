@@ -107,13 +107,13 @@ test('布局:各页列货架 id,同一个货架可以放进好几页;引用不�
     unused: { type: 'happening' },
   }, {
     heroes: ['a', 'gone'],
-    pages: { discover: ['certified', 'hot', 'missing', { type: 'happening' }], 'category:game': ['certified', 'chained'], 'category:sports': ['hot'], sidebar: [] },
+    pages: { discover: ['certified', 'hot', 'missing', { type: 'happening' }, 'hot'], 'category:game': ['certified', 'chained'], 'category:sports': ['hot'], sidebar: [] },
   }, (_, { layout, errors, used }) => {
     assert.deepEqual(layout.heroes, ['a']);
     assert.deepEqual(layout.pages, { discover: ['certified', 'hot'], 'category:game': ['certified', 'chained'] });
     assert.deepEqual([...used].sort(), ['certified', 'chained', 'hot', 'rated']);
-    // gone、missing、写在页面里的货架、chained 的 fallback 又有 fallback、sports 不是类别、sidebar
-    assert.equal(errors.length, 6, errors.join('\n'));
+    // gone、missing、写在页面里的货架、chained 的 fallback 又有 fallback、sports 不是类别、sidebar、同一页放两次的 hot
+    assert.equal(errors.length, 7, errors.join('\n'));
   });
 });
 

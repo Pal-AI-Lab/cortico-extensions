@@ -470,6 +470,7 @@ export function readLayout(file, { posts, shelves }) {
     (Array.isArray(ids) ? ids : []).forEach((id, i) => {
       const at = `${where}: pages.${page}[${i}]`;
       if (typeof id !== 'string') { errors.push(`${at}: a page lists shelf ids (files in editorial/shelves/)`); return; }
+      if (pages[page].includes(id)) { errors.push(`${at}: shelf "${id}" is already on this page`); return; }
       const shelf = shelves.get(id);
       if (!shelf) { errors.push(`${at}: shelf "${id}" is not usable`); return; }
       if (shelf.fallback) {

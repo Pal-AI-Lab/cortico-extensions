@@ -231,7 +231,7 @@ ffmpeg -i shot.png -vf "scale='min(1760,iw)':'min(1120,ih)':force_original_aspec
 
 - `heroes`:放进头图轮播的稿子,**不分先后**:客户端每次进发现页随机排,在上的超过 10 张时随机挑 10 张。稿子要合格且在上线时间里才显示;放进头图的稿子不再出现在「正在发生」里。头图只在发现页。
 - 兜底头图在客户端里内置(介绍扩展市场和怎么投稿),一张开发者头图都没有在上时显示,断网时也有;这里不用配。
-- `pages`:`discover` 是发现页,`category:<类别 id>` 是分类页里点进某个类别后的页。类别 id:`chat`(聊天与社交)、`game`(玩游戏)、`streaming`(直播间)、`companion`(伴你身边)、`media`(语音与视频)、`creative`(艺术创作)、`web`(上网冲浪)、`computer`(电脑与应用)、`diagnostics`(诊断与维护)、`other`(其他)。没写的类别页,客户端按类别给默认的三排:热门、上升最快、新品。
+- `pages`:`discover` 是发现页,`category:<类别 id>` 是分类页里点进某个类别后的页。类别 id:`chat`(聊天与社交)、`game`(玩游戏)、`streaming`(直播间)、`companion`(伴你身边)、`media`(语音与视频)、`creative`(艺术创作)、`web`(上网冲浪)、`computer`(电脑与应用)、`diagnostics`(诊断与维护)、`other`(其他)。没写的类别页,客户端按类别给默认的三排:热门、上升最快、新品。同一个货架可以放进好几页,但一页里只能放一次。
 - 货架放进类别页不会自动只剩这个类别的包:想要「这个类别的热门」,写一个 `query.category` 是这个类别的 `packages` 货架。
 
 ## 模板
