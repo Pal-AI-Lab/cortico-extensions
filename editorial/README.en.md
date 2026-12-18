@@ -25,7 +25,8 @@ The sync runs every 30 minutes. After a merge into main, the next sync publishes
 2. Write `post.json`, `zh.md` and `en.md` in the formats below, replace `cover.webp` with your own, and add `video.webm` and `images/` if you want them. The pictures and video in the template are examples only; do not submit them as they are.
 3. Check it locally: `node scripts/check-post.mjs editorial/posts/<id>` (checking a video needs ffmpeg).
 4. Open a PR and fill in the template. One post per PR, touching only your own directory. The PR check validates every item; when it fails, the problems are marked on the files. Fix them and push again.
-5. Editors review the content, your rights to it and every external link against the [review standards](#review-standards), and decide whether the post goes into the hero carousel. The merge time is the go-live time of a post without `starts`.
+5. In the **Check editorial PR** run, download `market-preview`, extract it and open `post-<id>.html`. Check the article, card and trial hero. [Local preview and language fallback](../scripts/preview/README.md#english).
+6. Editors review the content, your rights to it and every external link against the [review standards](#review-standards), and decide whether the post goes into the hero carousel. The merge time is the go-live time of a post without `starts`.
 
 **What you may change**: a developer's PR may only add or change files in `editorial/posts/<id>/`. Collections, the layout, scripts and other directories are kept by the market team, and the PR check rejects changes to them.
 
