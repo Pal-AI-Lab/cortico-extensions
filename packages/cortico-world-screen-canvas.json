@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "name": "cortico-world-screen-canvas",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "screen_canvas_draw",
+        "description": "在主屏上方的透明屏幕画布上画图，用户会立刻看到（覆盖层鼠标穿透，不挡操作）。画会留到自动清空、撤销或清空。\n坐标是 0–1000 的归一化网格，铺满主屏的工作区：x 从左到右、y 从上到下。屏幕不是正方形，网格会随屏幕宽高拉伸。\n一次调用可以画多个图元：先把整幅画的轮廓、细节和文字想好，按从底到上的顺序放进 elements。\n一个图元对象；用 kind 选类型。 path 需要 points（2–400 个 [x,y]），可选 closed（闭合）、fill； line、arrow 需要 from 和 to（两个 [x,y]）； rect、ellipse 需要 x、y、w、h（左上角与宽高，w/h > 0；rect 可选 radius）； dot 需要 x、y，可选 r（默认 8）； text 需要 x、y、text，可选 size（默认 48）、bold（默认 true）、align（left/center/right）。 通用样式：color（描边/文字颜色，颜色名或 #rrggbb；默认线是 #ff4f8b、文字是 #fff7d6；color:\"none\" 可关掉描边）、fill（填充色，省略或 \"none\" 表示只描边）、width（线宽，默认 6）、opacity（0–1，默认 1）。 width、size、r、radius、w、h 都使用同一套网格单位。\n自动清空：用 clearAfterSeconds 决定这幅画停多久（秒；0 = 不自动；一般 30–180 秒，用户明确要保留时才设 0）。不用用户再开口，到点画布会自己消失；不传就沿用当前设置，也可以稍后用 screen_canvas_set_auto_clear 改时间。\n画完可以再用 pet_say 说一句；不要把坐标和每个图元念给用户听。\n例：elements=[{\"kind\":\"ellipse\",\"x\":380,\"y\":250,\"w\":240,\"h\":240,\"fill\":\"#ffe66d\",\"color\":\"#ff8c42\",\"width\":9},{\"kind\":\"dot\",\"x\":455,\"y\":355,\"r\":14,\"color\":\"#3b2b55\"},{\"kind\":\"dot\",\"x\":545,\"y\":355,\"r\":14,\"color\":\"#3b2b55\"},{\"kind\":\"path\",\"points\":[[445,420],[480,450],[520,450],[555,420]],\"color\":\"#3b2b55\",\"width\":9},{\"kind\":\"text\",\"x\":500,\"y\":520,\"text\":\"今天也要开心\",\"size\":42,\"align\":\"center\"}]。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "elements": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "description": "一个图元对象；用 kind 选类型。 path 需要 points（2–400 个 [x,y]），可选 closed（闭合）、fill； line、arrow 需要 from 和 to（两个 [x,y]）； rect、ellipse 需要 x、y、w、h（左上角与宽高，w/h > 0；rect 可选 radius）； dot 需要 x、y，可选 r（默认 8）； text 需要 x、y、text，可选 size（默认 48）、bold（默认 true）、align（left/center/right）。 通用样式：color（描边/文字颜色，颜色名或 #rrggbb；默认线是 #ff4f8b、文字是 #fff7d6；color:\"none\" 可关掉描边）、fill（填充色，省略或 \"none\" 表示只描边）、width（线宽，默认 6）、opacity（0–1，默认 1）。 width、size、r、radius、w、h 都使用同一套网格单位。",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "path",
+                      "line",
+                      "arrow",
+                      "rect",
+                      "ellipse",
+                      "dot",
+                      "text"
+                    ],
+                    "description": "图元类型。不同 kind 需要不同字段：path→points；line/arrow→from/to；rect/ellipse→x/y/w/h；dot→x/y；text→x/y/text。"
+                  },
+                  "points": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 400,
+                    "items": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "description": "path 的顶点，依顺序连接，[[x,y], …]。"
+                  },
+                  "from": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number"
+                    },
+                    "description": "line/arrow 的起点 [x,y]。"
+                  },
+                  "to": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number"
+                    },
+                    "description": "line/arrow 的终点 [x,y]。"
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "rect/ellipse 左上角的 x；dot 中心的 x；text 起点的 x。"
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "rect/ellipse 左上角的 y；dot 中心的 y；text 起点的 y。"
+                  },
+                  "w": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 2000,
+                    "description": "rect/ellipse 的宽（网格单位）。"
+                  },
+                  "h": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 2000,
+                    "description": "rect/ellipse 的高（网格单位）。"
+                  },
+                  "r": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 200,
+                    "description": "dot 的半径，默认 8。"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500,
+                    "description": "rect 的圆角，默认 0。"
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "text 的正文，可用 \\n 换行。"
+                  },
+                  "size": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 240,
+                    "description": "text 的字高，默认 48。"
+                  },
+                  "bold": {
+                    "type": "boolean",
+                    "description": "text 是否加粗，默认 true。"
+                  },
+                  "align": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ],
+                    "description": "text 的水平对齐，默认 left。"
+                  },
+                  "color": {
+                    "type": "string",
+                    "description": "描边或文字颜色，默认描边 #ff4f8b、文字 #fff7d6；\"none\" 表示不描边。"
+                  },
+                  "fill": {
+                    "type": "string",
+                    "description": "填充色；省略或 \"none\" 表示只描边。"
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 80,
+                    "description": "描边线宽，默认 6。"
+                  },
+                  "closed": {
+                    "type": "boolean",
+                    "description": "path 是否闭合，默认 false。"
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "整块的不透明度，默认 1。"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "description": "要追加到画布上的一组图元，按数组顺序叠放。"
+            },
+            "clearAfterSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3600,
+              "description": "画完后多少秒自动清空（0 = 不自动；一般 30–180）。设置会保存为之后的默认；不传则沿用当前设置。"
+            }
+          },
+          "required": [
+            "elements"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "在桌面透明画布上绘制一批图元，并可指定自动清空的秒数。",
+          "en": "Draws a batch of shapes, lines and text on a transparent desktop canvas, optionally with a self-clear delay."
+        }
+      },
+      {
+        "name": "screen_canvas_set_auto_clear",
+        "description": "设置屏幕画布停笔后自动清空的秒数。用户不必再开口：到点画布会自己清空并收起；已有的画会立刻按新时间从此刻重新计时，之后新画的也会沿用。建议主动设 30–180 秒（简单涂鸦 15–30 秒，细节多可以给 2–3 分钟）；0 表示不自动清空，只在用户明确要保留时用。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "seconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3600,
+              "description": "自动清空的秒数；0 = 不自动清空。"
+            }
+          },
+          "required": [
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "设定屏幕画布的自动清空倒计时。",
+          "en": "Sets the countdown after which the screen canvas clears itself."
+        }
+      },
+      {
+        "name": "screen_canvas_undo",
+        "description": "撤销最近的一次 screen_canvas_draw 调用画下的整批图元（不是单笔），可连撤几步。画布因此变空时覆盖层会收起。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "要撤销的绘制步骤数，默认 1。"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "撤销最近的一批或几批屏幕画布图元。",
+          "en": "Undoes the last one or several batches on the screen canvas."
+        }
+      },
+      {
+        "name": "screen_canvas_clear",
+        "description": "清空屏幕画布上的全部绘制，并收起覆盖层。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "清空屏幕画布上的所有图并关闭覆盖层。",
+          "en": "Clears the whole screen canvas and closes the overlay."
+        }
+      },
+      {
+        "name": "screen_canvas_state",
+        "description": "查看屏幕画布状态（覆盖层是否已连接、画布像素尺寸、已画图元/步骤数、自动清空秒数与还剩多久）。要画东西时不必先调用它。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "tags": [
+          "read",
+          "snapshot"
+        ],
+        "summary": {
+          "zh": "报告屏幕画布是否连接、已有多少图元与步骤，以及自动清空倒计时。",
+          "en": "Reports whether the screen canvas is connected, how many shapes and steps it holds, and its time remaining."
+        }
+      }
+    ],
+    "events": []
+  },
+  "changelog": {
+    "0.1.0": "- 第一个版本：World 扩展「屏幕画布」。\n- 四个工具：`screen_canvas_draw`、`screen_canvas_undo`、`screen_canvas_clear`、`screen_canvas_state`。\n- 跨平台方案：复用 Coopanion 自带的 Electron 透明置顶窗口宿主（`CORTICO_DESKTOP_PET_HOST`），\n  页面用 Canvas 2D 画图，本地 HTTP + SSE 传状态；没有原生依赖。\n- 7 种图元：path、line、arrow、rect、ellipse、dot、text；按 draw 调用批次撤销。\n- 透明、置顶、鼠标穿透；有画才打开窗口，超时（默认 180 秒）自动清空并收起。\n- WebUI 面板：查看连接状态、撤销一步、清空、保存自动清空时间。\n- `publish.sh`：npm 发布预检、dry-run、2FA / token、发布后按 Coopanion 的方式确认 `cortico-world` 检索。\n- AI 可以自己定自动清空时间：`screen_canvas_draw` 新增 `clearAfterSeconds`，并新增 `screen_canvas_set_auto_clear` 工具（0 = 不自动）；`screen_canvas_state` 回传 `clearAt` / `clearInSeconds`。AI 不需要等用户再开口，到点画布会自行清空并收起。"
+  }
+}
