@@ -3,7 +3,7 @@
 //   node <目标分支>/scripts/check-editorial.mjs --pr <PR 检出目录> --changed <改动文件列表>
 //
 // 环境变量:AUTHOR_ASSOCIATION(OWNER / MEMBER / COLLABORATOR 算官方)、PR_AUTHOR(PR 作者的 GitHub 账号)。
-// 开发者只能改 editorial/posts/<id>/ 下的文件;官方还能改合集与布局。改到的稿子、合集与布局逐条校验,
+// 开发者只能改 editorial/posts/<id>/ 下的文件;官方还能改货架与布局。改到的稿子、货架与布局逐条校验,
 // 错误写成 PR 文件上的标注并让检查失败;提醒只写进摘要。
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

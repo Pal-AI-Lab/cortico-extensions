@@ -94,15 +94,15 @@ export const POST_LIMITS = {
 };
 export const POST_KINDS = ['story', 'event'];
 /**
- * 货架类型(editorial/shelves/<id>.json)。内容从哪来:happening 是开发者的稿子(加上自动的「更新」卡);
+ * 货架类型(editorial/shelves/<id>.json)。内容从哪来:happening 是开发者走 PR 投的稿子(不自动生成,没有在上的稿子时整排不显示);
  * collection 是编辑挑的包;packages 与 chart 由数据自动算出。
  */
 export const SHELF_TYPES = ['happening', 'collection', 'packages', 'chart'];
 export const CHARTS = ['hot', 'rising', 'new', 'rated'];
 /** 一排包的样式:两行小条、大卡片、带名次的三行小条。 */
 export const SHELF_STYLES = ['lockups', 'tiles', 'ranked'];
-/** 「正在发生」里的条目种类:开发者的介绍、活动、自动的版本更新。 */
-export const HAPPENING_KINDS = ['story', 'event', 'update'];
+/** 「正在发生」里的条目种类:就是稿子的种类(介绍、活动)。市场不自动生成条目。 */
+export const HAPPENING_KINDS = POST_KINDS;
 const TINT = /^#[0-9a-fA-F]{6}$/;
 
 /** 包能不能被编辑内容引用:在市场里、没被拉黑、不带警示标签。返回原因,能用时是空串。 */
