@@ -2,8 +2,24 @@
   "schema": 1,
   "name": "coopani-world-life",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/940",
-  "total": 50,
+  "total": 52,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BOYcq",
+      "author": "Paper-Plane-ddd",
+      "avatar": "https://avatars.githubusercontent.com/u/78138159?s=64&v=4",
+      "body": "模拟鱼生已更新到 3.4.1 并重启，官方 Hub 的信箱问题仍然存在。12 月 19 日 21:40，桌宠给已有街坊发信，等待约 18 秒却提示「没找着……街坊」，紧接着查询同城街坊又等待约 10 秒并返回「Hub v1 连接超时」，信没有发出。此前 12 月 15 日也出现过同样的街坊查询超时，稍后重试又恢复正常。\n\n更新后我在 23:26 用现有鉴权仅做只读 GET 复测：按信箱读取的方式，每轮同时请求会话列表（超时 4 秒）和街坊名录（超时 10 秒），共测 5 轮，有 4 轮会话列表超过 4 秒被中止，其中 1 轮街坊名录也超过 10 秒；只有 1 轮全部成功。接口正常时约 0.5～1.4 秒可返回 HTTP 200、ok: true，并不是令牌失效或 DNS 问题，而是响应时间波动很大，经常超过当前客户端超时。\n\n请排查能否适当放宽信箱只读接口的超时并增加有限重试。另外两点也请一并确认：收件人查询超时时，发信会等待约 18 秒却误报「查无此人」；信箱刷新失败时界面没有错误提示，可能继续展示旧缓存。希望超时能如实提示，而不是被当成联系人或信箱为空。",
+      "createdAt": "2026-12-19T15:38:44Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BOYdA",
+          "author": "fateSSD",
+          "avatar": "https://avatars.githubusercontent.com/u/120785478?s=64&v=4",
+          "body": "ok，我再看看",
+          "createdAt": "2026-12-19T15:39:52Z"
+        }
+      ]
+    },
     {
       "id": "DC_kwDOVLPtGM4BOQIU",
       "author": "ylzqq",

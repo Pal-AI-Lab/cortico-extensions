@@ -2,8 +2,31 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 137,
+  "total": 140,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BOYPk",
+      "author": "YuukiTanuku",
+      "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
+      "body": "不知道日语和中文混讲的时候会只说日语这个问题能不能解决",
+      "createdAt": "2026-12-19T14:51:35Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BOYQg",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "是不是语言那里开了“日语”呢？如果确有问题希望能给出复现方式",
+          "createdAt": "2026-12-19T14:55:15Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BOYTw",
+          "author": "YuukiTanuku",
+          "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
+          "body": "@wocwang \n\n**版本**：`@wocwang/cortico-world-gpt-sovits-for-coopanion` 0.13.6  \n**配置**：`textLang: auto`，`voiceModel: v2ProPlus`，自定义音色 Roxy3.0（日语参考）\n\n**现象**：同一段文本里中日文混排时，只要出现假名，整段就会按日语读，中文部分也被日语音素读成日语；纯中文才会正常读中文。桌宠的 `sovits_speak` 和 QQ 的 HTTP 语音路径都会这样。\n\n**定位**：\n- `src/speech-text.ts` 的 `synthLangFor()` 先检测假名，只要有假名就返回 `ja`，然后才检查汉字。\n- `src/world.ts` 的 `request()` 对一次 `sovits_speak` 的整段 text 只计算一个 `textLang`。\n- `sovits_speak` 工具没有按次指定语言的参数。\n- CHANGELOG 0.9.9 提到 `auto` 改成按整行判断，确实避免了中文片段被判成日语，但这样中日混排时整段都会被当成日语。\n\n**能不能加一个混合模式**：按句、标点或语言连续段切开，每段用各自的 `text_lang` 合成后顺序拼接；或者给 `sovits_speak` 增加可选的 `lang` 参数，允许分段指定。中日共用汉字带来的歧义，至少按句切分或手动标记就行。之前上游的 `auto` 曾把「主人，」「五十块」这类中文误判成日语，所以不建议直接退回上游 `auto`；想请作者在现有按行判定之上补一层分段。\n\n---\n\nGitHub Issues 页：https://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/issues\n\n我这边没动扩展文件，保持原样。",
+          "createdAt": "2026-12-19T15:08:18Z"
+        }
+      ]
+    },
     {
       "id": "DC_kwDOVLPtGM4BN4CO",
       "author": "wocwang",

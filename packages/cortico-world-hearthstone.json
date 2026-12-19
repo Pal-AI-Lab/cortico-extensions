@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-hearthstone",
-  "version": "2.0.5",
+  "version": "2.1.0",
   "describe": {
     "tools": [
       {
@@ -535,6 +535,45 @@
           "zh": "双模式本地查卡：检索传统卡牌与战棋随从/酒馆法术/畸变/饰品/任务/伙伴精确文本。",
           "en": "Unified offline card & Battlegrounds mechanic lookup."
         }
+      },
+      {
+        "name": "hearthstone_learning",
+        "description": "【仅传统对战使用】Local match learning and play-style profile. Records are kept on this machine only: no chat text, no opponent nickname/BattleTag, no account credentials, no upload. Actions: status (default) shows whether learning is enabled, how many eligible full matches were observed since enabling, how many preferences/strategy routes are qualified, and recent games (time, classes, result, turns, gameId; no nicknames); evidence shows the actual counts, thresholds, grouping keys (user/mode/deck fingerprint/opponent class/version), and notes on excluded or isolated buckets; review shows one factual advice-vs-action divergence and one next-time suggestion for the latest or given game; exclude / include hide or restore one game by gameId and recompute immediately (the stored fact stays); rebuild recomputes aggregates from retained facts; clear requires confirm=true twice within 30 seconds (first call only arms confirmation; without it only returns a prompt). Samples require at least 5 distinct games in the same scenario and a 70% share for a preference; strategy routes need at least 10 games and are observational only. If no sample reaches the threshold, nothing is injected into advice.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "status",
+                "evidence",
+                "review",
+                "exclude",
+                "include",
+                "rebuild",
+                "clear"
+              ],
+              "description": "Operation to perform. Defaults to status."
+            },
+            "gameId": {
+              "type": "string",
+              "description": "For exclude/include/review: the stable game id shown by status (hashed, no player names)."
+            },
+            "confirm": {
+              "type": "boolean",
+              "description": "For clear: must be true to actually clear all learning data; without it only shows a confirmation prompt."
+            }
+          }
+        },
+        "tags": [
+          "read",
+          "write"
+        ],
+        "summary": {
+          "zh": "对局学习与打法画像：查看学习状态/依据、复盘对照、按 gameId 排除或恢复、重算与二次确认清空（本地保存，不含聊天全文/昵称）。",
+          "en": "Local match learning and play-style profile: status/evidence/review, exclude or restore a game by id, rebuild, and confirmed clear."
+        }
       }
     ],
     "events": [
@@ -681,6 +720,7 @@
     ]
   },
   "changelog": {
+    "2.1.0": "- 默认开启本地对局学习，只观察启用后从开局跟到结束的传统对战。相同场景至少 5 局且同一选择占比达到 70% 才提示偏好。至少两条路线各满 10 局才展示战绩，供观察参考。\n- 复盘区分已投递建议、可核实的操作前播报和实际动作。用 `hearthstone_learning` 查看依据、按局复盘、排除或恢复样本、重算统计。\n- 面板可暂停、查看依据或二次确认清空。暂停保留记录，停止采集和引用。默认滚动保留 200 局，学习记录不保存聊天原文、昵称或账号。",
     "2.0.5": "- 修正奥秘计数。光环、仪式和咒符进入 SECRET 区时不再被误报为奥秘。光环单独展示，未知奥秘仍保留计数。\n- 正常结算和重启补报的 `hearthstone.game.end` 都附带实际动作记录。复盘和播报按实体区分同名牌，不把出牌建议当成已执行动作，也不凭对手认输猜测胜因。",
     "2.0.4": "- **双模式英雄技能全量记忆与实时透出**（`tools/build-card-catalog.mjs`、`src/card-catalog.ts`、`src/bg-engine.ts`、`src/guardrails.ts`、`src/parser.ts`、`src/advice.ts`）：\n  - `build-card-catalog.mjs` 依据 `heroPowerDbfId`（含皮肤父卡继承 `battlegroundsSkinParentId` / `skinParentId`）为战棋英雄与传统基础英雄 / 英雄牌补齐 `heroPowerId / heroPowerName / heroPowerCost / heroPowerText`，同步补全传统 `HERO_POWER` 词条并清洗 `{0}` / `d2` / `+a1` 占位符，重建 `src/data/` 双模式卡库（`build=258741`：战棋 `5041` 张 + 传统 `7794` 张）。\n  - `hs_lookup_card` 查英雄直接返回完整技能名、费用与效果，不再返还「本地卡库未收录该效果」。\n  - 酒馆战棋 `hearthstone.bg.hero_select` 为全部候选英雄逐行附带技能描述；招募快照 `renderBgBoard()` 实时读取当前激活 `HERO_POWER`（兼容阮大师每回合换技能）并展示技能描述。\n  - 传统对战 `PowerLogParser` 为 `HERO_POWER` 补上卡库文本兜底，并在 `renderAdvice` 与 `buildModelPrompt` 中展示。\n- **传统对战出牌引擎优化**（`src/advice.ts`）：\n  - `drawShouldYield()` 增加满手牌防爆牌（`handSize >= 9` 或打出后超 `10` 张）与残牌库防疲劳（`deckCount <= 4`）判定，命中后纯抽牌降级为 `3.1`，不再挤进「按费打」或在 9–10 手牌硬推「谦恭审判 / 龙鳞军备」。\n  - AOE 战吼随从（如「时间流具象」）退出单解战吼 `1.2` 提权，归回清场档（`rank = 3`）；`recommend()` 生效 `opts.avoid` 避牌降权，不再连续多回合强推已拒打牌。\n  - 存在同档且恰好用满当前水晶的非硬币动作时优先不烧硬币；空场时给友方随从加圣盾 / `+3/+3` 的非嘲讽突袭随从（如「诺兹多姆，青铜守护巨龙」）降权至 `2.4`，让位于正常站场随从。\n- **酒馆战棋快照清理与节奏铁律收紧**（`src/bg-engine.ts`、`ENV_PROMPT.md`）：\n  - 未凑齐 5 个种族时 `renderBgBoard()` 标注 `种族(仅已读出 N/5，其余随对局补全)`；`stripStaticCounter()` 清洗 `（还剩N个/张/次！）` 与 `BG_OldGod` 未展开数字噪声。\n  - `ENV_PROMPT.md` 收紧战棋经济、7 格买怪算账、严禁留币下轮与中后期体系协同铁律（`3269` 字，零禁用代词）。\n- **测试与实机回放**（`test/hero-power-and-advice.test.mjs`）：\n  - 单元测试 `615` 项运行（`613` 通过、`0` 失败、`2` 跳过）；`verify-world.mjs` `37/37` 通过；2026-12-06 真实 `Power.log`（4 局天梯圣骑士 + 2 局战棋）回放全部验证对齐。",
     "2.0.3": "- **修复传统对战 / 竞技场我方与对手身份及先后手绑反**（`src/parser.ts`、`src/mode-router.ts`）：\n  - `ModeRouter` 在 `DETECTING`、`ACTIVE_CONSTRUCTED` 及 `RECOVERING(constructed)` 状态下放行 `PowerTaskList.` 的 `CURRENT_PLAYER/FIRST_PLAYER=1` 玩家名绑定行给 `scanNameBinding()`（战棋仍严格过滤）。\n  - `PowerLogParser.scanGameMeta()` 同步读取 `GameState.DebugPrintGame()` 权威 `PlayerID=..., PlayerName=...` 绑定，且 `scanNameBinding()`、`onPlayerNameTag()` 与 `applyTag()` 增加防抢占校验，避免后手方在自己回合首露名字时反向抢占先手位导致整局回合提醒与胜负颠倒。\n- **修复第 21 回合起回合提醒永久哑火**（`src/turn-event.ts`）：\n  - `isActionable()` 期望水晶上限修正为 `Math.min(10, Math.ceil(turn / 2))`，不再因第 21 回合起 `expectedMax >= 11` 永远大于常规 10 水晶上限而无限推迟事件投递。\n- **修复「回溯时间线」`RESET_GAME` 后实体 ID 复用产生的幽灵嘲讽**（`src/parser.ts`）：\n  - `FULL_ENTITY - Creating ID=...` 创建实体前先删除同 ID 旧实体记录，防止服务器在 `RESET_GAME` 后复用旧 ID 创建无 `CARDTYPE` 实体时残留阵亡随从的 `MINION`/`TAUNT` 标签。\n- **回归测试与验证**（`test/mode-router.test.mjs`、`test/turn-event.test.mjs`、`test/parser.test.mjs`）：\n  - 补充 `ModeRouter` 先后手名字绑定（含 `PowerTaskList` 与纯 `GameState` 兜底）、21–44 回合满费提醒不推迟、`RESET_GAME` 复用 ID 无幽灵随从 3 组单测。\n  - 全量单测 `610` 项运行，`608` 通过、`2` 跳过、`0` 失败；`verify-world.mjs` `37/37` 通过；今晚真实 3 局 `Power.log` 回放先后手回合、胜负判定、第 20–44 回合提醒与 `TIME_000tb` 幽灵清零全部对齐。",
