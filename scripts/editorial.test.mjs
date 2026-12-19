@@ -79,6 +79,8 @@ test('货架:每个文件一个货架,合集的包写在货架里;不合格的�
     certified: { type: 'packages', title: { zh: 'Coo 认证', en: 'Coo Certified' }, style: 'tiles', tint: '#3F7CFF', color: '#2457D6', query: { certified: true } },
     'games-rising': { type: 'packages', title: { zh: '游戏', en: 'Games' }, query: { category: 'game', tags: ['game'], sort: 'rising', limit: 6 } },
     events: { type: 'happening', kinds: ['event'], title: { zh: '限时活动', en: 'Events' } },
+    // 市场不自动生成「正在发生」的条目,没有 update 这一种
+    updates: { type: 'happening', kinds: ['update'] },
     hot: { type: 'chart', chart: 'hot', fallback: 'rated' },
     rated: { type: 'chart', chart: 'rated' },
     few: { type: 'collection', title: { zh: '少', en: 'Few' }, packages: ['p1', 'gone'] },
@@ -94,8 +96,9 @@ test('货架:每个文件一个货架,合集的包写在货架里;不合格的�
     assert.deepEqual(shelves.get('certified'), { type: 'packages', style: 'tiles', query: { certified: true }, title: { zh: 'Coo 认证', en: 'Coo Certified' }, tint: '#3f7cff', color: '#2457d6' });
     assert.deepEqual(shelves.get('games-rising').query, { category: 'game', tags: ['game'], sort: 'rising', limit: 6 });
     assert.deepEqual(shelves.get('hot'), { type: 'chart', chart: 'hot', style: 'ranked', fallback: 'rated' });
-    // few(不到 3 个包)、nope、sports、没标题、red、spotlight、大写的文件名
-    assert.equal(errors.length, 7, errors.join('\n'));
+    // updates、few(不到 3 个包)、nope、sports、没标题、red、spotlight、大写的文件名
+    assert.equal(errors.length, 8, errors.join('\n'));
+    assert.match(errors.join('\n'), /updates\.json: kinds is a list of story, event/);
     assert.match(warnings.join('\n'), /picks\.json: "gone" is not in the market, left out/);
   });
 });

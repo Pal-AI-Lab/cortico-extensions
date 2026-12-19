@@ -77,7 +77,6 @@ for (const [name, p] of Object.entries(catalog.packages).sort(([a], [b]) => a.lo
     screenshots: screenshots?.length ? screenshots : undefined,
     screenshotColors: screenshots?.some((s) => tone(s)) ? screenshots.map((s) => tone(s) ?? '') : undefined,
     summary: p.summary,
-    notes: p.changelog?.versions.includes(p.version) || undefined,
     detail: hashOf(detail),
   }));
   stats.packages[name] = clean({

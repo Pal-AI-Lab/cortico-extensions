@@ -8,7 +8,7 @@ The market's Discover page opens with a hero carousel, followed by rows of shelv
 |---|---|---|---|
 | **Submitted** | Developers send a PR (`posts/`); the market team reviews it | Published by the next sync after the merge | The hero carousel (the market team picks from posts) and "Happening now" |
 | **Editor-picked** | The market team picks packages (collection shelves in `shelves/`); developers can ask to join by opening an issue | Same | Collection shelves, drawn as compact rows, large cards or a ranked list |
-| **Automatic** | Computed from market data; the market team only decides whether and where a shelf appears | Recomputed on every sync | Charts, rows picked by a query (such as "Coo Certified" or "Games on the rise"), and the update cards in "Happening now" |
+| **Automatic** | Computed from market data; the market team only decides whether and where a shelf appears | Recomputed on every sync | Charts, rows picked by a query (such as "Coo Certified" or "Games on the rise"). Posts always come from developers; the market never makes them up |
 
 | Directory / file | Kept by | Contents |
 |---|---|---|
@@ -192,7 +192,7 @@ Each shelf is one file, `shelves/<id>.json`; the file name is the shelf id (lowe
 
 | `type` | Source | Other fields | Contents |
 |---|---|---|---|
-| `happening` | Submitted + automatic | Optional `kinds`: some of `story` / `event` / `update` | Happening now: posts (except hero posts) and releases with notes from the last two weeks |
+| `happening` | Submitted | Optional `kinds`: some of `story` / `event` | Happening now: posts from developers (except those in the hero carousel). Nothing is generated; with no live post the row is left out |
 | `collection` | Editor-picked | `title` (required), `packages` (at least 3 usable) | A collection: a hand-picked row of packages, in the order written |
 | `packages` | Automatic | `title` (required), `query` | Picked by a query: `query.category` (the packages of one category; ids below), `tags` (has all these tags), `certified`, `official` (when true, only certified / official ones), `sort` (ordered like which chart, default `hot`), `limit` (3–30, default 9). "See all" opens the catalog with the same filters |
 | `chart` | Automatic | `chart`: `hot` / `rising` / `new` / `rated` | The top of a chart; "See all" opens the charts page |
