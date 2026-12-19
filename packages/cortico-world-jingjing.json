@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-jingjing",
-  "version": "0.2.81",
+  "version": "0.2.82",
   "describe": {
     "tools": [
       {
@@ -138,7 +138,7 @@
       },
       {
         "name": "jjxy_actions",
-        "description": "需要知道可执行动作时查一次，传type只查该动作。已有有效参数直接用，不重复查。商会按名称或编号查单价用 type=trade,query=物品名。",
+        "description": "需要知道可执行动作时查一次，传type只查该动作。藏经阁借阅用 type=sect_manage，op=library_borrow，从 jjxy_observe sections=[sect] 取实际 scrollId。已有有效参数直接用，不重复查。商会按名称或编号查单价用 type=trade,query=物品名。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -702,6 +702,7 @@
     ]
   },
   "changelog": {
+    "0.2.82": "藏经阁借阅提供可执行参数，保留当前活动和权限校验。同步游戏工具和藏书查询，继续沿用宿主会话管理。",
     "0.2.81": "在交接后刷新首次观察，明确显示当前无道侣、无在籍师父等状态。修士保留往日印象，不从旧称呼推断当前身份。",
     "0.2.80": "师徒、道侣、宗门身份、盟友和擂台报名由插件从游戏同步。AI 自己判断人物关系和承诺，只在重要变化时按条更新。日常行动、交接、首次读取和重复内容不再自动创建或改写主观笔记。",
     "0.2.79": "单独查询功法分区（sections=[\"methods\"]）可读取本人的主修、辅修、已学神通、装配、熟练度和持有的玉简。需要全部条目可指定 detail=full。按名称查询功法效果和学习条件仍用功法指南。",

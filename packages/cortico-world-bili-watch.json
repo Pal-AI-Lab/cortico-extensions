@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-bili-watch",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "describe": {
     "tools": [
       {
@@ -1151,6 +1151,7 @@
     ]
   },
   "changelog": {
+    "0.5.5": "**紧急修复 `0.5.4` 打开设置窗口或保存配置时主进程物理内存（RSS）飙升并导致卡死的问题。**\n\n- **消除 500ms 状态灯轮询引发的 C++ ICU 堆外内存暴涨**：`buildWebUi()` 在打开设置页期间会被宿主每 500ms 调用一次；`0.5.4` 在其中调用的 `world.service.status()` 会重复遍历 `outbox` 并每次 `new Intl.DateTimeFormat(...)`，导致大量 C++ 堆外时区格式化对象绕过 V8 GC 快速堆积。现改为新增 `src/core/date-key.ts` 按时区缓存复用 `Intl.DateTimeFormat`，且 `buildWebUi()` 改为调用零克隆、零 SQLite 的 `store.queuedCount()`。\n- **优化配置保存与状态查询热路径**：`panelInvoke('save')` 前置短路直接落盘返回，不再做无关的全量面板统计；`BiliService.status()` 改为单次遍历 `outbox` 完成今日各账本与草稿统计（压测显示 10 秒轮询的 RSS 增量由 `+320.5 MB` 降至 `+0.0 MB`，耗时由 `1334 ms` 降至 `0.4 ms`）。\n\n验证：`pnpm test` 78/78；`node scripts/check-syntax.mjs` 108 文件通过；实机设置窗口轮询与保存压测稳定。",
     "0.5.4": "**新增「评论草稿门（人工审批后再发）」与可选的审批结果提醒桌宠开关（零新增工具、零额外常驻 Token）。**\n\n- **评论草稿门（`posting.requireApproval`，默认关、热生效）**：开启后，桌宠调 `bili_publish` 照常完成安全、凭据、防重与日额度校验，但不立刻发往 B 站，而是落盘为 `queued` 待批准草稿（不卡最小发送间隔、自动归档受保护不丢失）。\n- **面板审批与顺手改字**：设置窗口抬头徽章与「视频与对话」页新增「待批准」计数与筛选入口；每条草稿提供可编辑文本框（打字时自动暂停 15 秒轮询防丢失改动）、「批准并发送」（原子防连点，走真实发送 + 访客可见性核验）与「驳回」按钮，带 `@` 的草稿清晰标出将自动 `@` 的对象。审批权严格留在本地面板，模型无法自行绕过。\n- **审批结果提醒桌宠（`posting.notifyApprovalOutcome`，默认关、热生效）**：开启后，你在面板执行原样批准、修改后批准或驳回时，自动通过 `bili.state` 向桌宠推送清晰的结果提醒（含原稿与修改后发出文案对照）。\n\n验证：`pnpm test` 78/78；`pnpm check` 通过；`node scripts/build-webui.mjs` 通过。",
     "0.5.3": "**优化按配置开关隐藏工具的稳定性与面板保存提示。**\n\n- **纯配置开关驱动工具可见性**：移除 `activeToolNames()` 中依赖运行态的判断（`hasRoamHistory` / `hasPendingInbox`），工具集合完全由 `posting` / `roaming` / `dynamics` / `engage` / `monitor` 配置开关决定，适配 Cortico 宿主仅在启动与重载前缀时建表的机制。\n- **保存配置区分是否需要重载前缀**：在配置页修改会增减工具的模块开关时，提示「重启本 World 或点顶部『重载系统前缀』生效」；修改数值或其他子开关仍提示「已保存，即时生效」。\n\n验证：`pnpm test` 74/74；`pnpm check` 通过。",
     "0.5.2": "**大幅精简上下文 Token 占用（静态总计减半以上、默认配置运行时减近七成）：合并 4 组重叠工具、压缩全量 Schema 与常驻提示词，并支持按配置开关动态暴露工具。**\n\n- **4 组重叠工具合并（21 → 17 个工具）**：\n  - `bili_video` 并入 `video_probe`（补全 `aid`、简介输出，新增可选 `subtitles: true` 按需附带可读字幕正文）。\n  - `bili_focus` 并入 `bili_status`（新增 `focus: 'status' | 'refresh'` 与 `recommend: true`）。\n  - `bili_search` 并入 `bili_discover`（新增 `action: 'search'` 与 `query` 参数，搜片与发现流合一）。\n  - `bili_recommend` 并入 `bili_prepare` / `bili_publish`（传 `recommend: true` 生成推荐凭据；`bili_publish` 依据 `briefId` 自动识别推荐凭据，零迁移门槛）。\n- **工具 Schema 与常驻 `ENV_PROMPT.md` 高密度压缩**：\n  - 精简共用字段（`video` / `part` / `roamId` / `target`）及 17 个工具描述，移除 `video_storyboard` 等工具中模型几乎不用的底层调试参数声明（后端 handler 保持兼容）。\n  - 精简常驻 `ENV_PROMPT.md`（119 行 → 36 行），去除工具目录与多处复读，完整保留核心原则、评论区「人味」引导、隐私安全边界及全部动态状态占位符。\n  - `describe.json` 体积由 64.4 KB 降至 35.5 KB（全量静态 Token 由约 12.7k 降至约 5.6k）。\n- **按配置开关动态暴露工具**：`world.tools()` 根据当前配置与本地状态实时返回所需工具子集（未开启发评、闲逛、动态、轻互动等模块时自动隐藏对应工具；默认配置仅暴露 12 个工具，运行时上下文再降一层，开关变更下一轮自动生效）。\n\n验证：`pnpm test` 74/74；`pnpm check` 通过；`node scripts/export-describe.mjs` 通过。",

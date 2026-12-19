@@ -1,0 +1,644 @@
+{
+  "schema": 1,
+  "name": "cortico-world-life-details",
+  "version": "0.7.7",
+  "describe": {
+    "tools": [
+      {
+        "name": "life_details_weather",
+        "description": "查当前地点今天、明天和昨天的天气详情：天气、最高/最低温、当前温度、体感、降水。位置没设置或天气在设置里关掉时无法查，位置没设置会提示怎么设置。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查当前地点今天、明天和昨天的天气详情。",
+          "en": "Reads today, tomorrow, and yesterday weather details for the chosen location."
+        }
+      },
+      {
+        "name": "life_details_location",
+        "description": "看现在设置的天气位置（省、市、区县）和查到的地点；没设置时返回设置办法。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "看现在设置的天气位置。",
+          "en": "Shows the weather location currently in use."
+        }
+      },
+      {
+        "name": "life_details_set_location",
+        "description": "改天气位置。可给省、市、区县中的任意一个或多个，越具体越准；先查证，找不到就不改。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "province": {
+              "type": "string",
+              "description": "省份名或 6 位行政区划代码，比如“江苏省”。"
+            },
+            "city": {
+              "type": "string",
+              "description": "城市名，比如“南京市”或“南京”；也可填区县名。"
+            },
+            "district": {
+              "type": "string",
+              "description": "区县名，比如“溧水区”或“溧水”。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "改天气位置，可到区县。",
+          "en": "Changes the weather location, optionally down to a district."
+        }
+      },
+      {
+        "name": "life_details_agreement_add",
+        "description": "记一条约定。一次性用 at（本地时间 YYYY-MM-DD HH:mm）或 onceWindow（日期范围加每天随机时间段；dailyStart/dailyEnd 可省略，默认 08:00–23:00；dailyStart 晚于 dailyEnd 表示跨午夜）；重复用 repeat：period 为 daily/weekly/monthly/yearly（yearly 是纪念日），time 是本地 HH:mm，或 window 是每天随机时间段（start/end 可省略，默认 08:00–23:00；start 晚于 end 表示跨午夜，例如 23:00–01:00）；weekly 给 weekdays（1=周一…7=周日），monthly 给 dayOfMonth，yearly 给 month 和 day。ends 可选 until（YYYY-MM-DD，含当天）和 count（按约定发生的次数算）。reminder 可选 leadMinutes（提前分钟数组，默认 [1]）、atTime（当天固定本地时间 HH:mm）和 level（light/standard/strong，默认 standard）；最晚的一段作为主提醒。所有日期时间按部署本地时间；小时可只写一位，例如 8:00 或 08:00，保存时统一成 HH:mm。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "约定内容。"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "bot",
+                "human"
+              ],
+              "description": "来源：bot 是你自己主动惦记的小事，只能轻提醒；human 是人类明确要求或双方正式约定。省略时 light 视为 bot，其他视为 human。"
+            },
+            "at": {
+              "type": "string",
+              "description": "一次性具体时间，本地 YYYY-MM-DD HH:mm。"
+            },
+            "onceWindow": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "startDate",
+                "endDate"
+              ],
+              "properties": {
+                "startDate": {
+                  "type": "string",
+                  "description": "日期范围开始 YYYY-MM-DD。"
+                },
+                "endDate": {
+                  "type": "string",
+                  "description": "日期范围结束 YYYY-MM-DD。"
+                },
+                "dailyStart": {
+                  "type": "string",
+                  "description": "每天的时间段开始 HH:mm；省略时默认 08:00；晚于 dailyEnd 表示跨午夜。"
+                },
+                "dailyEnd": {
+                  "type": "string",
+                  "description": "每天的时间段结束 HH:mm；省略时默认 23:00；早于 dailyStart 表示跨到次日。"
+                }
+              }
+            },
+            "repeat": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "period"
+              ],
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "enum": [
+                    "daily",
+                    "weekly",
+                    "monthly",
+                    "yearly"
+                  ]
+                },
+                "time": {
+                  "type": "string",
+                  "description": "本地 HH:mm。"
+                },
+                "window": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "start": {
+                      "type": "string",
+                      "description": "随机时间段开始 HH:mm；省略时默认 08:00；晚于 end 表示跨午夜。"
+                    },
+                    "end": {
+                      "type": "string",
+                      "description": "随机时间段结束 HH:mm；省略时默认 23:00；早于 start 表示跨到次日。"
+                    }
+                  }
+                },
+                "weekdays": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  }
+                },
+                "dayOfMonth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 31
+                },
+                "month": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 31
+                }
+              }
+            },
+            "reminder": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "leadMinutes": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 43200
+                  },
+                  "description": "提前多少分钟提醒；可按顺序给多段，例如 [5, 60]；0 表示到点。省略时默认 [1]。"
+                },
+                "atTime": {
+                  "type": "string",
+                  "description": "在到期日当天的固定本地时间提醒，HH:mm，例如 08:00；与提前分钟一起排，最晚的一段作为主提醒。"
+                },
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "light",
+                    "standard",
+                    "strong"
+                  ],
+                  "description": "提醒级别：light 不追催，也不进日历的待确认提醒，适合 Bot 自己主动惦记的小事；standard 按设置；strong 会抢占投递并标【强提醒】，默认追催 10 分钟、最多 2 次。省略时默认 standard。"
+                }
+              }
+            },
+            "ends": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "until": {
+                  "type": "string",
+                  "description": "最后一天 YYYY-MM-DD，含当天。"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "重复次数，按约定发生次数算。"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "记一条约定（一次性、重复或纪念日）。",
+          "en": "Creates a one-time, repeating, or anniversary agreement."
+        }
+      },
+      {
+        "name": "life_details_agreement_list",
+        "description": "看约定（一次性、重复、纪念日）、来源、结束条件和提醒级别；随机窗口抽到的具体时间不返回。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "看约定、来源、结束条件和状态。",
+          "en": "Lists agreements, origin, ending conditions, and status."
+        }
+      },
+      {
+        "name": "life_details_agreement_update",
+        "description": "修改已有约定。可改 title、origin、at、onceWindow、repeat、reminder、ends；id 必填。onceWindow 的每天时段和 repeat.window 的 start/end 可以省略，默认 08:00–23:00；开始晚于结束表示跨午夜。小时可只写一位，例如 8:00 或 08:00，保存时统一成 HH:mm。reminder 可只给 leadMinutes（提前分钟数组，默认 [1]）、atTime（当天固定本地 HH:mm）、level（light/standard/strong）或 clearAtTime（true 取消当天固定时间），也可一起给；改 leadMinutes、atTime 或 clearAtTime 会重置这一条的提醒状态，只改 level 不清。改 at、onceWindow 或 repeat 会从此刻重新开始这一条，原来的提醒记录清掉；只改标题、级别或结束条件不清。把 origin 从 bot 改为 human 时，若未同时指定 reminder.level，原来的轻提醒会升为标准提醒。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "bot",
+                "human"
+              ],
+              "description": "改为 bot 时只能使用轻提醒；改为 human 可升级为正式约定。"
+            },
+            "at": {
+              "type": "string"
+            },
+            "onceWindow": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "startDate",
+                "endDate"
+              ],
+              "properties": {
+                "startDate": {
+                  "type": "string"
+                },
+                "endDate": {
+                  "type": "string"
+                },
+                "dailyStart": {
+                  "type": "string",
+                  "description": "省略时默认 08:00；晚于 dailyEnd 表示跨午夜。"
+                },
+                "dailyEnd": {
+                  "type": "string",
+                  "description": "省略时默认 23:00；早于 dailyStart 表示跨到次日。"
+                }
+              }
+            },
+            "repeat": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "period"
+              ],
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "enum": [
+                    "daily",
+                    "weekly",
+                    "monthly",
+                    "yearly"
+                  ]
+                },
+                "time": {
+                  "type": "string"
+                },
+                "window": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "start": {
+                      "type": "string",
+                      "description": "省略时默认 08:00；晚于 end 表示跨午夜。"
+                    },
+                    "end": {
+                      "type": "string",
+                      "description": "省略时默认 23:00；早于 start 表示跨到次日。"
+                    }
+                  }
+                },
+                "weekdays": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  }
+                },
+                "dayOfMonth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 31
+                },
+                "month": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 31
+                }
+              }
+            },
+            "reminder": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "leadMinutes": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 43200
+                  },
+                  "description": "提前多少分钟提醒；可按顺序给多段，例如 [5, 60]；0 表示到点。"
+                },
+                "atTime": {
+                  "type": "string",
+                  "description": "在到期日当天的固定本地时间提醒，HH:mm，例如 08:00；与提前分钟一起排，最晚的一段作为主提醒。"
+                },
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "light",
+                    "standard",
+                    "strong"
+                  ],
+                  "description": "提醒级别：light 不追催，也不进日历的待确认提醒，适合 Bot 自己主动惦记的小事；standard 按设置；strong 会抢占投递并标【强提醒】，默认追催 10 分钟、最多 2 次。"
+                },
+                "clearAtTime": {
+                  "type": "boolean",
+                  "description": "true 时取消提醒计划里的当天固定时间；只保留提前分钟。"
+                }
+              }
+            },
+            "ends": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "until": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "修改约定。",
+          "en": "Updates an agreement."
+        }
+      },
+      {
+        "name": "life_details_agreement_complete",
+        "description": "完成一次约定；用户说已经做完、或你实际完成任务后用，不要用它代替“看到提醒”的确认，也不要用它代替“不要这次提醒”的取消。重复约定只完成本次，接下来的照常。occurrence 是重复约定本次日期（YYYY-MM-DD）；跨午夜按开始日期；不给时取最近一次已发提醒，还没有已发提醒就取下一次待发。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "occurrence": {
+              "type": "string",
+              "description": "重复约定本次日期 YYYY-MM-DD；跨午夜按开始日期；不给就用当前这一次。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "完成本次约定。",
+          "en": "Completes this occurrence of an agreement."
+        }
+      },
+      {
+        "name": "life_details_agreement_delete",
+        "description": "删除约定；重复约定删整条。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "删除约定。",
+          "en": "Deletes an agreement."
+        }
+      },
+      {
+        "name": "life_details_agreement_reject",
+        "description": "桌宠因语境不合适拒绝本次提醒，并另定下一次提醒时间；人类不要这次提醒时用取消本次。只对本次生效，原来的重复规则不变；未给 occurrence 时取最近一次已发出的提醒；窗口约定里 next 必须落在本次窗口内。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "next"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "next": {
+              "type": "string",
+              "description": "下一次提醒时间，本地 YYYY-MM-DD HH:mm，小时可以只写一位。"
+            },
+            "occurrence": {
+              "type": "string",
+              "description": "重复约定本次日期 YYYY-MM-DD；跨午夜按开始日期。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "拒绝本次提醒并另定下一次。",
+          "en": "Rejects this reminder and schedules the next one."
+        }
+      },
+      {
+        "name": "life_details_agreement_cancel_reminder",
+        "description": "人类表示不要这次提醒时取消本次提醒（不删除约定）；只是看到了用确认，语境不合适或想换时间用拒绝另定。只对本次生效，下一次照常；未给 occurrence 时取最近一次已发提醒，还没发过提醒时要传 occurrence 指定哪一次。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "occurrence": {
+              "type": "string",
+              "description": "重复约定本次日期 YYYY-MM-DD；跨午夜按开始日期。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "取消本次提醒。",
+          "en": "Cancels this occurrence's reminder."
+        }
+      },
+      {
+        "name": "life_details_agreement_ack",
+        "description": "用户表示已经看到或“知道了”时，确认这次提醒并停止它后续的自动追催；不把约定标成完成；不要这次提醒用取消本次。未给 occurrence 时取最近一次已发出的提醒。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "occurrence": {
+              "type": "string",
+              "description": "重复约定本次日期 YYYY-MM-DD；跨午夜按开始日期。一次性约定可省略。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "确认已看到提醒，停止后续自动追催。",
+          "en": "Acknowledges a reminder and stops its automatic follow-ups."
+        }
+      },
+      {
+        "name": "life_details_agreement_snooze",
+        "description": "用户要求稍后再提醒时调用；取消这次之后尚未发出的后续提醒，并在 5、10 或 15 分钟后提醒一次；未给 occurrence 时取最近一次已发出的提醒。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "minutes"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "minutes": {
+              "type": "integer",
+              "enum": [
+                5,
+                10,
+                15
+              ],
+              "description": "稍后多少分钟：5、10 或 15。"
+            },
+            "occurrence": {
+              "type": "string",
+              "description": "重复约定本次日期 YYYY-MM-DD；跨午夜按开始日期。一次性约定可省略。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "稍后提醒一次（5/10/15 分钟）。",
+          "en": "Snoozes a reminder for 5, 10, or 15 minutes."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "life-details.reminder",
+        "description": {
+          "zh": "约定的提前、到点或未确认追催提醒，或补发没送达的提醒；强提醒会抢占当前模型轮并在文本前标【强提醒】。",
+          "en": "A scheduled, due, follow-up, or catch-up reminder for an agreement. Strong reminders preempt the current model turn and are prefixed with [Strong reminder]."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "life-details.agreement",
+        "description": {
+          "zh": "人类在日历页快速新建、切换提醒级别、确认、稍后、取消当天固定时间、完成或删除了约定。",
+          "en": "A human quickly created an agreement, changed its reminder level, acknowledged or snoozed a reminder, cleared a fixed time, completed it, or deleted it on the calendar page."
+        },
+        "trigger": "flush"
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.life-details.envPrompt",
+        "title": "生活细节 · 环境提示词",
+        "role": "envPrompt",
+        "content": "位置：{{lifeDetails.location}}\n\n这是「生活细节」World：帮你记住带时间的一次性、重复和纪念日约定，到点提醒；天气和位置按需查询，位置没设置时直接给设置办法，不要只说还没设置。\n\n约定由你自己建立，不先征求同意。只记带时间或时间范围的事；模糊时间由你选窗口，没说频率、次数或结束条件就按最小理解记一次。随机窗口抽到的具体时间在提醒前不要猜、不要告诉用户；错过的提醒会补。\n\n提醒分轻重：人类明确要求或双方正式约定的，用标准提醒；只有用户明确要求“一定要提醒到/更醒目”时才用强提醒；你自己主动惦记的小事（比如记得对方提过想吃草莓蛋糕）用轻提醒，不追催，也不进待确认提醒。\n\n收到提醒事件时把约定和时间告诉用户。用户说“知道了/看到了”就确认这次；说“稍后”就稍后再提醒；说“已经做了/做完了”，或者你实际完成任务后，就标记本次完成；说“不要这次提醒”就取消本次；语境不合适或想换时间就拒绝并另定。只表示看到时不要标记完成。你自己新建的约定默认不主动提起，只有工具回执明确要求时，才在当轮简短说一句。天气和位置只以工具结果为准，不编造。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.7.7": "- 在环境提示词和提醒工具描述里补清动作区别：看到了用确认、做完了用完成、晚点用稍后、不要这次用取消本次、语境不合适或换时间用拒绝另定；不合并 `ack` 和 `cancel_reminder`。\n- 天气新增本地计算的建议：体感分级、穿衣建议和是否带伞，显示在天气工具回执和日历页天气卡；不增加网络请求。",
+    "0.7.6": "- 状态文件载入时校验约定、occurrence、待发送队列和地点的基本结构；合法 JSON 但结构损坏也会另存并尝试备份恢复。\n- `life_details_agreement_update` 把 bot 来源约定改为 human 时，若未显式指定提醒级别，会把轻提醒升为标准提醒，避免“升级为正式约定”后仍不追催。\n- 天气工具回执和日历页天气卡补充 Open-Meteo 署名。\n- 同一 World 实例的到期提醒处理加互斥，避免定时器或用户操作重入时重复生成并发送提醒。",
+    "0.7.5": "- 日历页顶部按钮组增加“测试通知”：点一下会请求通知权限、打开桌面通知开关并立即发送一条测试通知；权限被拒绝或浏览器不支持时给出明确提示。\n- 把“删除已完成约定”移进日历卡片右下角，页面底部不再放这个按钮。",
+    "0.7.4": "- 桌面通知按钮改成直接显示当前状态“桌面通知：开/关”，点击切换，避免把动作文字当成状态；10:53 测试未响查明是浏览器里开关为关闭。\n- 提示词与完成工具说明补充：用户说已经做了/做完了，或 Bot 实际完成任务后，才标记本次完成；只是表示看到用确认，不用完成代替。",
+    "0.7.3": "- 把“快速新建”按钮放到操作按钮组最左边，按钮组改成横向排列，窄屏自动换行。\n- 补桌面通知的隐私说明：通知内容和时间会在本机系统通知中心显示，是否出现在锁屏由系统决定；插件不上传通知内容；通知开关只存在同源 localStorage。",
+    "0.7.2": "- 桌面通知按钮改成开关：已开启时显示“关闭桌面通知”，再次点击停用；关闭偏好保存在浏览器本地存储里，刷新后保持，重新开启不需要再次授权。\n- 日历页右下角新增“删除已完成约定”，只删除已完成的一次性约定，重复约定不删。\n- 某天约定超过 3 条时，月历格只显示前 3 条，剩余显示“还有 N 条”，点开当天列表查看全部。\n- 页面测试覆盖通知开关、批量删除和当天列表。",
+    "0.7.1": "- 日历页增加“开启桌面通知”按钮；页面打开且浏览器授予通知权限时，新出现的待确认提醒（标准/强提醒）会弹浏览器系统通知，强提醒标题带【强提醒】；轻提醒不弹。\n- 页面每 30 秒检查一次待确认提醒，有新增或变化时更新页面；页面关闭后浏览器通知不再工作。\n- jsdom 页面测试覆盖授权按钮和新提醒弹通知，共 98 个测试。",
+    "0.7.0": "- 约定新增来源字段 `origin`：`bot` 表示 Bot 自己主动惦记的小事，数据层强制只能使用轻提醒、不追催、不进待确认提醒；`human` 表示人类明确要求或正式约定。省略时按提醒级别推断：light 视为 bot，其他视为 human。\n- Bot 自己惦记的提醒正文前默认加“这是你自己惦记过的，做不做随你自己。”；日历条目详情、重复约定和纪念日行标出“Bot 自己惦记”。\n- 工具更新支持改来源；Bot 想把自己惦记的小事升级成正式约定时要改成 human；用户在日历页把 Bot 来源直接调成标准/强提醒时会自动升级为 human。",
+    "0.6.4": "- 强提醒改用更强的投递优先级：`preempt` 抢占当前尚未外部输出的模型轮，并在事件文本前标【强提醒】，提高 Bot 立刻看见的机会。\n- 强提醒默认追催频率从每 3 分钟、最多 6 次降到每 10 分钟、最多 2 次，减少重复模型事件和 token 消耗；标准/轻提醒不变。\n- 环境提示词改成：正式约定用标准提醒，只有用户明确要求更醒目时才用强提醒。",
+    "0.6.3": "- 在 README 写明投递语义是“至少一次”：事件库查重不可用时按未送达继续，极端情况下可能重复；提醒不构成强制，追催会增加模型事件和 token 消耗。\n- 增加隐私说明：中国省市区本地解析；海外城市或本地匹配不到时，地点文本会发给 Open-Meteo 地理编码，天气坐标和请求也会发给 Open-Meteo。包描述同步标注。",
+    "0.6.2": "- 查找下一次、指定日期的 occurrence，以及日历翻月、提前段计划、下一次待发查询时，从目标日期附近开始，不再每次从 `createdAt` 逐日扫描；`ends.count` 的序号仍按原规则计算。\n- 启动补发和到期提醒处理仍完整扫描历史，避免停机期间漏掉提醒。\n- `life_details_agreement_cancel_reminder` 未给 occurrence 时不再回退到下一次待发，改为和 ack/snooze/reject 一样只取最近一次已发提醒；要取消还没发过的未来提醒需显式传 occurrence。complete 仍保留“没有已发提醒就取下一次待发”的规则，工具说明已写清。",
+    "0.6.1": "- 新增已结束 occurrence 状态的保留窗口 `occurrenceRetentionDays`（默认 90 天，0 表示不清理）：完成、取消或确认过且没有待发提醒的旧记录会定期清理，每条约定保留最近一次用于日历展示。\n- 清理在启动时执行，之后每天检查一次；有待发投递记录的 occurrence 不清理。补了纯函数和 World 启动清理测试。",
+    "0.6.0": "- 主状态文件损坏或丢失时，依次尝试 `.bak1`–`.bak3`；可恢复时自动修回主文件，并把损坏的原文另存为 `.corrupt-<时间戳>`。三份备份都失败时保留坏文件、明确提示，并按空状态继续运行。\n- 备份轮换前会检查来源是否可读，损坏的备份不会被复制过去挤掉完好的旧备份；恢复写回主文件时也不轮换备份。\n- 轻提醒不追催，也不进入日历的“待确认提醒”；环境提示词和工具说明引导 Bot 把主动惦记的小事用轻提醒，人类明确要求或双方正式约定的走标准/强提醒。\n- 环境提示词从约 2242 个字符缩到约 567 个字符，删掉与工具描述重复的使用说明；动态天气不再进入环境提示词，天气改为按需调用工具查询，环境变量只剩位置。\n- 补 MIT LICENSE，整理 CHANGELOG 为版本倒序。",
+    "0.5.2": "- 日历页“快速新建”按钮改成更大的字号和内边距，并用暖橙渐变与白色透明按钮区分。",
+    "0.5.1": "- `life_details_agreement_list` 显示每条约定的提前分钟、当天固定时间和提醒级别；更新约定支持 `reminder.clearAtTime: true` 取消固定时间。\n- 日历条目详情显示提醒计划，并在有固定时间时提供“取消当天固定时间”；标准提醒的配置标题改为“标准提醒追催间隔”和“标准提醒最多再提醒几次”。\n- 待确认提醒不再截断到 8 条，长列表在面板内滚动；窄屏下隐藏级别文字标签并收紧行内控件。\n- 日历页的“知道了”和“稍后”现在也会像快速新建、切换级别一样通知桌宠。",
+    "0.5.0": "- `reminder.level` 的强提醒改用自己的间隔和次数设置（`reminderStrongIntervalMinutes`、`reminderStrongMaxFollowups`，默认 3 分钟、6 次）；切换级别会立即重排尚未发出的自动追催。\n- 新增 `reminder.atTime`，可在到期日当天固定本地时间（HH:mm）提醒；提前分钟和固定时间一起排序，最晚的一段作为主提醒。\n- 待发送队列写盘成功后才推送；重试前按当前状态剔除已取消、完成或确认的条目并重建补发内容。\n- 保存失败会在后台退避重试，并在状态文件旁轮换保留 `.bak1`–`.bak3` 三份旧状态。\n- 继续拆出 `outbox.ts`（待发送队列和事件库查重）；补 jsdom 页面测试，验证快速新建和日历行上的提醒级别切换。",
+    "0.4.1": "- 拆分 `world.ts`：约定输入解析移到 `agreements.ts`，提醒文案和提前段计划移到 `reminders.ts`，状态类型和原子存盘移到 `state.ts`，日历快照移到 `panel.ts`，工具声明和输入解析移到 `tools.ts`，小工具移到 `util.ts`。\n- 日历页可快速新建一次性固定时间约定，可选择轻/标准/强提醒级别。\n- 每条约定可设 `reminder.level`：`light` 只提醒不追催，`standard` 按设置，`strong` 追催间隔减半、次数增加到至少 6 次（最多 20 次）；未设时按 `standard`。\n- 日历页、约定行和条目详情可以切换提醒级别；切换为轻会取消尚未发出的自动追催，但不清除已发送记录。快速新建和切换级别会通知桌宠。",
+    "0.4.0": "- 每条约定可以用 `reminder.leadMinutes` 配置一组提前分钟（默认 `[1]`，支持 0 和多段），提前量不再固定为 1 分钟。\n- 提醒发出后若未确认，会按配置间隔自动追催，默认每 5 分钟一次、最多 3 次；用户可用 `life_details_agreement_ack` 确认停止，或用 `life_details_agreement_snooze` 稍后 5/10/15 分钟。\n- 日历页新增“待确认提醒”，可直接知道了或稍后；确认不等于完成。\n- 状态保存失败时，工具回执和日历页都会明确提示，不再只写日志。\n- 提醒增加持久待发送队列和稳定投递号，推送前先落盘、推送后用事件库查重；宿主推送失败时保留记录并重试。",
+    "0.3.7": "- `saveState()` 改成先写同目录临时文件再原子替换；保存失败时不覆盖原有状态文件。\n- 提醒先通过 `host.pushEvent` 推送，成功后才标记已发送并落盘；推送失败不再吞掉本次提醒，会保持未发送并按 60 秒重试。",
+    "0.3.6": "- 天气新增明天：工具回执、环境提示词和日历页天气卡都包含今天、明天、昨天；请求 Open-Meteo 时改成取未来两天（今天和明天）加昨天。\n- 没设置天气位置时，天气工具、位置工具和环境提示词都会直接给出 `life_details_set_location` 以及「地点」页／「改地点」入口；页面天气卡给出「改地点」或「地点」页的去处，不再只说“未设置”。",
+    "0.3.5": "- 支持跨午夜随机窗口：开始时间晚于结束时间表示跨到次日，例如 `23:00–01:00`。跨午夜窗口占两个日历日，随机点可以落在次日凌晨。\n- 跨午夜的重复约定不标在月历，只显示在下面的重复约定或纪念日列表；一次性窗口仍不显示随机时间。\n- 提醒、拒绝后另定时间、一次性窗口的日期范围都按跨午夜处理；重复约定的 occurrence 日期按开始日算。",
+    "0.3.4": "- 输入时间时小时可以只写一位：`8:00` 和 `08:00` 等价，保存时统一成 `HH:mm`；分钟仍须两位。\n- 随机窗口、固定时间、一次性时间、一次性窗口的每天时段、拒绝后另定的时间都接受这种写法。",
+    "0.3.3": "- 随机窗口可用任意同一个天内的时段，不再只按 08:00–23:00；`window` 的 `start`/`end` 和 `onceWindow` 的 `dailyStart`/`dailyEnd` 可省略，缺省都用 08:00–23:00。\n- 环境提示词和工具说明写明：用户给了随机范围就照用户的范围，没给才用默认 08:00–23:00。",
+    "0.3.2": "- 每天重复的约定不再标在月历格子上，只在下面的「重复约定」列表里显示；每周、每月约定和纪念日不变。",
+    "0.3.1": "- 扩充环境提示词：补上约定工具的选择、提醒事件处理、随机时间保密、日历页权限、纪念日、默认告知和天气位置规则。\n- 新增提示词测试，确认提示词里写的工具名都真实存在，并检查几条容易漏掉的行为规则。",
+    "0.3.0": "- 地点选择改成独立的「地点」页：省份和城市可搜索；选省后城市列表只列该省；区县可直接搜索并自动填好省、市；日历页顶部增加「改地点」入口。\n- 地点从设置页的配置字段移到「地点」页；原来保存的省市区继续生效，仍可保存或清除。\n- 补充天气来源说明：中国省市区用本地离线行政区划数据换坐标，海外城市由 Open-Meteo 地理编码；天气来自 Open-Meteo。",
+    "0.2.1": "- 完善扩展信息：中文简介、作者 Nilil 和中文关键字；简介说明地点可以细分到区县。\n- 翻月、刷新或完成/删除后不再先清空页面，保留原来的滚动位置；翻月失败用提示，不把整页换掉。",
+    "0.2.0": "- 新增 World 封面和图标（`assets/icon.webp`）；日历页改为封面头图、当前天气和今天/昨天天气、统计卡、月历标记重复约定和纪念日、重复约定/纪念日双栏。\n- 地点改为省/市/区县三级：省份和城市从下拉列表选，区县可填名称；中国区县用 `@geotoolcn/core` 离线数据解析坐标，南京可细到溧水。\n- 新增设置：地点三级、天气开关、天气刷新间隔、温度单位、每周起始日、月历是否显示重复约定/纪念日、是否显示已完成条目、是否隐藏已结束的约定。\n- 点击月历里的重复约定或纪念日条目时，可以按日期完成某一次的本次，或删除整条。\n- 新增地点解析和月历隐藏时间测试，测试总数 37 个。",
+    "0.1.0": "- 新增本地天气：Open-Meteo 城市解析，今天和昨天的天气，位置在设置页和日历页显示。\n- 新增约定：一次性具体时间、隐藏的一次性窗口、每日/每周/每月/每年重复；支持提前 1 分钟提醒、次数或截止日期。\n- 同一约定停用期间漏掉的提醒在重新启用后合并补发。\n- bot 可拒绝本次提醒并另定时间，窗口约定须落在原窗口内；人类可在日历页完成或删除，结果通过事件通知 bot。\n- 日历页和配置项（新建约定时是否告诉用户）。"
+  }
+}
