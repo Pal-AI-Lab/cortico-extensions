@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 143,
+  "total": 144,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BOYPk",
@@ -45,6 +45,13 @@
           "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
           "body": "@wocwang 我翻了一下视频，B站：BV15FWf6DE63 这个视频里的01:11秒这里，确实是两个语言都能说出来了，好像也不慢不卡？如果不行的话那就算了吧T.T",
           "createdAt": "2026-12-19T16:09:21Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BOYrd",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "感谢补充，定位很准确。这个在 0.14.0 已经处理了：\n\n- `auto` 档下中日混排（假名 + 汉字）不再把整行定成单一日语，而是整行原样交给上游做多语种混合，由上游按语言段分别音素化后一次合成；纯中文仍按中文、纯日语仍按日语，行为没有变化。\n- `sovits_speak` 和 QQ 的 HTTP 语音接口新增了可选 `lang` 参数（`zh` / `ja` / `en` / `yue` / `ko` / `auto`），可以对个别台词单独指定语言，不影响全局的语音语言设置。\n\n0.14.0 的 Release：https://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/releases/tag/v0.14.0\n\nnpm 发布目前还没恢复，可以先从 Release 页面下载 tgz 安装：下载后在 `data\\extensions` 下执行 `corepack pnpm add <tgz>`，装完完全退出并重开 Coopanion。\n\n方便的话升级后拿几条真实的混排台词试一下，如果还有读错的地方，把具体台词和现象再发我，我继续看。\n",
+          "createdAt": "2026-12-19T16:32:30Z"
         }
       ]
     },
