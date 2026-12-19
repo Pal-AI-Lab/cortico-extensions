@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "@wocwang/cortico-world-gpt-sovits-for-coopanion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/228",
-  "total": 140,
+  "total": 143,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BOYPk",
@@ -24,6 +24,27 @@
           "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
           "body": "@wocwang \n\n**版本**：`@wocwang/cortico-world-gpt-sovits-for-coopanion` 0.13.6  \n**配置**：`textLang: auto`，`voiceModel: v2ProPlus`，自定义音色 Roxy3.0（日语参考）\n\n**现象**：同一段文本里中日文混排时，只要出现假名，整段就会按日语读，中文部分也被日语音素读成日语；纯中文才会正常读中文。桌宠的 `sovits_speak` 和 QQ 的 HTTP 语音路径都会这样。\n\n**定位**：\n- `src/speech-text.ts` 的 `synthLangFor()` 先检测假名，只要有假名就返回 `ja`，然后才检查汉字。\n- `src/world.ts` 的 `request()` 对一次 `sovits_speak` 的整段 text 只计算一个 `textLang`。\n- `sovits_speak` 工具没有按次指定语言的参数。\n- CHANGELOG 0.9.9 提到 `auto` 改成按整行判断，确实避免了中文片段被判成日语，但这样中日混排时整段都会被当成日语。\n\n**能不能加一个混合模式**：按句、标点或语言连续段切开，每段用各自的 `text_lang` 合成后顺序拼接；或者给 `sovits_speak` 增加可选的 `lang` 参数，允许分段指定。中日共用汉字带来的歧义，至少按句切分或手动标记就行。之前上游的 `auto` 曾把「主人，」「五十块」这类中文误判成日语，所以不建议直接退回上游 `auto`；想请作者在现有按行判定之上补一层分段。\n\n---\n\nGitHub Issues 页：https://github.com/wocwang/cortico-world-gpt-sovits-for-coopanion/issues\n\n我这边没动扩展文件，保持原样。",
           "createdAt": "2026-12-19T15:08:18Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BOYin",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@YuukiTanuku 先确认实现代价：\n- 等得更久 ：一句混排要拆成多次合成，第一段出来之前多等一轮，句子越长越明显。\n- 句中有接缝 ：段与段之间要拼音频，切点处常有轻微停顿或音量跳一下，混排句会听着比现在更「一块一块」。\n- 语调断裂 ：切点前后换了一次合成条件，语气连贯性会掉，长句尤其明显。\n- 有词被读错语言 ：中文句子夹的片假名词、日语里的汉字词，按边界切很容易读成另一种音，听起来比整句读日语还怪。\n- 打断没那么跟手 ：中途插话时要取消还没合成的段，反应会比现在慢一点。\n- 偶发不稳 ：任何一段失败都要重试那一段，如果他听到一半卡住几秒，体验会比较差。\n- 机器更吃力 ：请求数和本地推理次数都上去，CPU/核显用户更明显，切换音色时也会更慢。",
+          "createdAt": "2026-12-19T15:58:46Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BOYjQ",
+          "author": "wocwang",
+          "avatar": "https://avatars.githubusercontent.com/u/305288250?s=64&u=143b316d72b685c92a836323a9d6d784550684c1&v=4",
+          "body": "@YuukiTanuku 我倾向于还是一句话一种语言",
+          "createdAt": "2026-12-19T16:00:07Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BOYlT",
+          "author": "YuukiTanuku",
+          "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
+          "body": "@wocwang 我翻了一下视频，B站：BV15FWf6DE63 这个视频里的01:11秒这里，确实是两个语言都能说出来了，好像也不慢不卡？如果不行的话那就算了吧T.T",
+          "createdAt": "2026-12-19T16:09:21Z"
         }
       ]
     },
