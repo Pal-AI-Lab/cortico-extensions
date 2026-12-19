@@ -138,7 +138,7 @@ export function readPost(dir, id, checkPackage) {
   for (const f of files) {
     total += statSync(join(dir, f)).size;
     const ok = f === 'post.json' || f === 'cover.webp' || f === 'video.webm' || f === 'avatar.webp'
-      || (/^([a-zA-Z-]+)\.md$/.test(f) && EDITORIAL_LANGS.includes(f.slice(0, -3)))
+      || (f.endsWith('.md') && EDITORIAL_LANGS.includes(f.slice(0, -3)))
       || /^images\/[a-z0-9][a-z0-9._-]*\.webp$/.test(f);
     if (!ok) err(`unexpected file "${f}" (allowed: post.json, <language>.md, cover.webp, video.webm, avatar.webp, images/*.webp)`);
   }

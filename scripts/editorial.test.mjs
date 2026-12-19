@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mostAtOnce, parseMarkdownPost, postWindow, readLayout, readShelves, utc, webpSize } from './editorial.mjs';
+import { mostAtOnce, parseMarkdownPost, postWindow, readLayout, readPost, readShelves, utc, webpSize } from './editorial.mjs';
 import { categoryIds, categoryProblems } from './lib.mjs';
 
 test('稿子:front matter 与正文的各种块;第一段是导语,中文软换行不加空格', () => {
@@ -46,6 +46,17 @@ test('稿子:缺 front matter 字段、一级标题、代码块、图片不在 i
   assert.match(errors.join('\n'), /code blocks/);
   assert.match(errors.join('\n'), /images\/ folder/);
   assert.match(errors.join('\n'), /exactly two columns/);
+});
+
+test('稿子目录:各语言的 .md 都认(含 es-419、pt-BR、zh-Hant),不认识的语言与文件报错', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'post-'));
+  try {
+    const md = '---\ntitle: 标题\nsummary: 介绍\n---\n\n导语。\n';
+    for (const f of ['zh.md', 'en.md', 'es-419.md', 'pt-BR.md', 'zh-Hant.md', 'xx.md', 'notes.txt']) writeFileSync(join(dir, f), md);
+    writeFileSync(join(dir, 'post.json'), JSON.stringify({ author: { name: 'Pal AI Lab' }, kind: 'story' }));
+    const unexpected = readPost(dir, 'langs', () => undefined).errors.filter((e) => e.includes('unexpected file'));
+    assert.deepEqual(unexpected.map((e) => e.match(/unexpected file "([^"]+)"/)[1]).sort(), ['notes.txt', 'xx.md']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('WebP 文件头:有损、无损、扩展三种都读得出宽高', () => {
