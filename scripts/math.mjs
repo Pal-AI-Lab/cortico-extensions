@@ -31,13 +31,13 @@ const STYLE_VALUE = /^[-#a-zA-Z0-9.% ]{1,64}$/;
 const ATTRIBUTE_VALUE = /^[-#a-zA-Z0-9.% ]{0,64}$/;
 
 /**
- * 一个公式:`display` 是独占一段的公式。成功时 { math },失败时 { error }(说给作者看的英文)。
+ * 一个公式:`display` 是独占一段的公式。行内的在加号、等号这些地方拆成几段 mrow,一行放不下时能折行。成功时 { math },失败时 { error }(说给作者看的英文)。
  */
 export function texToMath(tex, display) {
   if (tex.length > MATH_LIMITS.tex) return { error: `a formula is ${tex.length} characters long, over ${MATH_LIMITS.tex}` };
   let xml;
   try {
-    xml = temml.renderToString(tex, { displayMode: display, throwOnError: true, trust: false, annotate: false, maxExpand: 300 });
+    xml = temml.renderToString(tex, { displayMode: display, wrap: display ? 'none' : 'tex', throwOnError: true, trust: false, annotate: false, maxExpand: 300 });
   } catch (e) {
     return { error: `the formula "${short(tex)}" can't be read: ${String(e.message ?? e).replace(/\s+/g, ' ').replace(/\u0332/g, '').trim().slice(0, 160)}` };
   }

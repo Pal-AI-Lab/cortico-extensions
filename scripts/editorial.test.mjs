@@ -125,7 +125,7 @@ test('正文:公式在发布时转成 MathML 的树;行内 $…$ 与 $`…`$,独
   const { blocks, errors } = md('导语 $x^2$ 与 $`a_1`$,价钱 $5 和 $10。行里的 $$\\sum_i$$ 大号。', '', '$$', '\\frac{1}{2}', '$$', '', '```math', 'y', '```', '', '坏的 $\\frac{a$。');
   const strip = (node) => (typeof node === 'string' ? node : { t: node.t, ...(node.c ? { c: node.c.map(strip) } : {}) });
   assert.deepEqual(blocks[0].runs.map((r) => (r.math ? [r.text, r.math.t] : r.text)), ['导语 ', ['x^2', 'math'], ' 与 ', ['a_1', 'math'], ',价钱 $5 和 $10。行里的 ', ['\\sum_i', 'math'], ' 大号。']);
-  assert.deepEqual(blocks[0].runs[5].math.a, { displaystyle: 'true' });
+  assert.equal(blocks[0].runs[5].math.a.displaystyle, 'true');
   assert.deepEqual(strip(blocks[0].runs[1].math), { t: 'math', c: [{ t: 'msup', c: [{ t: 'mi', c: ['x'] }, { t: 'mn', c: ['2'] }] }] });
   assert.deepEqual(blocks.slice(1, 3).map((b) => [b.kind, b.tex, b.math.t, b.math.a?.display]), [['math', '\\frac{1}{2}', 'math', 'block'], ['math', 'y', 'math', 'block']]);
   assert.equal(blocks[3].runs[0].text, '坏的 $\\frac{a$。');
