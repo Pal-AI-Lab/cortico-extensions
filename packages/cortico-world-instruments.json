@@ -1,0 +1,652 @@
+{
+  "schema": 1,
+  "name": "cortico-world-instruments",
+  "version": "1.8.8",
+  "describe": {
+    "tools": [
+      {
+        "name": "music_instruments",
+        "description": "看看乐器扩展里有哪些乐器可弹。不传 query 列出全部内置乐器（共 59 件，按家族分组，含教程里的 58 件；八音盒不需要教程也能弹）；传 query 查某个乐器（如「二胡」「flute」「古筝」）。这些乐器都能传给 music_play / music_compose / music_band 的 instrument、band、parts；常用乐器用真实乐器采样音色，也支持 GM 编号 1-128；没收录的名字直接传，会用合成音色兜底。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "可选。查某个乐器关键词。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "列出全部可用乐器（含全部教程乐器），或按关键词查某个乐器。",
+          "en": "Lists every available instrument (including all tutorial instruments) or looks one up."
+        }
+      },
+      {
+        "name": "music_songs",
+        "description": "翻曲库：列出能点的公版/经典/儿歌/民谣/原创小曲，带 id、默认乐器、时长和简介；可按 category 或 query 筛选。之后用 music_play_song 点歌。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "可选。按歌名/简介关键词筛。"
+            },
+            "category": {
+              "type": "string",
+              "description": "可选。分类：儿歌、古典、经典、民谣、民乐、原创。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "翻曲库，看看有哪些曲子可以点。",
+          "en": "Browses the built-in song library."
+        }
+      },
+      {
+        "name": "music_tutorial",
+        "description": "乐器教程：教自己怎么真正「会用」一件乐器，不只是按音。全部内置乐器（八音盒除外）都有 入门/进阶/高级 三档教程（共 174 条）；钢琴、古筝、二胡、木吉他、小提琴、竹笛、架子鼓七件重点乐器每档都是手写专项课，其他 51 件按家族配三档课并带各自特点；八音盒不需要教程。不传参数看教程目录；传 instrument（或教程 id）会拿到对应档位的要点、可照弹的示范谱和练习曲；不传 level 默认入门，想看进阶/高级传 level=\"advanced\"/\"master\"（或 进阶/高级，也可直接传 id 如 guitar-master）。默认会顺手用这件乐器把示范弹出来（后台播放），只看不弹传 play:false，想听练习曲传 part=\"piece\"。用户说「学一下古筝教程」「弹个进阶教程给我听」「给你放教程学着弹」或自己造音乐前想学某件乐器时用。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instrument": {
+              "type": "string",
+              "description": "可选。乐器名或教程 id，比如 钢琴、古筝、二胡、木吉他、小提琴、竹笛、架子鼓、琵琶、萨克斯；不传列出教程目录。"
+            },
+            "level": {
+              "type": "string",
+              "description": "可选。教程级别：basics（入门，默认）、advanced（进阶）、master（高级）；也认中文 入门/进阶/高级。"
+            },
+            "part": {
+              "type": "string",
+              "enum": [
+                "demo",
+                "piece"
+              ],
+              "description": "可选。demo=技法示范（默认，短一点），piece=练习曲（完整小曲）。"
+            },
+            "play": {
+              "type": "boolean",
+              "description": "可选。默认 true：给 instrument 时顺手弹出来并记成学过；false 只看教程和谱子，不弹。"
+            }
+          }
+        },
+        "tags": [
+          "learn",
+          "play"
+        ],
+        "summary": {
+          "zh": "看乐器教程（要点+示范谱+练习曲），并可直接弹示范或练习曲。",
+          "en": "Reads a hands-on instrument tutorial and optionally plays its demo or practice piece."
+        }
+      },
+      {
+        "name": "music_play",
+        "description": "自由弹奏：自己按谱把一串音或和弦弹出来，后台真实出声（面板关着也会响），返回后继续播放不阻塞你说话；Coo 说话时音量会自动压低。两种给法任选一个：① notes 用音名/和弦，空格分隔，每格可带拍数「C4:1」「C4+E4+G4:2」，休止写「-:1」；例 \"C4 D4 E4 G4 C5\"。② jianpu 直接给简谱（空格分隔）：1-7 是音级、0 是休止、#/b 升降、' 高八度、, 低八度，每格可带 :拍数；key 写 1 对应的音名（默认 C4），默认按大调换算；小调/五声简谱可加 scale（minor / pentatonic），例 jianpu=\"1 1 5 5 6 6 5\"、key=\"C4\"。架子鼓用 notes 传鼓点名：\"kick:1 snare:1 hihat:0.5 snare:1 openhat:1\"。整段乐谱一次弹出来用这个；只想按一个音试听用 music_note。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instrument": {
+              "type": "string",
+              "description": "乐器名，可传任意内置乐器（music_instruments 查看全部 59 件，含教程里的 58 件），也支持英文名或 GM 编号 1-128（如 gm 41）。不填默认钢琴。"
+            },
+            "notes": {
+              "type": "string",
+              "description": "可选。音名串（与 jianpu 二选一）。例：\"C4 E4 G4 C5\"；和弦用加号：\"C4+E4+G4:2\"；每格可写 \":拍数\"，休止写 \"-:1\"。"
+            },
+            "bpm": {
+              "type": "number",
+              "description": "可选。速度（每分钟拍数，30-240），默认 100。"
+            },
+            "duration": {
+              "type": "number",
+              "description": "可选。秒数：没写拍数时，给每个音（或单音）指定持续时间（0.08-30 秒）；例如弹一声长音 duration=1.5。"
+            },
+            "jianpu": {
+              "type": "string",
+              "description": "可选。简谱（与 notes 二选一）：1-7 是音级、0 是休止、#/b 升降、' 高八度、, 低八度，空格分隔，可带 :拍数。例：\"1 1 5 5 6 6 5\" 或 \"1:1 2:1 3:2\"。"
+            },
+            "key": {
+              "type": "string",
+              "description": "可选。简谱里 1 对应的音名，如 C4、G4、F3；默认 C4。"
+            },
+            "scale": {
+              "type": "string",
+              "description": "可选。只在用 jianpu 简谱时有意义：major（大调，默认）、minor（小调）、pentatonic（五声；简谱只写 1 2 3 5 6）。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "用任一乐器按音名或简谱把整段弹出来，后台出声并记进演奏记录。",
+          "en": "Plays a phrase or chord sequence from note names or numbered notation on any instrument, in the background."
+        }
+      },
+      {
+        "name": "music_note",
+        "description": "单音拨奏：按下一个音（或一个和弦/一个鼓点），立刻用指定乐器响出来，等这一声自然响完才返回。适合自己想一个音一个音地试、手拨着玩、每次只按一个音；要照着整段乐谱连续弹请用 music_play。默认 0.7 秒，可用 duration 调（0.1-3 秒）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instrument": {
+              "type": "string",
+              "description": "乐器名，如 钢琴、古筝、二胡、八音盒、木吉他、小提琴、笛子、架子鼓；也支持英文名或 GM 编号 1-128（如 gm 41）。不填默认钢琴。"
+            },
+            "note": {
+              "type": "string",
+              "description": "要按的音：单音 \"C4\"、和弦 \"C4+E4+G4\"、鼓点 \"kick\"；一次一个，不能带空格。"
+            },
+            "duration": {
+              "type": "number",
+              "description": "可选。这个音响多久（0.1-3 秒），默认 0.7。"
+            }
+          },
+          "required": [
+            "note"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "按下一个音或和弦，等它响完再返回（单音手拨用）。",
+          "en": "Presses a single note or chord and waits until it finishes sounding."
+        }
+      },
+      {
+        "name": "music_compose",
+        "description": "创作一首「单乐器」完整原创曲谱并存进自己的原创曲谱库（instrument 可传任意内置乐器，完整清单用 music_instruments 查看）；默认写好就用乐器弹出来（后台出声，不阻塞说话）。想写多乐器合奏、分成主唱和乐手子代理一起弹，用 music_band。两种创作方式：① 自己写旋律：传 notes（音名谱）或 jianpu + key（简谱），最长 5 分钟；② 给它一个方向自动补全：传 mood（开心/俏皮/安静/困/难过/想念/神秘）、key（1 对应的音名，默认 C4）、scale（major 大调 / minor 小调 / pentatonic 五声）、seconds（目标时长 20-300 秒，默认 60 秒；也可以传 bars 4-300 小节，二选一）、bpm、seed，扩展会按心情和调式生成有主题、有好几段、能完整收尾的旋律（最长 5 分钟，最短 20 秒），同时给出简谱和音名谱；生成完自动存进原创曲谱库。title 可选，不填会自动起名。只想存谱不想马上弹就传 play=false。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "可选。曲名，比如「月下小调」；不填自动起名。"
+            },
+            "instrument": {
+              "type": "string",
+              "description": "乐器名，默认钢琴。可传任意内置乐器（music_instruments 查看全部 59 件，含教程里的 58 件，如 二胡、琵琶、中阮、扬琴、唢呐、马头琴、箫、埙、手风琴、马林巴、卡林巴、编钟等），也支持英文名或 GM 编号 1-128。"
+            },
+            "mood": {
+              "type": "string",
+              "description": "可选。心情/气质：开心、俏皮、安静、困、难过、想念、神秘；不填按默认。"
+            },
+            "key": {
+              "type": "string",
+              "description": "可选。简谱 1 对应的音名/主音，如 C4、G4、A3；默认 C4。"
+            },
+            "scale": {
+              "type": "string",
+              "description": "可选。major（大调）、minor（小调）或 pentatonic（五声）；不填安静/俏皮/默认偏五声，开心偏大调，难过/想念/神秘偏小调。"
+            },
+            "seconds": {
+              "type": "number",
+              "description": "可选。自动补全时目标时长（20-300 秒，默认 60 秒；最长 5 分钟，最短 20 秒）。想编一首长曲就传 120、180 或 300。与 bars 二选一。"
+            },
+            "bars": {
+              "type": "number",
+              "description": "可选。小节数 4-300（偶数）；与 seconds 二选一。自动补全会把总时长控制在 20 秒到 5 分钟内，一般直接用 seconds 更直观。"
+            },
+            "bpm": {
+              "type": "number",
+              "description": "可选。速度 30-240；不填按心情给（困约 60、安静约 72、开心约 116、俏皮约 128）。"
+            },
+            "seed": {
+              "type": "string",
+              "description": "可选。随机种子（任意文字/数字）；同一个 seed 会得到同一首旋律。"
+            },
+            "notes": {
+              "type": "string",
+              "description": "可选。自己写的音名谱（与 jianpu 二选一，也不与自动补全同时用）：\"C4:1 E4:1 G4:2\"。"
+            },
+            "jianpu": {
+              "type": "string",
+              "description": "可选。自己写的简谱（与 notes 二选一）：\"1 2 3 1 5 5 4 3\"；配 key 和 scale 使用。"
+            },
+            "play": {
+              "type": "boolean",
+              "description": "可选。默认 true：存好后马上弹；只要谱子不弹就传 false。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "创作并保存一首原创曲谱（自己写谱，或按心情自动补成完整旋律），默认写好就弹。",
+          "en": "Composes and saves an original score (written by yourself or completed from a mood), and plays it by default."
+        }
+      },
+      {
+        "name": "music_band",
+        "description": "小乐队合奏创作：Coo 当主唱/主奏，再带几位乐手子代理（副唱、和弦伴奏、低音、节奏）一起完成一首完整的多乐器原创曲，存进原创曲谱库并默认后台播放（会记进演奏记录和耳朵）。两种写歌方式：① 自己写主唱旋律：传 notes 或 jianpu + key；② 给方向自动生成一整首：传 mood、key、scale、seconds（20-300 秒，默认 60）/bars、bpm、seed。伴奏编配默认按心情自动配 3-4 位乐手子代理（也可传 band 指定伴奏乐器列表，如 [\"古筝\",\"大提琴\",\"架子鼓\"]；或传 parts 给每位子代理自己写谱、指定角色/音量/延迟）。每个子代理按角色分轨：主唱（Coo 自己）、副唱（跟主旋律走和声）、和弦伴奏（分解和弦或长和弦）、低音（根音-五度-八度）、节奏（架子鼓）；最多 5 位子代理+主唱共 6 轨。可以边写边让子代理配合：先写好主唱旋律，再把各段伴奏交给 parts 或 band。 主唱和乐手子代理不限定常见那几件：music_instruments 列出的全部内置乐器（含教程里的 58 件，如二胡、琵琶、中阮、扬琴、唢呐、马头琴、箫、埙、手风琴、马林巴、卡林巴、编钟、手碟等）都能做 instrument / band / parts。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "可选。曲名，不填自动起名。"
+            },
+            "instrument": {
+              "type": "string",
+              "description": "可选。主唱/主奏乐器，默认钢琴；如 钢琴、古筝、二胡、木吉他、小提琴、竹笛、长笛。不能是架子鼓（架子鼓放进 band 或 parts 当节奏）。"
+            },
+            "mood": {
+              "type": "string",
+              "description": "可选。心情/气质：开心、俏皮、安静、困、难过、想念、神秘；不填按默认。"
+            },
+            "key": {
+              "type": "string",
+              "description": "可选。主音/简谱 1 对应的音名，如 C4、G4、A3；默认 C4。"
+            },
+            "scale": {
+              "type": "string",
+              "description": "可选。major（大调）、minor（小调）或 pentatonic（五声）。"
+            },
+            "seconds": {
+              "type": "number",
+              "description": "可选。自动生成整首歌的目标时长（20-300 秒，默认 60 秒；最长 5 分钟，最短 20 秒）；与 bars 二选一。"
+            },
+            "bars": {
+              "type": "number",
+              "description": "可选。小节数 4-300（偶数）；与 seconds 二选一。"
+            },
+            "bpm": {
+              "type": "number",
+              "description": "可选。速度 30-240；不填按心情给。"
+            },
+            "seed": {
+              "type": "string",
+              "description": "可选。随机种子；同一个 seed 得到同一首。"
+            },
+            "notes": {
+              "type": "string",
+              "description": "可选。主唱旋律音名谱（与 jianpu 二选一），如 \"C4:1 E4:1 G4:1 C5:1\"；和弦 \"C4+E4+G4:2\"。"
+            },
+            "jianpu": {
+              "type": "string",
+              "description": "可选。主唱旋律简谱（与 notes 二选一），配 key 和 scale，如 \"1 1 5 5 6 6 5\"。"
+            },
+            "band": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "任意内置乐器名（music_instruments 查看全部清单，如 长笛、木吉他、贝斯、架子鼓、二胡、琵琶、扬琴、唢呐、马头琴、箫、手风琴、马林巴、卡林巴）。"
+              },
+              "description": "可选。伴奏乐器名列表，如 [\"二胡\",\"琵琶\",\"扬琴\",\"箫\"]；乐器可选任意内置乐器（music_instruments 查看全部 59 件，含教程里的 58 件，别只局限长笛/木吉他/贝斯/架子鼓），不写每个乐器会自动分角色（吹/拉弦→副唱，弹拨/键盘→和弦，贝斯/大提琴/大号→低音，架子鼓→节奏）。不传 band/parts 则按心情自动配。与 parts 二选一。"
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "instrument": {
+                    "type": "string",
+                    "description": "子代理用的乐器，任意内置乐器都行（music_instruments 查看全部 59 件，如 长笛、木吉他、贝斯、架子鼓、二胡、琵琶、扬琴、唢呐、马头琴、箫、手风琴、马林巴、卡林巴）。"
+                  },
+                  "role": {
+                    "type": "string",
+                    "description": "可选。角色：副唱(harmony)、和弦伴奏(chords)、低音(bass)、节奏(drums)；不填按乐器自动分。"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "description": "可选。这位子代理自己弹的音名谱/鼓点；不填就按角色自动生成伴奏。"
+                  },
+                  "jianpu": {
+                    "type": "string",
+                    "description": "可选。这位子代理自己弹的简谱（与 notes 二选一）。"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "可选。该子代理简谱的 1 对应音名。"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "description": "可选。该子代理简谱调式。"
+                  },
+                  "volume": {
+                    "type": "number",
+                    "description": "可选。音量 0-100（或 0-1 倍率），不填按角色给（副唱约 56%、和弦约 46%、低音 70%、节奏 62%）。"
+                  },
+                  "delayBeats": {
+                    "type": "number",
+                    "description": "可选。延迟几拍进入（0-16），可做轮唱/卡农。"
+                  }
+                },
+                "required": [
+                  "instrument"
+                ]
+              },
+              "description": "可选。自定义乐手子代理列表（最多 5 位）：每位写 {instrument, role?, notes? 或 jianpu?, volume?, delayBeats?}；可以只给乐器让扩展自动编配，也可以自己写谱。与 band 二选一。"
+            },
+            "play": {
+              "type": "boolean",
+              "description": "可选。默认 true：存好马上合奏；只存谱不弹传 false。"
+            }
+          }
+        },
+        "tags": [
+          "act",
+          "compose"
+        ],
+        "summary": {
+          "zh": "让小乐队一起创作并演奏多乐器原创曲：Coo 主唱，其他乐手子代理当副唱/和弦/低音/节奏。",
+          "en": "Composes and performs a multi-instrument band piece with the main voice and companion sub-agent parts."
+        }
+      },
+      {
+        "name": "music_scores",
+        "description": "翻自己的原创曲谱库（用 music_compose 写的单乐器曲和用 music_band 写的小乐队合奏曲都在，存在磁盘上）。不传参数列出最近的；传 id 或 query 查某首；传 id 或 detail=true 会带上完整简谱、音名谱和合奏各声部谱，可以直接念给用户听。删掉的原创曲会进回收站保留 7 天，用 music_trash 看、music_restore_score 拉回。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "可选。曲谱 id（如 s_xxx）；传了会返回这首的完整谱子。"
+            },
+            "query": {
+              "type": "string",
+              "description": "可选。按曲名/乐器/心情/音符关键词筛。"
+            },
+            "detail": {
+              "type": "boolean",
+              "description": "可选。true 时给出完整简谱与音名谱。"
+            },
+            "limit": {
+              "type": "number",
+              "description": "可选。列表最多显示几首（1-30），默认 10。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "翻原创曲谱库，查看完整谱子。",
+          "en": "Browses saved original scores and shows full notation."
+        }
+      },
+      {
+        "name": "music_delete_score",
+        "description": "把一首原创曲谱移进回收站（软删除）：可以删自己觉得写重了/多余的原创曲，也可以按用户要求删指定的一首。不是立刻永久消失——会在回收站保留 7 天，期间可以用 music_restore_score 或面板里的回收站拉回来；满 7 天没拉回来自动永久删除。score 传曲谱 id 或曲名，不确定先 music_scores（只能删原创曲谱，内置曲库删不了）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "要删的原创曲谱 id 或曲名，如「月下小调」或 s_xxx。"
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "把一首原创曲谱移到回收站，保留 7 天后自动永久删除。",
+          "en": "Moves an original score to the 7-day trash, where it can still be restored."
+        }
+      },
+      {
+        "name": "music_restore_score",
+        "description": "从回收站拉回一首 7 天内删掉的原创曲谱（反悔用）：恢复后回到原创曲谱库，可以继续弹和翻谱。score 传曲谱 id 或曲名，不确定先 music_trash 看回收站里有什么。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "要拉回的原创曲谱 id 或曲名。"
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "从回收站恢复一首 7 天内删掉的原创曲谱。",
+          "en": "Restores a deleted original score from the 7-day trash."
+        }
+      },
+      {
+        "name": "music_trash",
+        "description": "查看原创曲谱回收站：列出已删除但还没到期的原创曲（id、曲名、乐器、剩余可恢复时间、是谁删的），最多保留 7 天，到期自动永久删除。之后要拉回某首用 music_restore_score。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "可选。按曲名/乐器/关键词筛回收站里的曲谱。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看原创曲谱回收站和剩余可恢复时间。",
+          "en": "Lists trashed original scores and their remaining restore time."
+        }
+      },
+      {
+        "name": "music_play_score",
+        "description": "弹自己原创曲谱库里写好的曲子（后台出声，不阻塞说话；新弹一首会打断上一首）。score 传曲谱 id 或曲名，不确定先 music_scores；单乐器曲可换乐器、改速度，合奏曲会按原编制重新多轨混音播放；seconds 可只弹前一段。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "score": {
+              "type": "string",
+              "description": "原创曲谱的 id 或曲名，如「月下小调」或 s_xxx。"
+            },
+            "instrument": {
+              "type": "string",
+              "description": "可选。换一个乐器弹，如 古筝、八音盒、钢琴；不填用曲谱原乐器。"
+            },
+            "bpm": {
+              "type": "number",
+              "description": "可选。改速度 30-240；不填用曲谱原速。"
+            },
+            "seconds": {
+              "type": "number",
+              "description": "可选。只弹前多少秒（3-300）。"
+            }
+          },
+          "required": [
+            "score"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "弹一首自己原创曲谱库里的曲子。",
+          "en": "Plays an original score from the saved score library."
+        }
+      },
+      {
+        "name": "music_play_song",
+        "description": "从曲库点一首歌来弹（后台真实出声，不阻塞你说话；曲名/曲目 id 都行，可换乐器）。新点一首会打断上一首；不想太长可以用 seconds 只弹前一段。Coo 说话时乐器音量会自动压低。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "song": {
+              "type": "string",
+              "description": "曲名或 id，如「小星星」「twinkle」「茉莉花」「moon-tune」。不确定就先 music_songs。"
+            },
+            "instrument": {
+              "type": "string",
+              "description": "可选。换一个乐器弹，如「八音盒」「古筝」「钢琴」；不填用曲目默认乐器。"
+            },
+            "seconds": {
+              "type": "number",
+              "description": "可选。只弹前多少秒（3-300），不填就弹完整首。"
+            },
+            "bpm": {
+              "type": "number",
+              "description": "可选。改速度（30-240），不填用曲目原速。"
+            }
+          },
+          "required": [
+            "song"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "从曲库点一首歌来弹，后台出声并记进演奏记录。",
+          "en": "Plays a song from the library in the background and logs it."
+        }
+      },
+      {
+        "name": "music_stop",
+        "description": "停下正在弹的曲子或自由弹奏。想安静下来、换一首、或者用户说「别弹了」时用。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "停下正在播放的乐器声。",
+          "en": "Stops the currently playing instrument audio."
+        }
+      },
+      {
+        "name": "music_now",
+        "description": "看看乐器现在在弹什么、弹到哪了、最近一次弹了什么，以及当前音量/静音状态和语音压低状态。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看当前演奏、最近一次演奏和声音状态。",
+          "en": "Checks what is playing now, the last piece, and the current volume state."
+        }
+      },
+      {
+        "name": "music_history",
+        "description": "翻自己的演奏记录（每次弹的曲子/自由弹奏、乐器、时长、是弹完/被打断/停下、id 都在，存在磁盘上，重启也还在）。用户问「你之前弹了什么」「刚才那首是什么」时用；detail=true 带上当时的听感摘要。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "type": "number",
+              "description": "看最近几条（1-20），默认 5。"
+            },
+            "query": {
+              "type": "string",
+              "description": "可选。按曲名/乐器/关键词筛。"
+            },
+            "detail": {
+              "type": "boolean",
+              "description": "可选。true 时每条带上听感摘要。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "翻最近弹过什么，可按关键词筛。",
+          "en": "Reads past playing records, optionally filtered."
+        }
+      },
+      {
+        "name": "music_volume",
+        "description": "调乐器音量或静音：volume 是 0-100 的百分比；mute 传 true/false 静音或取消静音。语音来时仍会自动压到约 22%，你说话时不盖住你。不传参数就报当前音量。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "volume": {
+              "type": "number",
+              "description": "可选。0-100 的音量百分比，比如 40 表示小声点。"
+            },
+            "mute": {
+              "type": "boolean",
+              "description": "可选。true 静音，false 取消静音。"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "调乐器音量或静音。",
+          "en": "Sets the instrument volume or mutes it."
+        }
+      },
+      {
+        "name": "music_ear",
+        "description": "回听刚才自己弹的那一段：按当时实际弹的音符/音色给出结构和听感摘要（调性、音域、和弦色彩、性格）；较长的一段弹完后，本机 Omni 耳朵（配置的 earUrl）会在那时听一遍 WAV 并记下反馈，这里直接带出来。耳朵只在小鱼弹琴时按需听那一段，不弹的时候不听；旧记录没听过就退回本地分析。用户问「你觉得自己刚才弹得怎么样」「听起来像什么」时用。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "可选。演奏记录 id，或歌名片段；不填默认最近一次有留下片段的演奏。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "回听最近一次演奏：结构/听感摘要，并尝试让本地 Omni 耳朵听 WAV 反馈。",
+          "en": "Reviews the latest performance: structured listening notes, plus the local Omni ear feedback when available."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "instruments.lesson",
+        "description": {
+          "zh": "用户在乐器面板点了「放给 Coo 学」：一条乐器教程的示范刚放完，正文是这条教程的要点。收下后可以自己用 music_tutorial 复习，想练就调用它跟着弹一遍；也可以顺口回应，不用长篇大论。",
+          "en": "The user played an instrument tutorial demo for Coo from the panel; the body contains the key points. Follow up with music_tutorial to review or practice."
+        },
+        "trigger": "flush"
+      }
+    ]
+  },
+  "changelog": {
+    "1.8.8": "- 播放与曲库：还没开始弹就被新段落或停止取代的记录不再误记成「没弹响」；曲库/回收站只有文件真正损坏时才暂停写入；查询和重弹同名曲谱时需要明确 id，不再静默挑第一首；教程要点不再偶尔漏推。\n- 耳朵与自检：自检租约不再被别的片段收走，关闭耳朵能取消自检，看门进程不会因并发启动被误杀，面板不再显示过期自检结果。\n- 渲染与缓存：缓存封印同时校验 meta 的大小和摘要；全零音量提示提前到缓存读取之前；教程回放保留原来的合成兜底乐器。\n- 工具：`music_volume` 严格校验并区分只静音时的文案；`music_play` 的 120 秒上限提示统一；`bars` 非法时明确报错；`music_now` / `music_history` 显示已弹时长与正确的总条数。\n- 面板：忙碌时点停止不再弹红色报错；空曲库不再每秒重建面板；忙碌时新渲染的按钮也会禁用；成就页导航高亮正确；教程/耳朵区减少每秒重建；初始分类跟随随机分类。\n- 乐理与数据：查表不再被 `constructor` 等原型链名字污染；大号（GM 59）归入低音；1 到 1.5 之间的音量百分比保持单调；叮叮镲映射到 ride；m7b5 / aug 和弦名正确；截取后的尾音不超总时长；GM 11 不再误弹通用教程；MIDI 0 的提示改对。\n- 播放器与采样：播放器 Python 子进程加 `-B`；采样失败只在真正 import 失败时才提示检查 Python/numpy。",
+    "1.8.7": "- 回收站清理写盘失败时不再假装删掉：先保留条目并记警告，避免重启后过期曲目又冒出来。\n- 原创曲库文件损坏时，`music_scores` / `music_trash` 不再直接报错，改为在结果顶部提示并从可用备份/空列表继续展示。\n- 所有合奏声部音量为 0 时给出明确提示，不再只报「缓存写入失败」。\n- 音频缓存校验结果在本次进程内记住（大小 + 修改时间），重复播放不必每次重读整段 WAV；文件有变化仍会重新校验。\n- Windows 下缓存/曲谱文件改名偶发被占用时重试几次，仍失败才报错。",
+    "1.8.6": "- 保护原创曲库：满 60 首时拒绝新增，重名或模糊匹配多首时需要曲谱 ID；曲库和回收站各保留一份 .bak 备份，检测到损坏时暂停写入。\n- 修正查询音量、静音、中文路径、过期播放请求、单音时长、紧凑小节线和三连音同步；合奏声部支持零音量。\n- Windows x64 采样器支持 CPython 3.11、3.12 和 numpy，新增可选 `samplePyPath`；GM 48、116–119、128 按 GM 音高程序演奏。\n- 采样进程按需复用，闲置 30 秒退出；逐轨累加混音，停止或切歌可取消采样；音频缓存上限 40 条或 384 MiB，回听 24 条或 192 MiB。\n- 批量导出时保留停止与静音操作；修复耳朵自检取消后重写租约，零音量演奏不触发自动听。",
+    "1.8.5": "- 重写扩展简介与说明文字，更短、更清楚，不再把版本记录塞进简介。",
+    "1.8.4": "- 修复 GM 编号按中文名回读会变音色、GM 115「马林巴」会被当鼓的问题；别名与非内置乐器解析更准。\n- 教程通用条目 id 按乐器唯一；原创曲谱回放改用曲谱 ID；合奏/简化谱的 `parts:[]`、`seconds` 截取提示与实际一致。\n- 耳朵：自检不再被别的片段收走租约、关闭耳朵能取消自检、暂停/循环时 `music_ear` 不再白等、看门进程不会因并发启动被误杀。\n- 播放器启动失败/超时后不再卡住后续播放，停止更可靠；进一步校验 SoundFont 事件数、WAV 头与 GM 128 鼓组；面板音量/搜索状态小修。"
+  }
+}
