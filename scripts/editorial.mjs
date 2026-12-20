@@ -9,6 +9,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LANGS, blockReason, tagStyle } from './lib.mjs';
+import { eachBlock, parseArticle } from './markdown.mjs';
+
+export { eachBlock };
 
 /** 文章可用的语言;zh 与 en 必须有,其余可选,缺的由客户端按 zh-Hant → zh、其余 → en 补。 */
 export const EDITORIAL_LANGS = LANGS;
@@ -20,11 +23,6 @@ export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})$/;
 /** 没写结束时间的稿子挂几天。 */
 export const DEFAULT_DAYS = 30;
-/** 同一个扩展同时最多几篇稿子在上。 */
-export const PER_PACKAGE = 2;
-/** 链接只收 https。 */
-const HTTPS = /^https:\/\/[^\s"<>]+$/;
-
 /** 带时区的时间换成 UTC 的 `YYYY-MM-DDTHH:MM:SSZ`;格式不对时 undefined。 */
 export function utc(value) {
   const m = typeof value === 'string' ? TIME.exec(value) : null;
@@ -57,22 +55,74 @@ export function postIds(postsDir) {
 }
 
 /**
- * editorial/state.json:`{ posts: { <id>: { firstSeen, reminded? } } }`。发布记第一次看到稿子的时间,提醒记提醒过的下架时间,
- * 清理删掉下架的;都由 Action 提交,不手改。
+ * editorial/state.json,由 Action 提交,不手改:
+ *   posts:   { <id>: { firstSeen, reminded? } }  发布记第一次看到稿子的时间,提醒记提醒过的下架时间
+ *   history: [{ id, owner, slot, starts, ends }]  清理删掉的稿子只留这几项,排期规则(schedule)还要算它们;
+ *                                                 下架满 SCHEDULE.windowDays 天的不再影响排期,清理时去掉
  */
 export function readState(file) {
   const state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
   state.posts ??= {};
+  state.history = Array.isArray(state.history) ? state.history : [];
   return state;
 }
 export const writeState = (file, state) => writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
 
-/** 一组时间段里最多有几段同时在上。 */
-export function mostAtOnce(windows) {
-  let most = 0;
-  for (const w of windows) most = Math.max(most, windows.filter((x) => x.starts <= w.starts && w.starts < x.ends).length);
-  return most;
+/**
+ * 排期规则,每个扩展(不挂扩展的按作者名)的头图与文章分开算:同一时间最多一篇头图、一篇文章;一篇下架后冷却 cooldownDays 天,
+ * 同一种的下一篇才能上;任意 windowDays 天里在上的天数加起来不超过 maxDays 天(一篇最长也就是 maxDays 天)。
+ * 编辑在 layout.json 的 `exempt` 里列的稿子不受这些限制,也不占别的稿子的额度。
+ */
+export const SCHEDULE = { cooldownDays: 14, windowDays: 60, maxDays: 30 };
+/** 稿子算在谁名下:挂扩展的是扩展,不挂的是作者名。 */
+export const ownerOf = (post) => (post.package ? `package:${post.package}` : `author:${post.author?.name ?? ''}`);
+const DAY = 864e5;
+const dayText = (ms) => `${Math.round((ms / DAY) * 10) / 10} days`;
+
+/**
+ * 按排期规则挑出不能上的稿子。`entries` 是 `{ id, owner, slot: 'hero' | 'article', starts, ends, past? }`,`past` 是 state.json
+ * 里已经删掉的稿子(只算额度,总是留着)。同一个名下、同一种的稿子按开始时间排,先开始的先占;返回 id → 原因。
+ */
+export function schedule(entries) {
+  const rejected = new Map();
+  const groups = new Map();
+  for (const e of entries) {
+    const key = `${e.owner}\u0000${e.slot}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ ...e, from: Date.parse(e.starts), to: Date.parse(e.ends) });
+  }
+  const { cooldownDays, windowDays, maxDays } = SCHEDULE;
+  for (const list of groups.values()) {
+    list.sort((x, y) => x.from - y.from || x.id.localeCompare(y.id));
+    const kept = list.filter((e) => e.past);
+    for (const e of list) {
+      if (e.past) continue;
+      const what = e.slot === 'hero' ? 'hero' : 'article';
+      const who = e.owner.replace(/^(package|author):/, '');
+      let why = '';
+      if (e.to - e.from > maxDays * DAY) why = `is up for ${dayText(e.to - e.from)}; a post stays up at most ${maxDays} days`;
+      const clash = !why && kept.find((k) => k.from < e.to && e.from < k.to);
+      if (clash) why = `overlaps the ${what} "${clash.id}" (${clash.starts} – ${clash.ends}); "${who}" has one ${what} at a time`;
+      const near = !why && kept.find((k) => (k.to <= e.from && e.from < k.to + cooldownDays * DAY) || (e.to <= k.from && k.from < e.to + cooldownDays * DAY));
+      if (near) why = `starts too soon after the ${what} "${near.id}" (${near.starts} – ${near.ends}); wait ${cooldownDays} days after one ends before the next`;
+      if (!why) {
+        // 任意 windowDays 天里的总天数:最紧的窗口总从某一篇开始的时候开始,或在某一篇结束的时候结束
+        const all = [...kept, e];
+        const span = windowDays * DAY;
+        const most = Math.max(...all.flatMap((x) => [x.from, x.to - span]).map((t) => all.reduce((sum, x) => sum + Math.max(0, Math.min(x.to, t + span) - Math.max(x.from, t)), 0)));
+        if (most > maxDays * DAY + 1000) why = `would put ${dayText(most)} of ${what}s for "${who}" within ${windowDays} days; at most ${maxDays}`;
+      }
+      if (why) rejected.set(e.id, why); else kept.push(e);
+    }
+  }
+  return rejected;
 }
+
+/**
+ * 眉题的类型:头图左上角与文章里的那一小行,编辑挂头图时在 layout.json 的 `eyebrows` 里选,作者不写。
+ * 各语言的文字在客户端里(strings 的 eyebrows);没挂眉题的显示稿子的种类(介绍、活动)。加新类型时客户端先加文字。
+ */
+export const EYEBROWS = ['new', 'update', 'guide', 'interview', 'behind', 'picks', 'collab'];
 
 /**
  * 稿子里的文件规格。开发者交成品,仓库不转码;超了就不收。依据见 editorial/README.md「媒体规格的依据」:
@@ -88,7 +138,9 @@ export const POST_LIMITS = {
   image: { maxWidth: 1760, maxHeight: 1120, bytes: 250 * 1024, count: 12 },
   // 不挂扩展的稿子的作者头像,和扩展图标一样 128×128;实测 121 个扩展图标 95 分位 7.5 KB、最大 10 KB
   avatar: { width: 128, height: 128, bytes: 16 * 1024 },
-  text: { title: 60, summary: 160, eyebrow: 16, author: 40 },
+  // 标题与介绍是显示宽度(textWidth):头图上两行。窗口最窄(1100 宽、侧栏开着)时两行放得下中文 20 字 / 英文 42 个字母的标题、
+  // 中文 44 字 / 英文 99 个字母的介绍;介绍在「正在发生」的卡片上也是两行,最窄时放得下中文 32 字。超出时客户端显示省略号。
+  text: { title: 40, summary: 64, author: 40 },
   /** 整篇的上限就是各项上限加起来(5.2 MB),防的是以后加了别的文件 */
   get dirBytes() { return this.cover.bytes + this.video.bytes + this.image.count * this.image.bytes + this.avatar.bytes + 64 * 1024; },
 };
@@ -191,7 +243,7 @@ export function readPost(dir, id, checkPackage) {
     const parsed = parseMarkdownPost(readFileSync(file, 'utf8'));
     for (const e of parsed.errors) err(`${lang}.md: ${e}`);
     for (const w of parsed.warnings) warn(`${lang}.md: ${w}`);
-    for (const b of parsed.blocks) {
+    for (const b of eachBlock(parsed.blocks)) {
       if (b.kind !== 'image') continue;
       if (!images.includes(b.src)) err(`${lang}.md: image "${b.src}" is not in images/`);
       used.add(b.src);
@@ -211,13 +263,12 @@ export function readPost(dir, id, checkPackage) {
 }
 
 /**
- * 一种语言的稿子:开头 `---` 之间是 `title`、`summary`、可选 `eyebrow`,后面是 Markdown 正文。
- * 正文认段落(第一段是导语)、`##` 小标题、`>` 引用、`1.` 步骤、`-` 列表、两列表格(要点)、独占一行的 `![说明](images/x.webp)`。
- * 行内的加粗、代码去掉记号只留文字;https 链接留下(段落、引用、列表项带 `runs` / `itemRuns`),小标题和表格里的只留文字。
+ * 一种语言的稿子:开头 `---` 之间是 `title` 与 `summary`,后面是 Markdown 正文(scripts/markdown.mjs 解析成块)。
+ * 标题与介绍按显示宽度限长(textWidth):头图上最多两行,窗口最窄时两行放得下的量。眉题由编辑在 layout.json 里挂,作者不写。
  */
 export function parseMarkdownPost(source) {
   const errors = [], warnings = [];
-  const lines = source.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
   const meta = {};
   let at = 0;
   if (lines[0]?.trim() === '---') {
@@ -228,110 +279,29 @@ export function parseMarkdownPost(source) {
       const m = /^([a-zA-Z]+)\s*:\s*(.*)$/.exec(line);
       if (!m) { errors.push(`line ${i + 2}: front matter lines are "key: value"`); continue; }
       const value = m[2].trim().replace(/^(["'])(.*)\1$/, '$2');
-      if (['title', 'summary', 'eyebrow'].includes(m[1])) meta[m[1]] = value;
+      if (['title', 'summary'].includes(m[1])) meta[m[1]] = value;
+      else if (m[1] === 'eyebrow') errors.push(`line ${i + 2}: the eyebrow is chosen by the market team when a post goes on the front page; remove "eyebrow"`);
       else warnings.push(`line ${i + 2}: unknown front matter key "${m[1]}" is ignored`);
     }
     at = end < 0 ? lines.length : end + 1;
-  } else errors.push('starts with a front matter block between "---" lines (title, summary, eyebrow)');
-  for (const key of ['title', 'summary']) if (!meta[key]) errors.push(`front matter "${key}" is required`);
-  for (const [key, max] of Object.entries(POST_LIMITS.text)) if (meta[key] && [...meta[key]].length > max) errors.push(`front matter "${key}" is longer than ${max} characters`);
-
-  const blocks = [];
-  let open = null; // 正在收的块:{ kind, lines | items | rows, line }
-  const inline = (text, line) => {
-    const plain = text
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, (m) => { warnings.push(`line ${line}: images go on a line of their own; "${m}" is left as text`); return m; })
-      .replace(/\[([^\]]+)\]\(\s*<?([^)\s>]+)>?\s*\)/g, (_, t, href) => {
-        if (!HTTPS.test(href)) { errors.push(`line ${line}: links must start with https:// ("${href}")`); return t; }
-        warnings.push(`line ${line}: external link ${href}; an editor checks it before merging`);
-        return `\u0001${t}\u0002${href}\u0003`;
-      })
-      .replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])/g, '$1').replace(/`([^`]+)`/g, '$1');
-    if (/<\/?[a-zA-Z][^>]*>/.test(plain)) warnings.push(`line ${line}: HTML is shown as plain text`);
-    return plain;
-  };
-  const flush = () => {
-    if (!open) return;
-    if (open.kind === 'p' || open.kind === 'quote') {
-      blocks.push({ kind: open.kind === 'p' && !blocks.length ? 'lede' : open.kind, ...runsOf(joinLines(open.lines)) });
-    } else if (open.kind === 'steps' || open.kind === 'list') {
-      const items = open.items.map((item) => runsOf(joinLines(item)));
-      blocks.push({ kind: open.kind, items: items.map((i) => i.text), ...(items.some((i) => i.runs) ? { itemRuns: items.map((i) => i.runs ?? [{ text: i.text }]) } : {}) });
-    }
-    else if (open.kind === 'facts') {
-      const rows = open.rows.filter((r) => !r.separator);
-      const body = open.rows.some((r) => r.separator) ? rows.slice(1) : rows;
-      for (const r of body) if (r.cells.length !== 2) errors.push(`line ${r.line}: a table has exactly two columns (label | value)`);
-      blocks.push({ kind: 'facts', items: body.filter((r) => r.cells.length === 2).map((r) => ({ label: r.cells[0], value: r.cells[1] })) });
-    }
-    open = null;
-  };
-  // 小标题和表格里不放链接,只留文字
-  const noLinks = (text, line) => text.replace(LINK, (_, t) => { warnings.push(`line ${line}: links in headings and tables are shown as text`); return t; });
-  const start = (kind, line) => { if (open?.kind !== kind) { flush(); open = { kind, lines: [], items: [], rows: [], line }; } };
-
-  for (let i = at; i < lines.length; i++) {
-    const n = i + 1, raw = lines[i], line = raw.trim();
-    if (!line) { flush(); continue; }
-    if (/^(```|~~~)/.test(line)) {
-      flush();
-      errors.push(`line ${n}: code blocks are not supported`);
-      while (++i < lines.length && !/^(```|~~~)/.test(lines[i].trim()));
-      continue;
-    }
-    let m;
-    if ((m = /^#\s+/.exec(line))) { flush(); errors.push(`line ${n}: put the title in the front matter; use "##" for headings in the text`); continue; }
-    if ((m = /^#{2,6}\s+(.+?)\s*#*$/.exec(line))) { flush(); blocks.push({ kind: 'h', text: noLinks(inline(m[1], n), n) }); continue; }
-    if ((m = /^!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)$/.exec(line))) {
-      flush();
-      const src = m[2].replace(/^\.\//, '');
-      if (!/^images\/[a-z0-9][a-z0-9._-]*\.webp$/.test(src)) errors.push(`line ${n}: images come from this post's images/ folder as .webp ("${m[2]}")`);
-      blocks.push({ kind: 'image', src, ...(m[1].trim() ? { caption: m[1].trim() } : {}) });
-      continue;
-    }
-    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { flush(); warnings.push(`line ${n}: horizontal rules are ignored`); continue; }
-    if ((m = /^>\s?(.*)$/.exec(line))) { start('quote', n); open.lines.push(inline(m[1], n)); continue; }
-    if ((m = /^\d{1,3}[.)]\s+(.+)$/.exec(line))) { start('steps', n); open.items.push([inline(m[1], n)]); continue; }
-    if ((m = /^[-*+]\s+(.+)$/.exec(line))) { start('list', n); open.items.push([inline(m[1], n)]); continue; }
-    if (/^\|.*\|$/.test(line)) {
-      start('facts', n);
-      const cells = line.slice(1, -1).split('|').map((c) => c.trim());
-      open.rows.push({ line: n, cells: cells.map((c) => noLinks(inline(c, n), n)), separator: cells.every((c) => /^:?-{3,}:?$/.test(c)) });
-      continue;
-    }
-    // 缩进的续行接在列表项后面;其余是段落
-    if ((open?.kind === 'steps' || open?.kind === 'list') && /^\s{2,}/.test(raw)) { open.items.at(-1).push(inline(line, n)); continue; }
-    if (open?.kind === 'quote') { open.lines.push(inline(line, n)); continue; }
-    start('p', n); open.lines.push(inline(line, n));
+  } else errors.push('starts with a front matter block between "---" lines (title, summary)');
+  for (const key of ['title', 'summary']) {
+    if (!meta[key]) { errors.push(`front matter "${key}" is required`); continue; }
+    const width = textWidth(meta[key]), max = POST_LIMITS.text[key];
+    if (width > max) errors.push(`front matter "${key}" is ${width} wide, over ${max} (a Chinese, Japanese or Korean character or an emoji counts 2, others 1)`);
   }
-  flush();
+  const blocks = parseArticle(lines.slice(at), at + 1, errors, warnings);
   if (!blocks.length) errors.push('the article has no text');
   return { meta, blocks, errors, warnings };
 }
 
-/** 解析时链接先写成 \u0001文字\u0002地址\u0003,收块时拆成 `runs`;`text` 总是去掉链接后的纯文字。 */
-const LINK = /\u0001([^\u0002]*)\u0002([^\u0003]*)\u0003/g;
-function runsOf(marked) {
-  const text = marked.replace(LINK, '$1');
-  if (text === marked) return { text };
-  const runs = [];
-  let last = 0;
-  for (const m of marked.matchAll(LINK)) {
-    if (m.index > last) runs.push({ text: marked.slice(last, m.index) });
-    runs.push({ text: m[1], href: m[2] });
-    last = m.index + m[0].length;
-  }
-  if (last < marked.length) runs.push({ text: marked.slice(last) });
-  return { text, runs };
+/** 显示宽度:中日韩文字、全角符号与 emoji 算 2,其余算 1。 */
+export function textWidth(text) {
+  let n = 0;
+  for (const ch of text) n += WIDE.test(ch) ? 2 : 1;
+  return n;
 }
-
-/** 软换行接起来:两边都是中日韩文字时不加空格。 */
-function joinLines(parts) {
-  return parts.reduce((out, part) => (!out ? part : CJK_END.test(out) && CJK_START.test(part) ? out + part : `${out} ${part}`), '');
-}
-const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\u3000-\\u303f\\uff00-\\uffef';
-const CJK_END = new RegExp(`[${CJK}]$`, 'u');
-const CJK_START = new RegExp(`^[${CJK}]`, 'u');
+const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u1100-\u115f\u2e80-\u303e\u3040-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\p{Extended_Pictographic}]/u;
 
 // ---------- 货架与布局 ----------
 
@@ -443,6 +413,7 @@ export const isPage = (page, categories) => page === 'discover' || (page.startsW
 
 /**
  * `editorial/layout.json`:`heroes` 是放进头图轮播的稿子(轮播固定在发现页最上面,客户端每次随机排、最多 10 张);
+ * `eyebrows` 是稿子 id → 眉题类型(EYEBROWS),头图、卡片与文章里都显示它;`exempt` 是编辑授权、不受排期规则(schedule)限制的稿子;
  * `pages` 是各页从上到下的货架 id,页面是 `discover` 或 `category:<类别 id>`;同一个货架可以出现在好几页。
  * 没写的类别页,客户端按类别给默认的几排(热门、上升最快、新品)。
  *
@@ -455,11 +426,22 @@ export function readLayout(file, { posts, shelves, categories }) {
   const where = 'editorial/layout.json';
   let raw;
   try { raw = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return { errors: [`${where}: ${existsSync(file) ? e.message : 'missing'}`], warnings }; }
-  for (const key of Object.keys(raw)) if (!['heroes', 'pages'].includes(key)) warnings.push(`${where}: unknown field "${key}" is ignored`);
+  for (const key of Object.keys(raw)) if (!['heroes', 'eyebrows', 'exempt', 'pages'].includes(key)) warnings.push(`${where}: unknown field "${key}" is ignored`);
   const heroes = [];
   for (const id of Array.isArray(raw.heroes) ? raw.heroes : []) {
     if (!posts.has(id)) errors.push(`${where}: hero "${id}" is not a usable post`);
     else if (!heroes.includes(id)) heroes.push(id);
+  }
+  const eyebrows = {};
+  for (const [id, type] of Object.entries(raw.eyebrows ?? {})) {
+    if (!posts.has(id)) errors.push(`${where}: eyebrows: "${id}" is not a usable post`);
+    else if (!EYEBROWS.includes(type)) errors.push(`${where}: eyebrows.${id}: "${type}" is not an eyebrow type (${EYEBROWS.join(', ')})`);
+    else eyebrows[id] = type;
+  }
+  const exempt = [];
+  for (const id of Array.isArray(raw.exempt) ? raw.exempt : []) {
+    if (!posts.has(id)) errors.push(`${where}: exempt: "${id}" is not a usable post`);
+    else if (!exempt.includes(id)) exempt.push(id);
   }
   const pages = {}, used = new Set();
   for (const [page, ids] of Object.entries(raw.pages ?? {})) {
@@ -480,7 +462,7 @@ export function readLayout(file, { posts, shelves, categories }) {
       pages[page].push(id); used.add(id);
     });
   }
-  return { errors, warnings, layout: { heroes, pages }, used };
+  return { errors, warnings, layout: { heroes, eyebrows, exempt, pages }, used };
 }
 
 // ---------- 媒体 ----------

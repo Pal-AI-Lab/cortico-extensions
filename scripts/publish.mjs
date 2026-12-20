@@ -8,7 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { MEDIA_LIMITS, blockReason, categoryIds, fileName, loadIndex, nowArg, readJson, root, summary } from './lib.mjs';
-import { PER_PACKAGE, second, mostAtOnce, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, writeState } from './editorial.mjs';
+import { eachBlock, ownerOf, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, schedule, second, writeState } from './editorial.mjs';
 
 export const SCHEMA_V2 = 2;
 
@@ -116,34 +116,14 @@ const dirOf = (sub) => join(root, 'editorial', sub);
 // 开始时间就能准到分钟。已经结束的下次同步时拿掉,在那之前客户端按 ends 不再显示。
 const LOOKAHEAD_MS = 2 * 60 * 60_000;
 const horizon = second(new Date(now.getTime() + LOOKAHEAD_MS));
-const live = [];
+const read = [];
 for (const id of postIds(dirOf('posts'))) {
-  const read = readPost(join(dirOf('posts'), id), id, checkPackage);
-  take(read);
-  const p = read.post;
-  if (!p) continue;
-  valid.add(p.id);
+  const r = readPost(join(dirOf('posts'), id), id, checkPackage);
+  take(r);
+  if (!r.post) continue;
+  valid.add(id);
   state.posts[id] ??= { firstSeen: stamp };
-  const { starts, ends } = postWindow(p, state.posts[id].firstSeen, now);
-  if (starts <= horizon && stamp < ends) live.push({ ...p, starts, ends });
-}
-// 同一个扩展同时最多 PER_PACKAGE 篇(和 PR 检查同一个算法):新上线的优先,加上它会叠出第 PER_PACKAGE + 1 篇的,
-// 等前面的下架后再上
-live.sort((x, y) => y.starts.localeCompare(x.starts) || x.id.localeCompare(y.id));
-const kept = [];
-for (const p of live) {
-  if (p.package && mostAtOnce([...kept.filter((k) => k.package === p.package), p]) > PER_PACKAGE) {
-    notes.push(`editorial/posts/${p.id}: "${p.package}" already has ${PER_PACKAGE} live posts; waits until one ends`);
-    continue;
-  }
-  kept.push(p);
-  for (const t of Object.values(p.text)) for (const b of t.article) if (b.kind === 'image') { b.src = addMedia(b.src); const c = tone(b.src); if (c) b.color = c; }
-  const cover = addMedia(p.cover), avatar = p.author && addMedia(p.author.avatar);
-  // 「正在发生」里新的在前。封面带 2×2 的四个底色(左上、右上、左下、右下),视频没出来前也用它
-  feed.posts.push(clean({
-    ...p, cover, coverColors: tone(cover, 2), ...(p.video ? { video: addMedia(p.video) } : {}),
-    ...(p.author ? { author: { name: p.author.name, avatar } } : {}),
-  }));
+  read.push({ ...r.post, ...postWindow(r.post, state.posts[id].firstSeen, now) });
 }
 // 删掉的稿子不再记
 for (const id of Object.keys(state.posts)) if (!existsSync(join(dirOf('posts'), id))) delete state.posts[id];
@@ -154,6 +134,25 @@ const shelves = readShelves(dirOf('shelves'), { checkPackage, tags: new Set(Obje
 take(shelves);
 const layout = readLayout(join(root, 'editorial', 'layout.json'), { posts: valid, shelves: shelves.shelves, categories });
 take(layout);
+const heroIds = new Set(layout.layout?.heroes ?? []), exempt = new Set(layout.layout?.exempt ?? []);
+// 排期规则(和 PR 检查同一个算法,见 editorial.mjs 的 schedule):先开始的先占,犯规的不发
+const rejected = schedule([
+  ...state.history.map((h) => ({ ...h, past: true })),
+  ...read.filter((p) => !exempt.has(p.id)).map((p) => ({ id: p.id, owner: ownerOf(p), slot: heroIds.has(p.id) ? 'hero' : 'article', starts: p.starts, ends: p.ends })),
+]);
+for (const [id, why] of rejected) notes.push(`editorial/posts/${id}: not published: ${why}`);
+for (const p of read) {
+  if (rejected.has(p.id) || p.starts > horizon || stamp >= p.ends) continue;
+  for (const t of Object.values(p.text)) for (const b of eachBlock(t.article)) if (b.kind === 'image') { b.src = addMedia(b.src); const c = tone(b.src); if (c) b.color = c; }
+  const cover = addMedia(p.cover), avatar = p.author && addMedia(p.author.avatar);
+  const eyebrow = layout.layout?.eyebrows[p.id];
+  // 「正在发生」里新的在前。封面带 2×2 的四个底色(左上、右上、左下、右下),视频没出来前也用它
+  feed.posts.push(clean({
+    ...p, cover, coverColors: tone(cover, 2), ...(p.video ? { video: addMedia(p.video) } : {}),
+    ...(p.author ? { author: { name: p.author.name, avatar } } : {}), ...(eyebrow ? { eyebrow } : {}),
+  }));
+}
+feed.posts.sort((x, y) => y.starts.localeCompare(x.starts) || x.id.localeCompare(y.id));
 if (layout.layout) {
   for (const id of [...layout.used].sort()) feed.shelves[id] = shelves.shelves.get(id);
   // 头图只给发出去的稿子(含快开始的,客户端到点才显示);客户端每次随机排,超过 10 张时随机取 10 张。

@@ -3,12 +3,12 @@
 //   node <目标分支>/scripts/check-editorial.mjs --pr <PR 检出目录> --changed <改动文件列表>
 //
 // 环境变量:AUTHOR_ASSOCIATION(OWNER / MEMBER / COLLABORATOR 算官方)、PR_AUTHOR(PR 作者的 GitHub 账号)。
-// 开发者只能改 editorial/posts/<id>/ 下的文件;官方还能改货架与布局。改到的稿子、货架与布局逐条校验,
+// 开发者只能改 editorial/posts/<id>/ 下的文件;官方还能改货架与布局。改到的稿子、货架与布局逐条校验,排期规则整套算一遍,
 // 错误写成 PR 文件上的标注并让检查失败;提醒只写进摘要。
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { categoryIds, githubOwner, loadIndex, readJson, root, summary } from './lib.mjs';
-import { PER_PACKAGE, mostAtOnce, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState } from './editorial.mjs';
+import { ownerOf, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, schedule } from './editorial.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const pr = arg('--pr');
@@ -31,7 +31,7 @@ for (const file of changed) {
   errors.push(`${file}: ${maintainer ? 'not an editorial file' : 'outside your post. Pull requests from developers may only add or change files in editorial/posts/<id>/; shelves and the layout are maintained by the market team (ask for a shelf with an issue)'}`);
 }
 
-// PR 里所有合格的稿子(查同一个扩展同时上几篇、布局引用)。上线时间按目标分支的 state.json 算
+// PR 里所有合格的稿子(查排期、布局引用)。上线时间按目标分支的 state.json 算
 const state = readState(join(root, 'editorial', 'state.json'));
 const pdir = join(pr, 'editorial', 'posts');
 const allPosts = new Map();
@@ -40,7 +40,6 @@ for (const id of postIds(pdir)) {
   if (post) allPosts.set(id, post);
 }
 const now = new Date();
-const windowOf = (p) => ({ id: p.id, ...postWindow(p, state.posts[p.id]?.firstSeen, now) });
 
 // 改到的稿子
 const posts = new Set(changed.map((f) => POST_FILE.exec(f)?.[1]).filter(Boolean));
@@ -50,17 +49,30 @@ for (const id of posts) {
   // 符号链接、多余的文件、尺寸都在 readPost 里查
   const read = readPost(dir, id, checkPackage);
   take(read);
-  if (read.post?.package) {
-    const mine = windowOf(read.post);
-    const near = [...allPosts.values()].filter((p) => p.package === read.post.package && p.id !== id).map(windowOf)
-      .filter((w) => w.starts < mine.ends && mine.starts < w.ends);
-    if (mostAtOnce([mine, ...near]) > PER_PACKAGE) errors.push(`editorial/posts/${id}: "${read.post.package}" would have more than ${PER_PACKAGE} posts live at once (${near.map((w) => w.id).join(', ')} overlap ${mine.starts} – ${mine.ends}); change "starts" / "ends"`);
-  }
   if (!read.post || maintainer) continue;
   // 稿子写的是谁的包:PR 作者不是包仓库的所有者时请官方人工确认
   const owner = read.post.package && githubOwner(catalog.packages[read.post.package]?.links?.repository ?? '')?.toLowerCase();
   if (read.post.package && owner !== author) warnings.push(`editorial/posts/${id}: the PR author @${author || '?'} is not the owner of the package's repository (${owner ?? 'unknown'}); a maintainer should confirm the author may write about "${read.post.package}"`);
   if (existsSync(join(root, 'editorial', 'posts', id))) warnings.push(`editorial/posts/${id}: changes an existing post; a maintainer should confirm it is the same author`);
+}
+
+// 排期规则(editorial.mjs 的 schedule):头图与文章分开算,用 PR 里的布局与目标分支的 history。
+// 犯规的稿子是这次改到的就标在稿子上;是布局改出来的标在布局上;都不是(原来就有)只提醒。
+{
+  let raw = {};
+  try { raw = JSON.parse(readFileSync(join(pr, 'editorial', 'layout.json'), 'utf8')); } catch { /* 布局读不出时下面会报 */ }
+  const heroes = new Set(Array.isArray(raw.heroes) ? raw.heroes : []), exempt = new Set(Array.isArray(raw.exempt) ? raw.exempt : []);
+  const rejected = schedule([
+    ...state.history.map((h) => ({ ...h, past: true })),
+    ...[...allPosts.values()].filter((p) => !exempt.has(p.id)).map((p) => ({ id: p.id, owner: ownerOf(p), slot: heroes.has(p.id) ? 'hero' : 'article', ...postWindow(p, state.posts[p.id]?.firstSeen, now) })),
+  ]);
+  const layoutChanged = changed.includes('editorial/layout.json');
+  for (const [id, why] of rejected) {
+    const msg = `editorial/posts/${id}: ${why}; change "starts" / "ends"`;
+    if (posts.has(id)) errors.push(msg);
+    else if (layoutChanged) errors.push(`editorial/layout.json: ${msg}`);
+    else warnings.push(`${msg} (already in the base branch)`);
+  }
 }
 
 // 货架与布局整套重查一遍(布局引用稿子与货架,改稿子也可能让布局失效)。
