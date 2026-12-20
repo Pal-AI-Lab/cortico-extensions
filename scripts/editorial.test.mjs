@@ -110,6 +110,16 @@ test('正文:表格的表头、对齐、首尾不写竖线、格子里的 \\|;�
   ]);
 });
 
+test('正文:脚注按第一次标注的先后编号放在最后;同一条再标注用同一个号;没定义的照原样,没标注的定义不显示', () => {
+  const { blocks } = md('导语[^b]。', '', '- 项[^a],再提[^b]', '', '没有[^zz]。', '', '[^a]: 甲,[链](https://example.com)。', '  接着写。', '[^b]: **乙**', '[^unused]: 丙');
+  assert.deepEqual(blocks, [
+    { kind: 'lede', runs: [t('导语'), { text: '1', note: 1 }, t('。')] },
+    { kind: 'list', items: [{ runs: [t('项'), { text: '2', note: 2 }, t(',再提'), { text: '1', note: 1 }] }] },
+    { kind: 'p', runs: [t('没有[^zz]。')] },
+    { kind: 'notes', items: [{ runs: [{ text: '乙', strong: true }] }, { runs: [t('甲,'), { text: '链', href: 'https://example.com' }, t('。接着写。')] }] },
+  ]);
+});
+
 test('稿子目录:各语言的 .md 都认(含 es-419、pt-BR、zh-Hant),不认识的语言与文件报错', () => {
   const dir = mkdtempSync(join(tmpdir(), 'post-'));
   try {

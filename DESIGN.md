@@ -142,11 +142,11 @@ v2/a/<哈希16>.<扩展名>               媒体
 - **眉题**:编辑在 `layout.json` 的 `eyebrows` 里给稿子挂固定的类型(`EYEBROWS`),发布时写到稿子上(`eyebrow`);各语言的文字在客户端,头图、卡片与文章显示同一个,认不出的类型显示稿子的种类。作者不写。
 - **下架、续期与清理**:过了 `ends` 的下一次同步下架;到期前 7 天 `editorial-reminders.mjs`(Sync 里发布之后跑)开 `[renew] <稿子 id>` issue @ 投稿人(最早改这个目录的提交所属 PR 的作者),记在 `state.json` 里不重复提醒,改了 `ends` 后会再提醒;续期由编辑开 PR 改 `ends`。包被拉黑、带警示标签或下架时自动跳过;紧急下架是 PR 删目录后手动跑一次同步。`editorial-cleanup.yml` 每天删掉下架了的稿子目录,排期要算的几项记进 `state.json` 的 `history`(下架满 60 天后去掉)并提交,内容还在 git 历史里。
 - **不挂扩展的稿子**:`post.json` 写 `author.name` 加 `avatar.webp`,feed 里带 `author: { name, avatar }` 而没有 `package`;客户端署名样式不变,但没有安装按钮和结尾的扩展卡。
-- **正文**:`scripts/markdown.mjs` 按 CommonMark 与 GitHub 的写法解析(三级小标题、加粗斜体删除线行内代码、嵌套列表与起始序号、任务列表、带表头与对齐的表格、嵌套引用、分割线、硬换行、转义、引用式与裸地址链接),文字都是 `runs`(`[{ text, href?, strong?, em?, del?, code? }]`)。客户端放不出来的写法报错(代码块、正文里的视频、非 https 链接、不在 `images/` 的图、一级标题、超过 6 列的表格),其余认不出的照原样当文字。
+- **正文**:`scripts/markdown.mjs` 按 CommonMark 与 GitHub 的写法解析(三级小标题、加粗斜体删除线行内代码、嵌套列表与起始序号、任务列表、带表头与对齐的表格、嵌套引用、分割线、脚注、硬换行、转义、引用式与裸地址链接),文字都是 `runs`(`[{ text, href?, strong?, em?, del?, code?, note? }]`,`note` 是脚注序号)。客户端放不出来的写法报错(代码块、正文里的视频、非 https 链接、不在 `images/` 的图、一级标题、超过 6 列的表格),其余认不出的照原样当文字。
 - **外部链接**:只收 https,PR 检查逐条列出,编辑合并前审批。
 - **兜底头图**:随客户端内置(Coo 的封面与配图打进设置页,介绍扩展市场和怎么投稿),没有开发者头图在上时显示,断网也有。数据里不再有 `fallbackHeroes`。
 - **审稿标准**:见 editorial/README.md「审稿标准」,底线与「不收录的扩展」一致,另外不收价格、站外引流、广告、拉踩与引战。
-- **feed.json** 是 `{ schema, posts, shelves, layout }`:稿子带编辑挂的 `eyebrow?`,文字按语言分好(`text.<语言>.{title, summary, article}`),正文已经从 Markdown 转成块(`lede`、`p`、`h`、`quote`、`list`、`steps`、`table`、`image`、`rule`;引用与列表项里还是块),媒体是 `a/` 下的路径。Core 按界面语言取好,排进头图的稿子进 `heroes`,其余进 `stories`(文章末尾「更多正在发生」两边都抽);`shelves` 是页面用到的货架(id → 货架,连同 fallback),`layout.pages` 只列 id,Core 把每页换成货架的列表,经 `GET /api/extensions/feed` 给页面。所有页面的布局都在这一个文件里,打开类别页不用另读。
+- **feed.json** 是 `{ schema, posts, shelves, layout }`:稿子带编辑挂的 `eyebrow?`,文字按语言分好(`text.<语言>.{title, summary, article}`),正文已经从 Markdown 转成块(`lede`、`p`、`h`、`quote`、`list`、`steps`、`table`、`image`、`rule`,最后可能有一个 `notes`;引用与列表项里还是块),媒体是 `a/` 下的路径。Core 按界面语言取好,排进头图的稿子进 `heroes`,其余进 `stories`(文章末尾「更多正在发生」两边都抽);`shelves` 是页面用到的货架(id → 货架,连同 fallback),`layout.pages` 只列 id,Core 把每页换成货架的列表,经 `GET /api/extensions/feed` 给页面。所有页面的布局都在这一个文件里,打开类别页不用另读。
 
 **兼容规则**(v1 的客户端只读 main 上的 `catalog.json` 与 `index.json`,不受 v2 影响;下面说的是 v2 的新旧客户端):
 
