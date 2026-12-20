@@ -11,8 +11,9 @@
 //   { kind: 'table', head?, align?, rows }   表格:head 是表头一行的格子,rows 是各行的格子,每格是 runs
 //   { kind: 'image', src, caption? }         独占一行的配图
 //   { kind: 'rule' }                         分割线
+//   { kind: 'notes', items }                 脚注,放在正文最后;items 是 [{ runs }],按正文里第一次标注的先后编号
 // 列表项:{ runs, checked?, blocks? }:runs 是第一段,blocks 是后面的段落与嵌套的列表;checked 是任务列表的勾。
-// runs 是一截截文字:{ text, href?, strong?, em?, del?, code? };硬换行(行尾两个空格或反斜杠)是文字里的 "\n"。
+// runs 是一截截文字:{ text, href?, strong?, em?, del?, code?, note? };note 是脚注标注的序号(text 就是这个数);硬换行(行尾两个空格或反斜杠)是文字里的 "\n"。
 
 /** 表格最多几列(正文 880 宽,再多一格就太窄)。 */
 export const MAX_COLUMNS = 6;
@@ -31,6 +32,9 @@ const IMAGE_LINE = /^ {0,3}!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^'
 const SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
 const DELIMITER_ROW = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 const PIPE_ROW = /^ {0,3}\|.*\|[ \t]*$/;
+const NOTE_DEF = /^ {0,3}\[\^([^\]\s]+)\]:[ \t]*(.*)$/;
+/** 最多几条脚注。 */
+const MAX_NOTES = 99;
 const REF_DEF = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*<?(\S+?)>?(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$/;
 const blank = (s) => !s.trim();
 const indentOf = (s) => /^ */.exec(s)[0].length;
@@ -42,12 +46,22 @@ export function parseArticle(lines, first, errors, warnings) {
   // HTML 注释整段去掉(作者留给自己的话,不显示);行数不变,行号还对得上
   const text = lines.join('\n').replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ''));
   const all = text.split('\n').map((t, i) => ({ text: t.replace(/\t/g, '    '), n: first + i }));
-  // 引用式链接的定义([名字]: https://…)先收起来,这些行不显示
+  // 引用式链接的定义([名字]: https://…)与脚注的定义([^名字]: 说明,后面缩进的行接着写)先收起来,这些行不显示
   const refs = new Map();
+  const notes = new Map();
   const body = [];
   let fenced = false;
-  for (const line of all) {
+  for (let i = 0; i < all.length; i++) {
+    const line = all[i];
     if (FENCE.test(line.text)) fenced = !fenced;
+    const note = !fenced && NOTE_DEF.exec(line.text);
+    if (note) {
+      const texts = [note[2]];
+      while (i + 1 < all.length && !blank(all[i + 1].text) && indentOf(all[i + 1].text) >= 2) texts.push(all[++i].text.trim());
+      const key = refKey(note[1]);
+      if (!notes.has(key)) notes.set(key, { text: joinLines(texts), n: line.n });
+      continue;
+    }
     const m = !fenced && REF_DEF.exec(line.text);
     if (m) {
       const key = refKey(m[1]);
@@ -57,9 +71,14 @@ export function parseArticle(lines, first, errors, warnings) {
     }
     body.push(line);
   }
-  const ctx = { errors, warnings, refs, linked: new Set() };
+  // 正文里标注到的脚注按先后编号;没被标注的定义不显示(和 GitHub 一样)
+  const ctx = { errors, warnings, refs, notes, numbered: new Map(), linked: new Set() };
   const blocks = parseBlocks(body, ctx, 0);
   if (blocks[0]?.kind === 'p') blocks[0].kind = 'lede';
+  if (ctx.numbered.size) {
+    const inNote = { ...ctx, notes: new Map() };
+    blocks.push({ kind: 'notes', items: [...ctx.numbered.keys()].map((key) => ({ runs: inline(notes.get(key).text, notes.get(key).n, inNote) })) });
+  }
   return blocks;
 }
 
@@ -273,7 +292,7 @@ const interruptsTable = (lines, i) => ATX.test(lines[i].text) || FENCE.test(line
 
 const PUNCT = /[!-/:-@[-`{-~]/;
 const WORD = /[\p{L}\p{N}]/u;
-const MARKS = ['href', 'strong', 'em', 'del', 'code'];
+const MARKS = ['href', 'strong', 'em', 'del', 'code', 'note'];
 const plain = (runs) => runs.map((r) => r.text).join('');
 
 /** 一段文字解析成 runs:转义、行内代码、链接(行内、引用式、尖括号、裸地址)、加粗、斜体、删除线。 */
@@ -320,6 +339,15 @@ function inline(src, n, ctx) {
         if (m) {
           ctx.errors.push(`line ${n}: images go on a line of their own ("${s.slice(i, m.end)}")`);
           buf += m.text; i = m.end; continue;
+        }
+      }
+      // 脚注标注 [^名字]:有定义的才算,换成序号
+      if (c === '[' && s[i + 1] === '^') {
+        const m = /^\[\^([^\]\s]+)\]/.exec(s.slice(i));
+        const key = m && refKey(m[1]);
+        if (m && ctx.notes.has(key) && (ctx.numbered.has(key) || ctx.numbered.size < MAX_NOTES)) {
+          if (!ctx.numbered.has(key)) ctx.numbered.set(key, ctx.numbered.size + 1);
+          flush(); push(String(ctx.numbered.get(key)), { note: ctx.numbered.get(key) }); i += m[0].length; continue;
         }
       }
       if (c === '[' && !marks.href) {
@@ -442,6 +470,7 @@ export function* eachBlock(blocks) {
   for (const b of blocks ?? []) {
     yield b;
     if (b.kind === 'quote') yield* eachBlock(b.blocks);
+    if (b.kind === 'notes') continue;
     if (b.kind === 'list' || b.kind === 'steps') for (const item of b.items) yield* eachBlock(item.blocks);
   }
 }

@@ -150,6 +150,7 @@ The body is read as GitHub-flavored Markdown:
 | `> A line` | A quote; a one-paragraph quote is a large centered pull quote. Lists and nested quotes work inside. `> — Someone` starts a new line |
 | A table | With a delimiter row (`\|---\|---\|`) the first row is the header; `:--`, `--:` and `:-:` align; at most 6 columns, and a wide table scrolls sideways in its own box. Write `\|` for a pipe inside a cell |
 | `---`, `***` or `___` on its own line | A divider |
+| `text[^1]` plus `[^1]: the note` on its own line | A footnote: a superscript number in the text that jumps to the note at the end of the article. Notes are numbered in the order they are first marked (the name can be anything, not only a number). Lines indented two spaces after a note continue it, and notes can have links and bold; a note that nothing marks is not shown |
 | `![caption](images/x.webp)` on its own line | A picture with the caption under it; it must be in this post's `images/` |
 | A backslash, as in `\*` or `\#` | Shows the symbol after it as is |
 | `<!-- a comment -->` | Not shown |
@@ -158,7 +159,7 @@ The body is read as GitHub-flavored Markdown:
 
 **Not supported; the check fails**: code blocks, video or animation in the body (video plays in the hero only), pictures from elsewhere or not in WebP, a picture in the middle of a paragraph, links that are not `https://`, a level-one `#` heading, tables with more than 6 columns. The body has no moving content or embeds for now (a video site link is just a link).
 
-**Anything else shows as plain text**: HTML tags, footnotes, math, `:emoji-codes:` and the like. Authors are responsible for their text; compare with the template before writing.
+**Anything else shows as plain text**: HTML tags, math, `:emoji-codes:` and the like. Authors are responsible for their text; compare with the template before writing.
 
 ## Picture and video specs
 
