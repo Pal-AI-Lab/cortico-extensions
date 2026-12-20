@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "name": "cortico-world-hot-change",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "world_hot_change",
+        "description": "On-demand Cortico World hot-loading bridge: discover (catalog), mount, call, one-shot exec, unmount, or inspect status without mutating top-level tools.",
+        "tags": [
+          "read",
+          "act"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "catalog",
+                "mount",
+                "call",
+                "exec",
+                "unmount",
+                "status"
+              ],
+              "description": "Operation to run."
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "description": "Target World ID."
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "description": "Sub-tool name."
+            },
+            "args": {
+              "type": "object",
+              "description": "Sub-tool arguments."
+            },
+            "ttlMs": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Idle TTL override (ms)."
+            },
+            "force": {
+              "type": "boolean",
+              "description": "Force abort on unmount."
+            },
+            "config": {
+              "type": "object",
+              "description": "Per-mount config overrides."
+            }
+          }
+        },
+        "summary": {
+          "zh": "按需发现、热挂载、调用、单次闭环执行与卸载可选动态 World 扩展。",
+          "en": "Discover, hot-mount, call, one-shot exec, and unmount optional Cortico World extensions on demand."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.hot-change.envPrompt",
+        "title": "World扩展自由热加载 · 环境提示词",
+        "role": "envPrompt",
+        "content": "World扩展自由热加载桥 `world_hot_change`（将可选扩展延后按需挂载，用完即卸）：\n- 多步：`catalog` 查目录 → `mount(id)` 挂载并读子工具签名与经验卡 → `call(id, tool, args)` 调用 → 用完 `unmount(id)`。\n- 单步：可用 `exec(id, tool, args)` 一次闭环并自动卸载。\n- 边界：严禁猜测未挂载工具或无视经验卡禁忌；核心/通道 World 禁止卸载；失败按 `errorCode`/`nextAction` 处理。\n可用扩展：{{hotChange.catalog}}\n- mount 示例：`mount(\"self-evolution\", {\"config\":{\"root\":\"<workspaceRoot>\",\"stateDir\":\"<wse-state>\"}})`；`world-registry.json` 为空也能挂载已安装的 World。"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.0": "- 首发独立包 `cortico-world-hot-change`（中文显示名「World扩展自由热加载」，英文显示名 `Hot World Change`，World ID `hot-change`）。\n- 提供 Cortico World API 6 单入口工具 `world_hot_change`（`catalog` / `mount` / `call` / `exec` / `unmount` / `status`），保持顶层 `tools[]` 与 `system[0]` 稳定，保护大模型 KV Cache 前缀命中。\n- 内置 Cortico WebUI 双页签可视化面板（`dist/webui.js` + `dist/webui.css`）：\n  - 「规矩与池化」（`rules`）：图形化管理常驻 System 保护名单、本机已安装 World 三态归属（留在 System / 动态按需池 / 未纳管）、自定义模块入口，以及全局与单 World 独立的空闲卸载时长（`ttlMs`）。\n  - 「实时挂载」（`runtime`）：实时查看活跃挂载子进程、剩余空闲倒计时、引用与调用次数，支持一键测试挂载、手动卸载与清理到期实例。\n- 支持规则持久化与零重启热重读（`src/rules-store.mjs`，默认原子写入 `dataDir/hot-change-rules.json`），以及本机 `extensions/` 已装 World 自动扫描（`src/discovery.mjs`，自动排除自身与同类热加载桥防套娃）。\n- 支持 JSON-RPC 2.0 子进程沙箱隔离（`ipc` / `stdio`）、跨平台进程树回收（Linux / macOS / Windows）、在途调用保护、提前租约撤销，并自带 6 张蒸馏经验卡与三段式字符预算挂载回执。"
+  }
+}
