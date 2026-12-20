@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-provider-gemini-gateway",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "describe": {
     "provider": {
       "protocols": [
@@ -54,6 +54,7 @@
     }
   },
   "changelog": {
+    "0.4.1": "- 修复 [#17](https://github.com/Unnori/cortico-provider-gemini-gateway/issues/17)：长上下文下，工具调用已生成但上游尚未确认完成时，粮仓可能提前断流并报 HTTP 409。需要最终校验的普通工具和 `end_turn` 默认允许 15 秒空闲，收到完成信号即可正常收尾。严格模式和手动设置仍按原规则生效。\n- 报错区分空闲超时、缺少完成信号和最终仍为 Legacy 等情况。未通过校验的工具调用不会交付。\n- Fixed [#17](https://github.com/Unnori/cortico-provider-gemini-gateway/issues/17): Long requests could hit HTTP 409 when the gateway stopped listening before Robin confirmed completion. Verified tools, including `end_turn`, now allow 15 seconds of inactivity by default. Strict mode and explicit overrides retain their existing behavior. Errors distinguish idle timeouts, missing completion and a final Legacy label. Unverified calls remain blocked.",
     "0.4.0": "- **升级提示**：已有 Robin 端点保留原隐私设置。新建端点默认使用「高速会话」，对话可能出现在 Gemini 历史中，回答也可能受账号记忆和个性化设置影响。需要临时会话时，请在首次发送前选择「无痕兼容」或「原生无痕」。\n- **高速会话**：默认闲置 10 分钟后用原账号申请删除，可调至 5–60 分钟。收到会话标识就登记清理。面板分别提示提前取消、标识未确认和删除失败，支持手动重试删除。\n- **修复增量续接**：自 0.2.16 起，新消息打断回复可能导致下一轮重传完整上下文。现在保留上一次成功的回答分支，下轮核对历史后再续接。\n- 设置面板分为五区，连接配置可折叠。模型目录按账号刷新，优先精确匹配，旧 Hydrogen 可迁移至 Helium。正文在模型与思考等级核对后开始输出，工具调用等待最终确认。支持 HTTP/2 连接复用和可选 gzip 压缩。\n\n- **Upgrading:** Existing Robin endpoints keep their privacy settings. New endpoints default to Fast. Chats may appear in Gemini history, and account memory or personalization may influence replies. For temporary chats, choose Private · compatible or Private · native before sending your first message.\n- **Fast mode:** The gateway records conversation IDs as they arrive and requests deletion through the original account after 10 idle minutes (adjustable from 5 to 60). The panel distinguishes early cancellations, unconfirmed IDs and failed deletions. You can retry failed deletions manually.\n- **Fixed:** Since 0.2.16, interrupting a reply could force the next turn to resend the entire conversation. The gateway now keeps the last successful branch and checks local history before resuming.\n- The five-section editor includes collapsible connection settings. Account catalogs refresh independently. Exact matches take priority over Hydrogen → Helium migration. By default, text streams after model and reasoning checks; tools wait for final confirmation. Robin supports HTTP/2 reuse and optional gzip.",
     "0.3.2": "- 修复 Robin 中 Helium 等新模型的视频开关变灰的问题。模型尚未声明输入格式时，可在「模型输入与计价」手动开关图片、音频、视频和文件。已关闭的输入仍保持关闭。\n- Robin 单次附件上限可在同一面板调整为 1–10 件，默认 4 件。超限时优先保留较新的附件，按原顺序发送。",
     "0.3.1": "- 修复 Robin 无痕会话中手选 **Hydrogen、Neon 或 Carbon** 却收到 `Used auto model selection` 的问题。首轮和同会话续接均生效，升级后无需改配置。感谢 [gemini-app2api 社区提供的协议线索](https://github.com/ShawTim/gemini-app2api/issues/54#issuecomment-7838612624)。\n- 严格校验仍会拦截模型不符的正文和工具调用。上游若再次换模，扩展仍按原配置告警、换号和冷却。\n- 随包更新「樱夜来信」[图标许可](./assets/icons/nori/LICENSE.txt)：允许非商业使用、修改和分享，署名自愿，禁止商用和投喂生成式 AI。此前已授予的权利不受影响。",

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-self-evolution",
-  "version": "3.5.1",
+  "version": "3.5.2",
   "describe": {
     "tools": [
       {
@@ -334,6 +334,7 @@
     ]
   },
   "changelog": {
+    "3.5.2": "- **Windows 便携版 `pwsh.exe` 空回执修复**: `src/io/proc.mjs` 的 Windows `detached` 判定此前只豁免 `powershell.exe`，漏掉了 PowerShell 7+ 的 `pwsh.exe`（含带路径/大小写形式），导致 `workspace_run` 在便携版 `pwsh.exe` 下返回 `exit=0 / 0B`。新增 `isWindowsPowerShellBin()` / `shouldDetach()`，`powershell` 与 `pwsh` 一律不走 `detached: true`。\n- **`workspace_run` `command` 空白守卫**: `command` 含空白且 `args` 为空（把整条 shell 行塞进 `command`）时抛 `TypeError`，提示改用 `script` 或拆成 `command` + `args`。\n- **README 排障三节**: 补齐 World ID 撞名（与 super-agent 二选一）、`workspace_run` 30 分钟默认硬超时与常驻服务建议、Windows 副实例（peer-stream）说明；热加载扩展统一称 `cortico-world-hot-change`。",
     "3.1.1": "- **Tool Surface Anti-Collision & Prefix Thinning**: Clarified host-file boundaries (`not memory notes`) and anti-Shell-Gravity guidance across `ENV_PROMPT.md`, `src/specs.mjs`, and `describe.json`, while reducing overall prompt/tool schema footprint.\n- **Ergonomic `workspace_edit` `at` + `old` Handling**:\n  - Kept flat `edits.items.properties` (`at`, `old`, `new` without `oneOf`/`anyOf`) and added concise field descriptions (`omit if using old` / `omit if using at`), removing `minLength: 1` from `at`/`old` so blank strings do not force dummy placeholders.\n  - Treated empty or whitespace-only `at`/`old` values as omitted (still throws `requires at or old` when both are absent or blank).\n  - Upgraded `at` (`N:hh` or `N:hh-M:hh`) + non-empty `old` to validate/relocate the anchor bounds first and then run the 3-level matcher (`literal` / `line` / `normalizedIndent`) inside that anchored window; mismatches emit `WORKSPACE_EDIT_NOT_FOUND` with fresh `N:hh|` anchors for the window.\n  - Rejected `N:hh+` + `old` and non-blank invalid `at` + `old` (e.g., `\"unused\"`) with actionable guidance to omit `at` or `old` instead of `cannot combine at with old`."
   }
 }

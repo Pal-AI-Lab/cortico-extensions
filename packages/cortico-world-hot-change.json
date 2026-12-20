@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-hot-change",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "describe": {
     "tools": [
       {
@@ -51,6 +51,15 @@
               "minimum": 1,
               "description": "Idle TTL override (ms)."
             },
+            "hold": {
+              "type": "boolean",
+              "description": "Suspend idle TTL reclamation until hold:false or holdMaxMs expires."
+            },
+            "holdMaxMs": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Safety cap (ms) for a hold lease; after it the normal idle TTL resumes."
+            },
             "force": {
               "type": "boolean",
               "description": "Force abort on unmount."
@@ -78,6 +87,7 @@
     ]
   },
   "changelog": {
+    "0.1.4": "- **免空闲回收 Hold 租约**：`world_hot_change` 的 `mount` 新增 `hold` / `holdMaxMs` 可选参数。hold 期间空闲 TTL 不触发自动卸载；`holdMaxMs`（默认 30 分钟，可用 `worlds.hot-change.holdMaxMs` 全局配置）到点自动解除 hold 并回到普通 TTL 回收；`unmount(force:true)` 仍可随时强拆。\n- **子 World 活跃租约（busy）**：托管进程内 World 在 `start(host)` 里调 `host.setBusy(true/false)`，或实现可选 `isBusy()` hook；IPC 子进程 Worker 侧同样调 `host.setBusy(...)`（经 `worker/busy` 通知回传）。busy 期间空闲 TTL 暂停，终局释放后自动恢复普通 TTL 倒计时。无此接口的 World 100% 向后兼容。\n- **status 可观测**：`listMounted()` / `status` 的 `mounted[]` 新增 `held`、`holdMaxMs`、`holdExpiresAt`、`holdRemainingMs`、`busy` 字段。\n- 新增 `test/hold-lease.test.mjs` 覆盖：hold 期间 TTL 不卸载、busy 终局释放后按 TTL 回收、`maxHoldMs` 兑底释放、`force:true` 强拆、IPC busy/release 透传。",
     "0.1.3": "- 将 `package.json` 简介（`description`）统一更新为中文。",
     "0.1.2": "- 修复 WebUI 双面板（「规矩与池化」「实时挂载」）调用 `ui.statgrid()` 误传 `{ label, value }` 导致 `appendChild` 类型报错的问题：改为符合 Cortico WebUI 契约的 `{ k, v }`。\n- 补充严格校验 `ui.statgrid()` `{ k, v }` 契约的回归单测。",
     "0.1.1": "- 修复 Node 24（含 Windows 宿主环境）下按需挂载 `.ts` 入口或依赖 `cortico/*` 框架模块的子 World 时触发 `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` 的问题：子进程宿主自动继承父进程 loader 参数并按需定位宿主 `tsx` 与 `runtime.ts`。\n- 补充 TypeScript 子 World 挂载报错指引与对应单测。",
