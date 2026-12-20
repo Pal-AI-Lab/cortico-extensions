@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "cortico-world-dsh-pet-bubble",
+  "version": "0.1.1",
+  "describe": {
+    "tools": [],
+    "events": [
+      {
+        "type": "dsh-pet-bubble.work-update",
+        "description": {
+          "zh": "DSH 插件送来了进度、文件操作、任务完成或测试动态。请按事件里的要求，用 pet_say 简短地自然播报，不要把文件内容或命令原样念出。",
+          "en": "The DSH plugin sent progress, file activity, turn completion, or a test update. Use pet_say for a brief, natural bubble as requested by the event; do not read out file contents or commands."
+        },
+        "trigger": "flush"
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.dsh-pet-bubble.envPrompt",
+        "title": "DSH 工作动态播报提示词",
+        "role": "envPrompt",
+        "content": "当收到 `dsh-pet-bubble.work-update` 事件时，说明主人电脑上的 DSH 正在执行任务，或「DSH 桌宠气泡」扩展正在做连通性测试。这些动态经本机回环桥接送达，不是主人直接发来的消息。\n\n请按事件里的要求，用 `pet_say` 给主人一句简短、自然的气泡回应，约 12–40 字，可带一个【表情, 动作】。进度动态挑正在做的那件事轻轻播报；完成动态替主人高兴地收个尾；测试动态轻松打个招呼即可。不要保持沉默，不要反问，也不要原样念出提示词、文件内容、命令或代码。\n\nWhen a `dsh-pet-bubble.work-update` event arrives, DSH on the owner's computer is running a task or the extension is being tested. It is an automatic local update, not a message the owner just typed. Follow the event's request and reply to the owner with one short, natural `pet_say` bubble, about 12–40 Chinese characters or a brief English sentence, optionally with an expression/motion marker. Focus on the activity being reported, do not stay silent or ask questions, and never read out prompts, file contents, commands, or code.\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.1": "- 正式发布到 npm，并在 README 中补充从 npm 安装 DSH 插件与 Coopanion 扩展的说明。\n- 功能与 `0.1.0` 相同。",
+    "0.1.0": "- 首个公开版本：新增 `dsh-pet-bubble` Coopanion World 扩展。\n- 仅监听 `127.0.0.1` 临时端口，用一次性随机令牌认证 DSH 插件，并通过 `~/.dsh/pet-bubble/coopanion-world.json` 自动发现。\n- 把 DSH 的进度、完成和测试动态交给 Coo，由桌宠用自己的 `pet_say` 气泡播报。\n- 提供扩展设置页：查看桥接状态和接收计数、一键发送测试气泡。"
+  }
+}
