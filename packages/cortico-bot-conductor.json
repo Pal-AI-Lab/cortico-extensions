@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "name": "cortico-bot-conductor",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "memory_write",
+        "description": "Append one line to MEMORY.md, your only persistent memory. It is shown in full at the top of every context.",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "One line to remember."
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "往 MEMORY.md 末尾追加一行。",
+          "en": "Appends one line to MEMORY.md."
+        }
+      },
+      {
+        "name": "end_turn",
+        "description": "End this turn: nothing more you want to say or do right now. New events will wake you again. This is the normal way to finish a turn.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        },
+        "tags": [
+          "flow"
+        ],
+        "summary": {
+          "zh": "结束这一轮,等新事件再醒。",
+          "en": "Ends the turn until a new event arrives."
+        }
+      }
+    ],
+    "bot": {
+      "worlds": [
+        "console",
+        "project-hub",
+        "skillinstall",
+        "diagram",
+        "web-search-multi",
+        "ego",
+        "cowork",
+        "bili-video-pro"
+      ],
+      "memory": {
+        "name": "MEMORY.md",
+        "form": {
+          "zh": "一份 MEMORY.md,整份进系统前缀;附件存在 blobs/ 下。",
+          "en": "One MEMORY.md, all of it in the system prefix; attachments go under blobs/."
+        }
+      }
+    }
+  },
+  "changelog": {
+    "0.1.0": "- 首个版本:「编排指挥」bot 扩展。\n- 路由表覆盖项目中枢、技能管理器、图表绘制、聚合搜索、Ego 浏览器、陪看、CooCowork;自我进化 World 默认不启用。\n- 记忆是一份 MEMORY.md;工具只有 memory_write 与 end_turn。\n- 声明编排的 World(不声明实验性的自我进化)。"
+  }
+}
