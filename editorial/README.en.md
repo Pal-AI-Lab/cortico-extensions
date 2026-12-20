@@ -47,9 +47,17 @@ Times are stored in UTC. Write them to the minute with a time zone: `2027-01-01T
 | The developer wants to end it early | The next sync after the merge | Open a PR that changes `ends`, or deletes the whole directory |
 | The package is blocked, gets a warning tag, or leaves the market | Skipped automatically by the next sync | Nothing to do; the post comes back if the package is restored |
 | Urgent removal by the market team | Run a sync by hand right after the merge; clients see it within about 15 minutes | A PR that deletes the directory (or removes it from `heroes`); after the merge, run "Sync catalog and discussions" by hand in Actions |
-| Cleanup | On the 1st of each month, once a post has been down for 30 days | The "Clean up expired posts" Action deletes the directory, removes it from `heroes` and `state.json`, and commits. The content stays in git history |
+| Cleanup | Once a day, after a post comes down | The "Clean up expired posts" Action deletes the directory, removes it from `heroes`, `eyebrows` and `exempt` in `layout.json`, and commits. Expired posts do not stay in the repository; `history` in `state.json` keeps only what the scheduling rules need (whose post, hero or article, start and end), and drops that too 60 days after the end. The content stays in git history |
 
-**At most 2 posts per extension are up at once.** The PR check compares the time windows and fails when a post would make a third; if publishing ever finds more (say, a post without times merged late), the two that went live most recently win and the rest wait until one ends.
+### Scheduling rules
+
+Each extension (or, for posts without a package, each author name) counts **heroes and articles separately**; a post is a hero when it is in `heroes` in `layout.json`, otherwise an article:
+
+- **At most one hero and one article up at a time.**
+- **A 14-day cooldown**: the next post of the same kind can start 14 days after the previous one ends.
+- **At most 30 days in any 60**, so a post stays up at most 30 days; after a full 30-day post, the next waits 30 days after it ends.
+
+The PR check applies these rules (posts already deleted are counted from `history` in `state.json`) and names the post a new one clashes with; publishing uses the same rules, first to start goes first, and does not publish a post that breaks them. Posts the editors authorize or put up themselves are listed in `exempt` in `layout.json`; they are free of these rules and do not use up anyone's allowance.
 
 Posts in the hero carousel follow `starts` and `ends` too.
 
@@ -101,49 +109,56 @@ Standing alone, without a package (a roundup of ways to play, a creator's notes)
 
 ### `<language>.md`
 
-Three fields sit between the opening `---` lines, one `key: value` per line; the Markdown body follows.
+Two fields sit between the opening `---` lines, one `key: value` per line; the Markdown body follows.
 
 ```markdown
 ---
 title: Read tarot with Coo
 summary: 78 Rider–Waite cards and 16 spreads, read together with Coo.
-eyebrow: First look
 ---
 
 Say "daily tarot" in chat and the table is set.
 
 ## How to play
 
-1. Shuffle: by your own hand
-2. Draw: turn a card over and read it with Coo
+1. **Shuffle**: by your own hand
+2. **Draw**: turn a card over and read it with Coo
 
 ![The first card](images/card.webp)
 ```
 
 | Field | Required | Limit | Where it shows |
 |---|---|---|---|
-| `title` | Yes | 60 characters | The title of the card, the article and the hero |
-| `summary` | Yes | 160 characters | The line under the title on the card and the hero |
-| `eyebrow` | No | 16 characters | Small text above the hero title, such as "First look" or "Limited time" |
+| `title` | Yes | 40 wide | The title of the card, the article and the hero |
+| `summary` | Yes | 64 wide | The line under the title on the card, the hero and the article |
 
-What the body supports:
+Limits count **display width**: Chinese, Japanese and Korean characters, full-width symbols and emoji count 2, everything else 1. A title 40 wide is about 40 Latin letters or 20 Chinese characters, a summary 64 wide about 64 letters or 32 characters: at the narrowest window, the hero's title and summary each fit in two lines, and so does the summary on a "Happening now" card. Letters vary in width; when text does not fit, the client ends it with an ellipsis.
+
+The small line above the title on the hero and the article (the eyebrow) is set by the editors, not the author (see [Layout](#layout-market-team)).
+
+The body is read as GitHub-flavored Markdown:
 
 | Write | Shows as |
 |---|---|
 | The first paragraph | The lede, set slightly larger |
-| Paragraphs separated by blank lines | Paragraphs; line breaks inside one are joined |
-| `## Heading` (`###` too) | A heading. Do not use `#`; the title goes in `title` |
+| Paragraphs separated by blank lines | Paragraphs; line breaks inside one are joined (with no space between Chinese characters). Two spaces or a `\` at the end of a line make a line break |
+| `## Heading`, `### Section`, `#### Point` | Three heading levels (`#####` and `######` show as `####`); a line followed by `===` or `---` is a `##`. Do not use `#`; the title goes in `title` |
+| `**bold**`, `*italic*`, `~~strikethrough~~`, `` `code` `` | As written; `__` and `_` work too |
+| `- An item`, `* An item`, `+ An item` | A list; indent two spaces for sub-items, several levels deep; a blank line and an indented paragraph add a second paragraph to the item |
+| `1. A step`, `1) A step` | Numbered steps, counting from the first number |
+| `- [ ] To do`, `- [x] Done` | A list with checkboxes |
+| `> A line` | A quote; a one-paragraph quote is a large centered pull quote. Lists and nested quotes work inside. `> — Someone` starts a new line |
+| A table | With a delimiter row (`\|---\|---\|`) the first row is the header; `:--`, `--:` and `:-:` align; at most 6 columns, and a wide table scrolls sideways in its own box. Write `\|` for a pipe inside a cell |
+| `---`, `***` or `___` on its own line | A divider |
 | `![caption](images/x.webp)` on its own line | A picture with the caption under it; it must be in this post's `images/` |
-| `1. A step` | Numbered steps; the words before a colon are bold |
-| `- An item` | A list |
-| `> A line` | A quote |
-| A two-column table | Key facts (such as dates and how to join); the header row is not shown |
+| A backslash, as in `\*` or `\#` | Shows the symbol after it as is |
+| `<!-- a comment -->` | Not shown |
 
-Inline `**bold**` and `` `code` `` keep their words and lose their marks.
+**External links** are clickable and open in the system browser; only `https://` is accepted. Write `[text](https://…)` (parentheses in the address are fine), `[text][name]` with a line `[name]: https://…`, `<https://…>`, or a bare `https://…`. The PR check lists every link, and an editor approves each one before merging (see the [review standards](#review-standards)).
 
-**External links** `[text](https://…)` are clickable and open in the system browser; only `https://` is accepted. The PR check lists every link, and an editor approves each one before merging (see the [review standards](#review-standards)). Links in headings and tables keep only their text.
+**Not supported; the check fails**: code blocks, video or animation in the body (video plays in the hero only), pictures from elsewhere or not in WebP, a picture in the middle of a paragraph, links that are not `https://`, a level-one `#` heading, tables with more than 6 columns. The body has no moving content or embeds for now (a video site link is just a link).
 
-Code blocks, HTML and tables with more than two columns are not supported: the first two fail the check, and HTML shows as plain text.
+**Anything else shows as plain text**: HTML tags, footnotes, math, `:emoji-codes:` and the like. Authors are responsible for their text; compare with the template before writing.
 
 ## Picture and video specs
 
@@ -154,7 +169,7 @@ Code blocks, HTML and tables with more than two columns are not supported: the f
 | `images/*.webp` | WebP | At most 1760 wide and 1120 high | ≤ 250 KB each, at most 12 |
 | `avatar.webp` | WebP, square | Exactly 128×128 | ≤ 16 KB |
 
-- The hero shows at about 1.8:1, so a little is cut from the sides; the top of the article is 2:1, so a little is cut from top and bottom. Keep what matters in the middle. The glow behind the hero is taken from the cover.
+- The cover shows in three places, each cropped differently (measured in settings windows from 880 to 1920 wide): the hero at about 1.8:1 loses only a few pixels at the top and bottom; the top of the article at 2:1 to 2.5:1 loses some of the top and bottom; a "Happening now" card at 1.4:1 to 1.75:1 loses some of each side. **The part all three show at every window width is about 216–1704 across and 95–858 down** (in 1920×1080 coordinates). The hero's title sits on the lower left, the article's on the lower half. The glow behind the hero is taken from the cover.
 - The video plays only in the hero, and only the slide on screen downloads its video. Where AV1 cannot play, or the system asks for reduced motion, the cover shows instead, so the cover is best taken from a frame of the video.
 - Reference commands (ffmpeg with libaom-av1 and libwebp; some builds need `-strict -2`):
 
@@ -216,6 +231,8 @@ Packages with a warning tag, blocked ones and ones not in the market are dropped
 ```json
 {
   "heroes": ["daily-tarot-launch", "parlor"],
+  "eyebrows": { "daily-tarot-launch": "new", "parlor": "interview" },
+  "exempt": ["market-guide"],
   "pages": {
     "discover": ["happening", "editors-picks", "certified", "events", "hot", "games-rising"],
     "category:game": ["games-rising", "play", "certified"]
@@ -224,6 +241,20 @@ Packages with a warning tag, blocked ones and ones not in the market are dropped
 ```
 
 - `heroes`: the posts in the hero carousel, **in no particular order**: clients shuffle them on every visit to Discover and pick 10 at random when more are live. A post shows only if it is valid and within its time window; a post in the carousel no longer appears in "Happening now". Only Discover has the carousel.
+- `eyebrows`: post id → eyebrow type. The same eyebrow shows above the hero title, on the "Happening now" card and at the top of the article; a post without one shows its kind (story, event). The types are fixed, and their words in each language live in the client:
+
+  | Type | 中文 | English |
+  |---|---|---|
+  | `new` | 新上架 | New |
+  | `update` | 大更新 | Big update |
+  | `guide` | 指南 | Guide |
+  | `interview` | 专访 | Interview |
+  | `behind` | 幕后 | Making of |
+  | `picks` | 编辑精选 | Editors' pick |
+  | `collab` | 联动 | Collab |
+
+  For a new type, add its words to the client first (`eyebrows` in `storefront/strings*.ts`), then add it to `EYEBROWS` in `scripts/editorial.mjs`.
+- `exempt`: posts the editors authorize or put up themselves; the [scheduling rules](#scheduling-rules) do not apply to them (such as a market guide up for a year).
 - The fallback hero is built into the client (an introduction to the market and how to submit). It shows when no developer hero is live, offline too; nothing to set here.
 - `pages`: `discover` is the Discover page; `category:<category id>` is the page a category opens on the categories page. Category ids are the ids under `categories` in `index.json` (each category's tags are in [TAGS.md](../TAGS.md#categories)), plus `other` (packages in no category). A category page not listed here gets three default rows from the client: popular, rising and new. A shelf can sit on several pages, but only once on each.
 - A shelf placed on a category page is not narrowed to that category: for "popular in this category", write a `packages` shelf whose `query.category` is that category.
@@ -261,6 +292,6 @@ The floor is the same as [Not accepted](../README.md#不收录的扩展--not-acc
 - [ ] Nothing from points 4–9, and none of the nine categories in "Not accepted"
 - [ ] Every external link opened and checked against point 10
 - [ ] Pictures and video are real and licensed, and the cover's subject is not hidden by the title on the lower left
-- [ ] Sensible start and end times; at most 2 posts per extension at once (the PR check counts)
+- [ ] Sensible start and end times that follow the [scheduling rules](#scheduling-rules) (the PR check counts); exceptions go in `exempt`
 
 Posts that break these are not merged, and posts already up may come down at any time. Authors who break them repeatedly will not have further posts accepted.

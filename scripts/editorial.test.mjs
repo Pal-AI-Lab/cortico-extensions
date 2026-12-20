@@ -4,48 +4,110 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mostAtOnce, parseMarkdownPost, postWindow, readLayout, readPost, readShelves, utc, webpSize } from './editorial.mjs';
+import { parseMarkdownPost, postWindow, readLayout, readPost, readShelves, schedule, textWidth, utc, webpSize } from './editorial.mjs';
 import { categoryIds, categoryProblems } from './lib.mjs';
+
+const t = (text, marks = {}) => ({ text, ...marks });
+const md = (...body) => parseMarkdownPost(['---', 'title: T', 'summary: S', '---', '', ...body].join('\n'));
 
 test('稿子:front matter 与正文的各种块;第一段是导语,中文软换行不加空格', () => {
   const { meta, blocks, errors, warnings } = parseMarkdownPost([
-    '---', 'title: 和 Coo 一起读塔罗', 'summary: "78 张牌"', 'eyebrow: 抢先看', '---', '',
+    '---', 'title: 和 Coo 一起读塔罗', 'summary: "78 张牌"', '---', '',
     '在聊天里说一句', '「今日塔罗」。', '',
-    '## 怎么玩', '',
+    '## 怎么玩', '', '### 细节', '',
     'Shuffle the deck', 'and draw.', '',
     '> 牌面由你翻开。', '',
     '1. 洗牌：亲手洗', '2. 抽牌', '   接着翻开', '',
     '- 一', '- **二**', '',
     '| 项目 | 内容 |', '|---|---|', '| 时间 | 12 月 |', '',
-    '![第一张牌](images/card.webp)', '',
+    '![第一张牌](images/card.webp)', '', '---', '',
     '见 [官网](https://example.com)。',
   ].join('\n'));
   assert.deepEqual(errors, []);
-  assert.deepEqual(meta, { title: '和 Coo 一起读塔罗', summary: '78 张牌', eyebrow: '抢先看' });
+  assert.deepEqual(meta, { title: '和 Coo 一起读塔罗', summary: '78 张牌' });
   assert.deepEqual(blocks, [
-    { kind: 'lede', text: '在聊天里说一句「今日塔罗」。' },
-    { kind: 'h', text: '怎么玩' },
-    { kind: 'p', text: 'Shuffle the deck and draw.' },
-    { kind: 'quote', text: '牌面由你翻开。' },
-    { kind: 'steps', items: ['洗牌：亲手洗', '抽牌接着翻开'] },
-    { kind: 'list', items: ['一', '二'] },
-    { kind: 'facts', items: [{ label: '时间', value: '12 月' }] },
+    { kind: 'lede', runs: [t('在聊天里说一句「今日塔罗」。')] },
+    { kind: 'h', level: 2, runs: [t('怎么玩')] },
+    { kind: 'h', level: 3, runs: [t('细节')] },
+    { kind: 'p', runs: [t('Shuffle the deck and draw.')] },
+    { kind: 'quote', blocks: [{ kind: 'p', runs: [t('牌面由你翻开。')] }] },
+    { kind: 'steps', items: [{ runs: [t('洗牌：亲手洗')] }, { runs: [t('抽牌接着翻开')] }] },
+    { kind: 'list', items: [{ runs: [t('一')] }, { runs: [t('二', { strong: true })] }] },
+    { kind: 'table', head: [[t('项目')], [t('内容')]], rows: [[[t('时间')], [t('12 月')]]] },
     { kind: 'image', src: 'images/card.webp', caption: '第一张牌' },
-    { kind: 'p', text: '见 官网。', runs: [{ text: '见 ' }, { text: '官网', href: 'https://example.com' }, { text: '。' }] },
+    { kind: 'rule' },
+    { kind: 'p', runs: [t('见 '), t('官网', { href: 'https://example.com' }), t('。')] },
   ]);
   // 外部链接留着,每条都提醒编辑审
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /external link https:\/\/example\.com/);
 });
 
-test('稿子:缺 front matter 字段、一级标题、代码块、图片不在 images/ 都是错误', () => {
-  const { errors } = parseMarkdownPost(['---', 'title: x', '---', '# 标题', '```', 'code', '```', '![](https://x/y.png)', '| a | b | c |'].join('\n'));
-  assert.equal(errors.length, 5);
-  assert.match(errors.join('\n'), /"summary" is required/);
-  assert.match(errors.join('\n'), /put the title in the front matter/);
-  assert.match(errors.join('\n'), /code blocks/);
-  assert.match(errors.join('\n'), /images\/ folder/);
-  assert.match(errors.join('\n'), /exactly two columns/);
+test('稿子:缺字段、作者写眉题、一级标题、代码块、正文里的视频、图片不在 images/、超过 6 列的表格都是错误', () => {
+  const { errors } = parseMarkdownPost(['---', 'title: x', 'eyebrow: 抢先看', '---', '# 标题', '```', 'code', '```', '![](https://x/y.png)', '![](images/clip.webm)', '|1|2|3|4|5|6|7|'].join('\n'));
+  assert.equal(errors.length, 7, errors.join('\n'));
+  for (const re of [/"summary" is required/, /eyebrow is chosen by the market team/, /put the title in the front matter/, /code blocks/, /images\/ folder/, /no video or animation/, /at most 6 columns/]) assert.match(errors.join('\n'), re);
+});
+
+test('稿子:标题与介绍按显示宽度限长,中日韩文字与 emoji 算 2', () => {
+  assert.equal(textWidth('Coo 学会'), 8);
+  assert.equal(textWidth('🎉ab'), 4);
+  const fm = (title, summary) => parseMarkdownPost(['---', `title: ${title}`, `summary: ${summary}`, '---', '', '正文。'].join('\n')).errors;
+  assert.deepEqual(fm('字'.repeat(20), 'a'.repeat(64)), []);
+  assert.match(fm('字'.repeat(21), 'S').join(), /"title" is 42 wide, over 40/);
+  assert.match(fm('T', '字'.repeat(33)).join(), /"summary" is 66 wide, over 64/);
+});
+
+test('正文:加粗、斜体、删除线、行内代码、转义、硬换行', () => {
+  const { blocks } = md('**粗**、__粗__、*斜*、_斜_、***粗斜***、~~删~~、`代码`、snake_case_word、2 * 3 * 4、\\*字面\\*', '', '行尾两个空格  ', '下一行\\', '再下一行');
+  assert.deepEqual(blocks[0].runs, [
+    t('粗', { strong: true }), t('、'), t('粗', { strong: true }), t('、'), t('斜', { em: true }), t('、'), t('斜', { em: true }), t('、'),
+    t('粗斜', { strong: true, em: true }), t('、'), t('删', { del: true }), t('、'), t('代码', { code: true }), t('、snake_case_word、2 * 3 * 4、*字面*'),
+  ]);
+  assert.deepEqual(blocks[1].runs, [t('行尾两个空格\n下一行\n再下一行')]);
+});
+
+test('正文:链接(带括号的地址、带标题、尖括号、裸地址、引用式);链接文字可以加粗', () => {
+  const { blocks, errors } = md(
+    '[a](https://x.com/a_(b)) [b](https://x.com/b "标题") <https://x.com/c> 见 https://x.com/d。 [e][ref] [**f**](https://x.com/f)', '',
+    '[ref]: https://x.com/e',
+  );
+  assert.deepEqual(errors, []);
+  assert.deepEqual(blocks, [{ kind: 'lede', runs: [
+    t('a', { href: 'https://x.com/a_(b)' }), t(' '), t('b', { href: 'https://x.com/b' }), t(' '), t('https://x.com/c', { href: 'https://x.com/c' }),
+    t(' 见 '), t('https://x.com/d', { href: 'https://x.com/d' }), t('。 '), t('e', { href: 'https://x.com/e' }), t(' '), t('f', { href: 'https://x.com/f', strong: true }),
+  ] }]);
+  assert.match(md('[x](http://x.com) [y](../a.md)').errors.join('\n'), /https:\/\/ \("http:\/\/x.com"\)[\s\S]*"\.\.\/a\.md"/);
+});
+
+test('正文:嵌套列表、起始序号、任务列表、项里的第二段;引用里的列表与嵌套引用', () => {
+  const { blocks } = md(
+    '导语。', '',
+    '- 父项', '  - 子项', '- [x] 已办', '- [ ] 待办', '- 一项', '', '  第二段。', '',
+    '3. 从三开始', '4. 第四', '',
+    '> - 引用里的列表', '>', '> > 嵌套引用', '> —— 署名',
+  );
+  assert.deepEqual(blocks.slice(1), [
+    { kind: 'list', items: [
+      { runs: [t('父项')], blocks: [{ kind: 'list', items: [{ runs: [t('子项')] }] }] },
+      { runs: [t('已办')], checked: true }, { runs: [t('待办')], checked: false },
+      { runs: [t('一项')], blocks: [{ kind: 'p', runs: [t('第二段。')] }] },
+    ] },
+    { kind: 'steps', start: 3, items: [{ runs: [t('从三开始')] }, { runs: [t('第四')] }] },
+    { kind: 'quote', blocks: [
+      { kind: 'list', items: [{ runs: [t('引用里的列表')] }] },
+      { kind: 'quote', blocks: [{ kind: 'p', runs: [t('嵌套引用\n—— 署名')] }] },
+    ] },
+  ]);
+});
+
+test('正文:表格的表头、对齐、首尾不写竖线、格子里的 \\|;没有分隔行时没有表头;HTML 注释不显示', () => {
+  const { blocks } = md('导语。', '', '名字 | 值', ':--|--:', 'a \\| b | c', '', '| 一 | 二 |', '| 三 | 四 |', '', '<!-- 给自己看的 -->', '结尾。');
+  assert.deepEqual(blocks.slice(1), [
+    { kind: 'table', head: [[t('名字')], [t('值')]], align: ['left', 'right'], rows: [[[t('a | b')], [t('c')]]] },
+    { kind: 'table', rows: [[[t('一')], [t('二')]], [[t('三')], [t('四')]]] },
+    { kind: 'p', runs: [t('结尾。')] },
+  ]);
 });
 
 test('稿子目录:各语言的 .md 都认(含 es-419、pt-BR、zh-Hant),不认识的语言与文件报错', () => {
@@ -137,24 +199,16 @@ test('布局:兜底头图在客户端里,layout.json 写 fallbackHeroes 只提�
   withEditorial({}, { heroes: ['a'], fallbackHeroes: ['a'], pages: {} }, (_, { errors, warnings, layout }) => {
     assert.deepEqual(errors, []);
     assert.match(warnings.join('\n'), /unknown field "fallbackHeroes"/);
-    assert.deepEqual(layout, { heroes: ['a'], pages: {} });
+    assert.deepEqual(layout, { heroes: ['a'], eyebrows: {}, exempt: [], pages: {} });
   });
 });
 
-test('链接:只收 https;小标题和表格里的链接只留文字;列表项带链接时给 itemRuns', () => {
-  const { blocks, errors, warnings } = parseMarkdownPost([
-    '---', 'title: T', 'summary: S', '---', '',
-    '导语 [不安全](http://example.com)。', '',
-    '## 看 [这里](https://example.com/h)', '',
-    '- 一项 [文档](https://example.com/d)', '- 二项', '',
-    '| 项 | [值](https://example.com/t) |',
-  ].join('\n'));
-  assert.match(errors.join('\n'), /links must start with https:\/\/ \("http:\/\/example.com"\)/);
-  assert.deepEqual(blocks[0], { kind: 'lede', text: '导语 不安全。' });
-  assert.deepEqual(blocks[1], { kind: 'h', text: '看 这里' });
-  assert.deepEqual(blocks[2], { kind: 'list', items: ['一项 文档', '二项'], itemRuns: [[{ text: '一项 ' }, { text: '文档', href: 'https://example.com/d' }], [{ text: '二项' }]] });
-  assert.deepEqual(blocks[3], { kind: 'facts', items: [{ label: '项', value: '值' }] });
-  assert.equal(warnings.filter((w) => /shown as text/.test(w)).length, 2);
+test('布局:眉题从固定的类型里选,编辑授权的稿子列在 exempt;引用不到的稿子与不认识的类型报错', () => {
+  withEditorial({}, { heroes: ['a'], eyebrows: { a: 'guide', gone: 'new', b: 'scoop' }, exempt: ['a', 'gone'], pages: {} }, (_, { errors, layout }) => {
+    assert.deepEqual(layout.eyebrows, { a: 'guide' });
+    assert.deepEqual(layout.exempt, ['a']);
+    assert.equal(errors.length, 3, errors.join('\n'));
+  });
 });
 
 test('时间:精确到分钟、要带时区,换成 UTC;不写 starts 从第一次看到算,不写 ends 挂 30 天', () => {
@@ -170,10 +224,25 @@ test('时间:精确到分钟、要带时区,换成 UTC;不写 starts 从第一�
   assert.deepEqual(postWindow({}, undefined, now), { starts: '2027-01-05T03:04:59Z', ends: '2027-02-04T03:04:59Z' });
   assert.deepEqual(postWindow({}, '2027-01-01T00:00:00Z', now), { starts: '2027-01-01T00:00:00Z', ends: '2027-01-31T00:00:00Z' });
   assert.deepEqual(postWindow({ starts: '2027-01-02T00:00:00Z', ends: '2027-01-03T00:00:00Z' }, '2027-01-01T00:00:00Z', now), { starts: '2027-01-02T00:00:00Z', ends: '2027-01-03T00:00:00Z' });
-  // 同时在上的最多几篇:首尾相接不算重叠
-  const w = (starts, ends) => ({ starts, ends });
-  assert.equal(mostAtOnce([w('2027-01-01T00:00:00Z', '2027-01-10T00:00:00Z'), w('2027-01-10T00:00:00Z', '2027-01-20T00:00:00Z')]), 1);
-  assert.equal(mostAtOnce([w('2027-01-01T00:00:00Z', '2027-01-10T00:00:00Z'), w('2027-01-05T00:00:00Z', '2027-01-20T00:00:00Z'), w('2027-01-08T00:00:00Z', '2027-01-09T00:00:00Z')]), 3);
+});
+
+test('排期:同一个名下头图与文章各一篇;下架后冷却 14 天;任意 60 天里最多 30 天;编辑授权的不算', () => {
+  const day = (d) => new Date(Date.UTC(2027, 0, 1) + d * 864e5).toISOString().replace('.000', '');
+  const e = (id, from, to, more = {}) => ({ id, owner: 'package:x', slot: 'article', starts: day(from), ends: day(to), ...more });
+  // 同一时间:文章一篇、头图一篇可以同时在上;两篇文章重叠不行
+  assert.deepEqual([...schedule([e('a', 0, 10), e('h', 0, 10, { slot: 'hero' }), e('b', 5, 12)]).keys()], ['b']);
+  // 别人的不影响
+  assert.equal(schedule([e('a', 0, 10), e('b', 5, 12, { owner: 'author:Y' })]).size, 0);
+  // 冷却:下架 14 天后才能上下一篇
+  assert.match(schedule([e('a', 0, 5), e('b', 18, 20)]).get('b'), /wait 14 days/);
+  assert.equal(schedule([e('a', 0, 5), e('b', 19, 21)]).size, 0);
+  // 一篇最长 30 天;60 天里加起来不超过 30 天
+  assert.match(schedule([e('a', 0, 31)]).get('a'), /at most 30 days/);
+  assert.equal(schedule([e('a', 0, 30)]).size, 0);
+  assert.match(schedule([e('a', 0, 20), e('b', 34, 50)]).get('b'), /within 60 days/);
+  assert.equal(schedule([e('a', 0, 20), e('b', 34, 44)]).size, 0);
+  // 删掉的稿子(past)照样算额度,自己不会被挑出来
+  assert.match(schedule([e('old', 0, 10, { past: true }), e('b', 15, 20)]).get('b'), /"old"/);
 });
 
 test('类别:index.json 的类别是几个普通标签，名字与说明至少中英两种;all、other 留给客户端', () => {

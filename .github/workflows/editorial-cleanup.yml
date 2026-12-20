@@ -1,9 +1,9 @@
-# 每月清理一次下架满 30 天的稿子(scripts/editorial-cleanup.mjs),直接提交到 main。删掉的内容还在 git 历史里。
+# 每天清理一次下架了的稿子(scripts/editorial-cleanup.mjs),排期要算的几项留在 state.json,直接提交到 main。删掉的内容还在 git 历史里。
 name: Clean up expired posts
 
 on:
   schedule:
-    - cron: '23 3 1 * *'
+    - cron: '23 3 * * *'
   workflow_dispatch:
 
 permissions:
