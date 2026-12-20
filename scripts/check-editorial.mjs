@@ -27,7 +27,8 @@ const POST_FILE = /^editorial\/posts\/([a-z0-9][a-z0-9-]*)\//;
 const OFFICIAL = /^editorial\/(shelves\/[^/]+\.json|layout\.json|state\.json|README(\.en)?\.md|posts\/_[^/]+\/.*)$/;
 for (const file of changed) {
   if (POST_FILE.test(file)) continue;
-  if (maintainer && OFFICIAL.test(file)) continue;
+  // 官方的 PR 可以同时改脚本、文档这些不在 editorial/ 下的文件(比如改编辑规则连带改说明);只查 editorial/ 下的是不是认得的文件
+  if (maintainer && (!file.startsWith('editorial/') || OFFICIAL.test(file))) continue;
   errors.push(`${file}: ${maintainer ? 'not an editorial file' : 'outside your post. Pull requests from developers may only add or change files in editorial/posts/<id>/; shelves and the layout are maintained by the market team (ask for a shelf with an issue)'}`);
 }
 
