@@ -122,9 +122,10 @@ test('正文:脚注按第一次标注的先后编号放在最后;同一条再标
 });
 
 test('正文:公式在发布时转成 MathML 的树;行内 $…$ 与 $`…`$,独占一段的 $$ … $$ 与 ```math;写错的报错，价钱里的 $ 照原样', () => {
-  const { blocks, errors } = md('导语 $x^2$ 与 $`a_1`$,价钱 $5 和 $10。', '', '$$', '\\frac{1}{2}', '$$', '', '```math', 'y', '```', '', '坏的 $\\frac{a$。');
+  const { blocks, errors } = md('导语 $x^2$ 与 $`a_1`$,价钱 $5 和 $10。行里的 $$\\sum_i$$ 大号。', '', '$$', '\\frac{1}{2}', '$$', '', '```math', 'y', '```', '', '坏的 $\\frac{a$。');
   const strip = (node) => (typeof node === 'string' ? node : { t: node.t, ...(node.c ? { c: node.c.map(strip) } : {}) });
-  assert.deepEqual(blocks[0].runs.map((r) => (r.math ? [r.text, r.math.t] : r.text)), ['导语 ', ['x^2', 'math'], ' 与 ', ['a_1', 'math'], ',价钱 $5 和 $10。']);
+  assert.deepEqual(blocks[0].runs.map((r) => (r.math ? [r.text, r.math.t] : r.text)), ['导语 ', ['x^2', 'math'], ' 与 ', ['a_1', 'math'], ',价钱 $5 和 $10。行里的 ', ['\\sum_i', 'math'], ' 大号。']);
+  assert.deepEqual(blocks[0].runs[5].math.a, { displaystyle: 'true' });
   assert.deepEqual(strip(blocks[0].runs[1].math), { t: 'math', c: [{ t: 'msup', c: [{ t: 'mi', c: ['x'] }, { t: 'mn', c: ['2'] }] }] });
   assert.deepEqual(blocks.slice(1, 3).map((b) => [b.kind, b.tex, b.math.t, b.math.a?.display]), [['math', '\\frac{1}{2}', 'math', 'block'], ['math', 'y', 'math', 'block']]);
   assert.equal(blocks[3].runs[0].text, '坏的 $\\frac{a$。');

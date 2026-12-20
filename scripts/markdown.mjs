@@ -373,9 +373,9 @@ function inline(src, n, ctx) {
       if (c === '$') {
         const tex = inlineMath(s, i);
         if (tex) {
-          const r = texToMath(tex.tex, false);
+          const r = texToMath(tex.tex, !!tex.display);
           if (r.error) { ctx.errors.push(`line ${n}: ${r.error}`); buf += s.slice(i, tex.end); }
-          else { flush(); push(tex.tex, { ...marks, math: r.math }); }
+          else { flush(); push(tex.tex, { ...marks, math: tex.display ? { ...r.math, a: { displaystyle: 'true' } } : r.math }); }
           i = tex.end;
           continue;
         }
@@ -432,6 +432,11 @@ function inline(src, n, ctx) {
 }
 
 function inlineMath(s, i) {
+  // 段落中间的 $$…$$:按独占一段的排法(大号的求和、分数)排在这一行里
+  if (s[i + 1] === '$') {
+    const end = s.indexOf('$$', i + 2);
+    return end > i + 2 && s.slice(i + 2, end).trim() ? { tex: s.slice(i + 2, end).trim(), end: end + 2, display: true } : undefined;
+  }
   if (s[i + 1] === '`') {
     const end = s.indexOf('`$', i + 2);
     return end > i + 2 ? { tex: s.slice(i + 2, end), end: end + 2 } : undefined;
