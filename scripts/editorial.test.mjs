@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseMarkdownPost, postWindow, readLayout, readPost, readShelves, schedule, textWidth, utc, webpSize } from './editorial.mjs';
+import { MATH_ATTRIBUTES, MATH_ELEMENTS, cleanStyle, texToMath } from './math.mjs';
 import { categoryIds, categoryProblems } from './lib.mjs';
 
 const t = (text, marks = {}) => ({ text, ...marks });
@@ -118,6 +119,27 @@ test('正文:脚注按第一次标注的先后编号放在最后;同一条再标
     { kind: 'p', runs: [t('没有[^zz]。')] },
     { kind: 'notes', items: [{ runs: [{ text: '乙', strong: true }] }, { runs: [t('甲,'), { text: '链', href: 'https://example.com' }, t('。接着写。')] }] },
   ]);
+});
+
+test('正文:公式在发布时转成 MathML 的树;行内 $…$ 与 $`…`$,独占一段的 $$ … $$ 与 ```math;写错的报错，价钱里的 $ 照原样', () => {
+  const { blocks, errors } = md('导语 $x^2$ 与 $`a_1`$,价钱 $5 和 $10。', '', '$$', '\\frac{1}{2}', '$$', '', '```math', 'y', '```', '', '坏的 $\\frac{a$。');
+  const strip = (node) => (typeof node === 'string' ? node : { t: node.t, ...(node.c ? { c: node.c.map(strip) } : {}) });
+  assert.deepEqual(blocks[0].runs.map((r) => (r.math ? [r.text, r.math.t] : r.text)), ['导语 ', ['x^2', 'math'], ' 与 ', ['a_1', 'math'], ',价钱 $5 和 $10。']);
+  assert.deepEqual(strip(blocks[0].runs[1].math), { t: 'math', c: [{ t: 'msup', c: [{ t: 'mi', c: ['x'] }, { t: 'mn', c: ['2'] }] }] });
+  assert.deepEqual(blocks.slice(1, 3).map((b) => [b.kind, b.tex, b.math.t, b.math.a?.display]), [['math', '\\frac{1}{2}', 'math', 'block'], ['math', 'y', 'math', 'block']]);
+  assert.equal(blocks[3].runs[0].text, '坏的 $\\frac{a$。');
+  assert.match(errors.join('\n'), /line \d+: the formula "\\frac\{a" can't be read: /);
+});
+
+test('公式:只留白名单上的元素、属性、类名与样式', () => {
+  const { math } = texToMath('\\color{red}{x}\\cancel{q}', false);
+  const all = [];
+  const walk = (n) => { if (typeof n === 'string') return; all.push(n); n.c?.forEach(walk); };
+  walk(math);
+  assert.ok(all.every((n) => MATH_ELEMENTS.has(n.t) && Object.keys(n.a ?? {}).every((k) => MATH_ATTRIBUTES.has(k))));
+  assert.ok(all.some((n) => n.a?.style?.includes('color:#ff0000')));
+  assert.equal(cleanStyle('color:#f00; background:url(https://x/y.png); padding: 1em; width:calc(1px)'), 'color:#f00;padding:1em');
+  assert.match(texToMath('\\href{https://x.com}{x}', false).error, /can't be read/);
 });
 
 test('稿子目录:各语言的 .md 都认(含 es-419、pt-BR、zh-Hant),不认识的语言与文件报错', () => {

@@ -151,15 +151,16 @@ The body is read as GitHub-flavored Markdown:
 | A table | With a delimiter row (`\|---\|---\|`) the first row is the header; `:--`, `--:` and `:-:` align; at most 6 columns, and a wide table scrolls sideways in its own box. Write `\|` for a pipe inside a cell |
 | `---`, `***` or `___` on its own line | A divider |
 | `text[^1]` plus `[^1]: the note` on its own line | A footnote: a superscript number in the text that jumps to the note at the end of the article. Notes are numbered in the order they are first marked (the name can be anything, not only a number). Lines indented two spaces after a note continue it, and notes can have links and bold; a note that nothing marks is not shown |
+| `$E=mc^2$`; `$$ … $$` on lines of their own, or a ```` ```math ```` fence | A formula in LaTeX (the same syntax as GitHub). `$…$` sits in a line of text; `$$` and ```` ```math ```` stand as their own centered paragraph and scroll sideways if too wide. The opening `$` can't be followed by a space, nor the closing `$` preceded by one or followed by a digit, so "$5 and $10" stays as it is; write `\$` for a dollar sign in text, and use `` $`…`$ `` when the formula itself has a `$`. Formulas become MathML when published (with [Temml](https://temml.org/); its documentation lists the commands), and a formula with a mistake fails the check with its position; no pictures or links inside |
 | `![caption](images/x.webp)` on its own line | A picture with the caption under it; it must be in this post's `images/` |
 | A backslash, as in `\*` or `\#` | Shows the symbol after it as is |
 | `<!-- a comment -->` | Not shown |
 
 **External links** are clickable and open in the system browser; only `https://` is accepted. Write `[text](https://…)` (parentheses in the address are fine), `[text][name]` with a line `[name]: https://…`, `<https://…>`, or a bare `https://…`. The PR check lists every link, and an editor approves each one before merging (see the [review standards](#review-standards)).
 
-**Not supported; the check fails**: code blocks, video or animation in the body (video plays in the hero only), pictures from elsewhere or not in WebP, a picture in the middle of a paragraph, links that are not `https://`, a level-one `#` heading, tables with more than 6 columns. The body has no moving content or embeds for now (a video site link is just a link).
+**Not supported; the check fails**: code blocks (other than ```` ```math ````), formulas with mistakes, video or animation in the body (video plays in the hero only), pictures from elsewhere or not in WebP, a picture in the middle of a paragraph, links that are not `https://`, a level-one `#` heading, tables with more than 6 columns. The body has no moving content or embeds for now (a video site link is just a link).
 
-**Anything else shows as plain text**: HTML tags, math, `:emoji-codes:` and the like. Authors are responsible for their text; compare with the template before writing.
+**Anything else shows as plain text**: HTML tags, `:emoji-codes:` and the like. Authors are responsible for their text; compare with the template before writing.
 
 ## Picture and video specs
 
