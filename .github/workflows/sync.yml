@@ -82,7 +82,7 @@ jobs:
       - name: Build v2 site
         run: node scripts/publish.mjs
 
-      # 到期前 7 天 @ 投稿人提醒续期;发布与提醒都写 editorial/state.json(稿子第一次上线的时间、提醒过没有)。
+      # 到期前 7 天 @ 投稿人提醒续期;发布与提醒都写 editorial/state.json(稿子第一次被看到的时间、发出去过没有、提醒过没有)。
       # 提醒失败(比如 GitHub API 一时不通)不挡后面的提交与部署,没提醒到的下次运行再提醒
       - name: Expiry reminders
         continue-on-error: true

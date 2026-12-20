@@ -1,6 +1,6 @@
 // 定期清理:下架了的稿子删掉整个目录,同时从 layout.json 的 heroes、eyebrows、exempt 里去掉。仓库里不留过期的稿子,
 // 只在 editorial/state.json 的 history 里留排期规则要算的几项(谁的、头图还是文章、上下架时间),下架满 SCHEDULE.windowDays
-// 天的那几项也去掉。编辑授权(exempt)的稿子不占额度,不记。editorial-cleanup.yml 每天跑一次并直接提交;
+// 天的那几项也去掉。编辑授权(exempt)的、没在市场上出现过的(被排期规则拦下)不占额度,不记。editorial-cleanup.yml 每天跑一次并直接提交;
 // 删掉的内容还在 git 历史里,要找回从历史里取。
 // 用法:node scripts/editorial-cleanup.mjs [--now <ISO 时间>] [--dry-run]
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ for (const id of postIds(postsDir)) {
   const { starts, ends } = postWindow(post, state.posts[id]?.firstSeen, now);
   if (ends > stamp) continue;
   removed.push(`\`${id}\` (ended ${ends})`);
-  if (!exempt.has(id)) state.history.push({ id, owner: ownerOf(post), slot: heroes.has(id) ? 'hero' : 'article', starts, ends });
+  if (!exempt.has(id) && state.posts[id]?.shown) state.history.push({ id, owner: ownerOf(post), slot: heroes.has(id) ? 'hero' : 'article', starts, ends });
   if (dryRun) continue;
   rmSync(join(postsDir, id), { recursive: true, force: true });
   delete state.posts[id];

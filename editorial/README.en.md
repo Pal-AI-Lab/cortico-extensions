@@ -47,7 +47,7 @@ Times are stored in UTC. Write them to the minute with a time zone: `2027-01-01T
 | The developer wants to end it early | The next sync after the merge | Open a PR that changes `ends`, or deletes the whole directory |
 | The package is blocked, gets a warning tag, or leaves the market | Skipped automatically by the next sync | Nothing to do; the post comes back if the package is restored |
 | Urgent removal by the market team | Run a sync by hand right after the merge; clients see it within about 15 minutes | A PR that deletes the directory (or removes it from `heroes`); after the merge, run "Sync catalog and discussions" by hand in Actions |
-| Cleanup | Once a day, after a post comes down | The "Clean up expired posts" Action deletes the directory, removes it from `heroes`, `eyebrows` and `exempt` in `layout.json`, and commits. Expired posts do not stay in the repository; `history` in `state.json` keeps only what the scheduling rules need (whose post, hero or article, start and end), and drops that too 60 days after the end. The content stays in git history |
+| Cleanup | Once a day, after a post comes down | The "Clean up expired posts" Action deletes the directory, removes it from `heroes`, `eyebrows` and `exempt` in `layout.json`, and commits. Expired posts do not stay in the repository; `history` in `state.json` keeps only what the scheduling rules need (whose post, hero or article, start and end; only for posts that appeared in the market and are not in `exempt`), and drops that too 60 days after the end. The content stays in git history |
 
 ### Scheduling rules
 
@@ -57,7 +57,7 @@ Each extension (or, for posts without a package, each author name) counts **hero
 - **A 14-day cooldown**: the next post of the same kind can start 14 days after the previous one ends.
 - **At most 30 days in any 60**, so a post stays up at most 30 days; after a full 30-day post, the next waits 30 days after it ends.
 
-The PR check applies these rules (posts already deleted are counted from `history` in `state.json`) and names the post a new one clashes with; publishing uses the same rules, first to start goes first, and does not publish a post that breaks them. Posts the editors authorize or put up themselves are listed in `exempt` in `layout.json`; they are free of these rules and do not use up anyone's allowance.
+The PR check applies these rules (posts already deleted are counted from `history` in `state.json`) and names the post a new one clashes with; it also fails when a new post would push out a post already scheduled under the same name (first to start goes first). Publishing uses the same rules and does not publish a post that breaks them; a post that never appeared in the market does not count after it ends. Posts the editors authorize or put up themselves are listed in `exempt` in `layout.json`; they are free of these rules and do not use up anyone's allowance; when an author changes one, the PR check asks the editors to look at its dates.
 
 Posts in the hero carousel follow `starts` and `ends` too.
 
@@ -192,6 +192,7 @@ If a file is too large, lower `-quality` (pictures) or raise `-crf` (video).
 - **Bytes**: across 156 market screenshots converted to WebP at quality 80 plus 19 post pictures, the median was 0.37 bits per pixel and the 95th percentile 0.88. At 0.88, 1920×1080 is 228 KB and 1760×1120 is 217 KB, so both limits are 250 KB: 95% of pictures fit at quality 80. The seven existing covers (1600×900) are 27–89 KB. For video, gameplay footage in AV1 at 1280×720 measured 1.8 Mbps, 1.8 MB for 8 seconds, so the limit is 2 MB; a slow pan over a still picture measured only 0.16 Mbps.
 - **Avatar**: shown like an extension icon at 128×128; of the 121 extension icons in the market up to 128 pixels, the 95th percentile is 7.5 KB and the largest 10 KB, so the limit is 16 KB.
 - **Whole post**: no separate number; it is the sum of the limits above (about 5.2 MB) and only guards against files added later.
+- **Text**: each language's article is at most 64 KB once converted for the client. Every client downloads the full text of every live post; the first posts are 1.5–3 KB per language and a formula is about 1 KB, so only dozens of formulas or very long tables come near it.
 
 ## Shelves (market team)
 
