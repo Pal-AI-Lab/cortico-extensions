@@ -5,14 +5,14 @@
 // 用法:GITHUB_TOKEN=… node scripts/editorial-reminders.mjs [--now <ISO 时间>] [--dry-run](没有令牌时只打印)
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO, nowArg, root, summary } from './lib.mjs';
-import { second, postIds, postWindow, readPost, readState, writeState } from './editorial.mjs';
+import { REPO, nowArg, rest, root, summary } from './lib.mjs';
+import { KEEP_DAYS, second, postIds, postWindow, readPost, readState, writeState } from './editorial.mjs';
 
 export const REMIND_DAYS = 7;
 const token = process.env.GITHUB_TOKEN;
 const dryRun = process.argv.includes('--dry-run') || !token;
 const now = nowArg();
-const api = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
+const repo = `/repos/${REPO.owner}/${REPO.name}`;
 const statePath = join(root, 'editorial', 'state.json');
 const postsDir = join(root, 'editorial', 'posts');
 if (!existsSync(statePath)) process.exit(0);
@@ -40,36 +40,29 @@ async function remind(id, entry, ends) {
     `${login ? `@${login} ` : ''}稿子 \`${id}\` 将在 **${ends.replace('T', ' ').replace('Z', ' UTC')}** 下架。`,
     '',
     '- 要续期:在这里回复想延到什么时候(例如 `2027-03-01T00:00+08:00`)和理由,编辑会改 `post.json` 的 `ends`。',
-    '- 不用续期:直接关掉这个 issue。下架 30 天后稿子目录会被定期清理。',
+    `- 不用续期:直接关掉这个 issue。下架 ${KEEP_DAYS} 天后稿子目录会被清理,在那之前还能续。`,
     '',
     '---',
     '',
     `${login ? `@${login} ` : ''}The post \`${id}\` comes down at **${ends.replace('T', ' ').replace('Z', ' UTC')}**.`,
     '',
     '- To extend it: reply here with the new end time (for example `2027-03-01T00:00Z`) and why; an editor updates `ends` in `post.json`.',
-    '- No need to extend: just close this issue. Posts are cleaned up 30 days after they come down.',
+    `- No need to extend: just close this issue. A post is cleaned up ${KEEP_DAYS} days after it comes down; until then it can still be extended.`,
   ].join('\n');
   if (!dryRun) {
-    const res = await fetch(`${api}/issues`, { method: 'POST', headers: headers(), body: JSON.stringify({ title: `[renew] ${id}`, body, labels: ['renew'] }) });
-    if (!res.ok) throw new Error(String(res.status));
+    await rest(token, 'POST', `${repo}/issues`, { title: `[renew] ${id}`, body, labels: ['renew'] });
     lines.push(`- \`${id}\`: reminded ${login ? `@${login}` : '(author unknown)'}, ends ${ends}`);
   } else lines.push(`- \`${id}\`: would remind, ends ${ends}`);
   entry.reminded = ends;
 }
 
-function headers() {
-  return { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'cortico-extensions' };
-}
-
 /** 最早改动 editorial/posts/<id>/ 的提交所属 PR 的作者。 */
 async function authorOf(id) {
   try {
-    const res = await fetch(`${api}/commits?path=${encodeURIComponent(`editorial/posts/${id}`)}&per_page=100`, { headers: headers() });
-    const commits = res.ok ? await res.json() : [];
+    const commits = await rest(token, 'GET', `${repo}/commits?path=${encodeURIComponent(`editorial/posts/${id}`)}&per_page=100`);
     const first = commits.at(-1);
     if (!first) return undefined;
-    const pulls = await fetch(`${api}/commits/${first.sha}/pulls`, { headers: headers() });
-    const pr = pulls.ok ? (await pulls.json())[0] : undefined;
-    return pr?.user?.login ?? first.author?.login;
+    const pulls = await rest(token, 'GET', `${repo}/commits/${first.sha}/pulls`);
+    return pulls[0]?.user?.login ?? first.author?.login;
   } catch { return undefined; }
 }

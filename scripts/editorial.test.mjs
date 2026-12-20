@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseMarkdownPost, postWindow, readLayout, readPost, readShelves, schedule, textWidth, utc, webpSize } from './editorial.mjs';
+import { POST_LIMITS, parseMarkdownPost, postWindow, readLayout, readPost, readShelves, removedHistory, schedule, textWidth, utc, webpSize } from './editorial.mjs';
 import { MATH_ATTRIBUTES, MATH_ELEMENTS, cleanStyle, texToMath } from './math.mjs';
 import { categoryIds, categoryProblems } from './lib.mjs';
 
@@ -154,6 +154,21 @@ test('稿子目录:各语言的 .md 都认(含 es-419、pt-BR、zh-Hant),不认�
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('稿子目录:超过 sourceBytes 的 .md 不解析,直接报错', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'post-'));
+  try {
+    const md = '---\ntitle: 标题\nsummary: 介绍\n---\n\n导语。\n';
+    writeFileSync(join(dir, 'zh.md'), md);
+    // 解析起来最慢的写法:不先拦的话这么长要解析好几秒
+    writeFileSync(join(dir, 'en.md'), md + '_a '.repeat(POST_LIMITS.sourceBytes / 3 + 1));
+    writeFileSync(join(dir, 'post.json'), JSON.stringify({ author: { name: 'Pal AI Lab' }, kind: 'story' }));
+    const started = Date.now();
+    const { errors } = readPost(dir, 'big', () => undefined);
+    assert.ok(errors.some((e) => /en\.md is \d+ KB, over 32 KB/.test(e)));
+    assert.ok(Date.now() - started < 1000);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('WebP 文件头:有损、无损、扩展三种都读得出宽高', () => {
   const riff = (chunk, body) => Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.from(chunk), Buffer.alloc(4), body]);
   const lossy = Buffer.alloc(14); lossy.writeUInt16LE(1600, 6); lossy.writeUInt16LE(900, 8);
@@ -276,6 +291,26 @@ test('排期:同一个名下头图与文章各一篇;下架后冷却 14 天;任�
   assert.equal(schedule([e('a', 0, 20), e('b', 34, 44)]).size, 0);
   // 删掉的稿子(past)照样算额度,自己不会被挑出来
   assert.match(schedule([e('old', 0, 10, { past: true }), e('b', 15, 20)]).get('b'), /"old"/);
+});
+
+test('排期:在市场上出现过的稿子被删掉或改名时记进 history,下架时间截到消失的时候;没出现过、exempt 的不记', () => {
+  const state = { posts: {
+    gone: { firstSeen: '2027-01-01T00:00:00Z', shown: true, counted: { owner: 'package:a', slot: 'article', starts: '2027-01-01T00:00:00Z', ends: '2027-01-31T00:00:00Z' } },
+    'gone-early': { firstSeen: '2027-01-01T00:00:00Z', shown: true, counted: { owner: 'package:b', slot: 'hero', starts: '2027-01-01T00:00:00Z', ends: '2027-01-05T00:00:00Z' } },
+    'never-shown': { firstSeen: '2027-01-01T00:00:00Z' },
+    'not-started': { firstSeen: '2027-01-01T00:00:00Z', shown: true, counted: { owner: 'package:c', slot: 'article', starts: '2027-01-20T00:00:00Z', ends: '2027-02-19T00:00:00Z' } },
+    kept: { firstSeen: '2027-01-01T00:00:00Z', shown: true, counted: { owner: 'package:d', slot: 'article', starts: '2027-01-01T00:00:00Z', ends: '2027-01-31T00:00:00Z' } },
+  }, history: [] };
+  assert.deepEqual(removedHistory(state, (id) => id === 'kept', '2027-01-10T00:00:00Z'), [
+    { id: 'gone', owner: 'package:a', slot: 'article', starts: '2027-01-01T00:00:00Z', ends: '2027-01-10T00:00:00Z' },
+    { id: 'gone-early', owner: 'package:b', slot: 'hero', starts: '2027-01-01T00:00:00Z', ends: '2027-01-05T00:00:00Z' },
+  ]);
+  // 删掉后马上换个 id 再投:冷却期里,不能上
+  const again = schedule([
+    ...removedHistory(state, (id) => id === 'kept', '2027-01-10T00:00:00Z').map((h) => ({ ...h, past: true })),
+    { id: 'renamed', owner: 'package:a', slot: 'article', starts: '2027-01-11T00:00:00Z', ends: '2027-01-20T00:00:00Z' },
+  ]);
+  assert.match(again.get('renamed'), /too soon/);
 });
 
 test('类别:index.json 的类别是几个普通标签，名字与说明至少中英两种;all、other 留给客户端', () => {

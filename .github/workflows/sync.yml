@@ -68,6 +68,13 @@ jobs:
           git pull -q --rebase -X theirs origin "$GITHUB_REF_NAME"
           git push -q origin "HEAD:$GITHUB_REF_NAME"
 
+      # 扫描结果提交后马上回帖:后面 v2 的发布与 Pages 部署出了问题(Pages 没开、index.json 写错、部署抖动),
+      # 申请人照样收到回复,v1 的数据这时已经提交了
+      - name: Answer sync requests
+        run: node scripts/sync-requests.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       # 转码缓存不进仓库:按源图内容命名,跨运行复用,只有新图要转
       - uses: actions/cache@v4
         with:
@@ -105,8 +112,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
-
-      - name: Answer sync requests
-        run: node scripts/sync-requests.mjs
-        env:
-          GITHUB_TOKEN: ${{ github.token }}

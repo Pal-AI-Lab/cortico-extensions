@@ -7,8 +7,8 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { MEDIA_LIMITS, blockReason, categoryIds, fileName, loadIndex, nowArg, readJson, root, summary } from './lib.mjs';
-import { eachBlock, ownerOf, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, schedule, second, writeState } from './editorial.mjs';
+import { KIND_KEYWORDS, MEDIA_LIMITS, blockReason, kb, categoryIds, fileName, loadIndex, nowArg, readJson, root, summary } from './lib.mjs';
+import { eachBlock, ownerOf, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, removedHistory, schedule, second, writeState } from './editorial.mjs';
 
 export const SCHEMA_V2 = 2;
 
@@ -40,11 +40,15 @@ const window = catalog.downloadsWindow;
 // 榜单的统计窗口由 scan.mjs 写进 catalog.json;没有时是 catalog 不是这一版 scan 生成的
 if (!window) throw new Error('catalog.json has no downloadsWindow: run scripts/scan.mjs first');
 const stats = { schema: SCHEMA_V2, window, packages: {} };
-const KIND_KEYWORDS = new Set(['cortico-world', 'cortico-provider', 'cortico-bot']);
+const kindKeywords = new Set(Object.values(KIND_KEYWORDS));
 const listed = [];
 const texts = { zh: {}, en: {} };
+// 按发布者拉黑的包,换成按包名列出(见下面 rules.blocked):客户端拿不到不在列表里的包的维护者,只能按包名查
+const blockedByPublisher = {};
 for (const [name, p] of Object.entries(catalog.packages).sort(([a], [b]) => a.localeCompare(b))) {
-  if (blockReason(index, name, p.maintainers)) continue;
+  const blocked = blockReason(index, name, p.maintainers);
+  if (blocked && !index.blocked?.packages?.[name]) blockedByPublisher[name] = blocked;
+  if (blocked) continue;
   const file = fileName(name);
   const detailSource = readJson(`packages/${file}.json`);
   const current = detailSource?.version === p.version;
@@ -63,7 +67,7 @@ for (const [name, p] of Object.entries(catalog.packages).sort(([a], [b]) => a.lo
     const t = clean({ displayName: l?.displayName ?? p.displayName, description: l?.description ?? p.description });
     if (Object.keys(t).length) texts[lang][name] = t;
   }
-  const keywords = p.keywords?.filter((k) => !KIND_KEYWORDS.has(k));
+  const keywords = p.keywords?.filter((k) => !kindKeywords.has(k));
   const icon = p.icon && image(p.icon, 'icon');
   const screenshots = p.screenshots?.map((s) => image(s, 'screenshot')).filter(Boolean);
   listed.push(clean({
@@ -95,7 +99,8 @@ const rules = {
   categories: Object.fromEntries(Object.entries(index.categories ?? {}).map(([id, c]) => [id, { tags: c.tags, label: c.label, hint: c.hint }])),
   certified: index.certified ?? [],
   newDays: index.newDays,
-  blocked: index.blocked ?? {},
+  // packages 里还加上扫描到的、按发布者拉黑的包:拉黑的包不进 list.json,客户端安装前检查与已装包的提示只能按包名查
+  blocked: { ...index.blocked, packages: { ...index.blocked?.packages, ...blockedByPublisher } },
   overrides: index.overrides ?? {},
   sticky: catalog.sticky ?? {},
 };
@@ -110,7 +115,8 @@ const state = readState(statePath);
 const checkPackage = (name) => (listedNames.has(name) ? packageCheck(index, catalog)(name) : `"${name}" is not listed (unknown or blocked)`);
 const skipped = [];
 const valid = new Set(); // 合格的稿子,含还没上线的;布局按它查
-const take = ({ errors, warnings }) => { skipped.push(...errors); notes.push(...warnings); };
+// 外链逐条请编辑审是 PR 检查的事;合并后的每次发布不再重复列出
+const take = ({ errors, warnings }) => { skipped.push(...errors); notes.push(...warnings.filter((w) => !/: external link /.test(w))); };
 const dirOf = (sub) => join(root, 'editorial', sub);
 // 一小时同步两次,GitHub 的定时任务还常晚点:接下来 LOOKAHEAD_MS 里开始的稿子也先发出去,客户端按 starts 到点才显示,
 // 开始时间就能准到分钟。已经结束的下次同步时拿掉,在那之前客户端按 ends 不再显示。
@@ -125,8 +131,10 @@ for (const id of postIds(dirOf('posts'))) {
   state.posts[id] ??= { firstSeen: stamp };
   read.push({ ...r.post, ...postWindow(r.post, state.posts[id].firstSeen, now) });
 }
-// 删掉的稿子不再记
-for (const id of Object.keys(state.posts)) if (!existsSync(join(dirOf('posts'), id))) delete state.posts[id];
+// 删掉的稿子不再记;出现过的那几项留进 history,排期还要算它们
+const postExists = (id) => existsSync(join(dirOf('posts'), id));
+state.history.push(...removedHistory(state, postExists, stamp));
+for (const id of Object.keys(state.posts)) if (!postExists(id)) delete state.posts[id];
 // 货架定义一次,页面按 id 引用;只发页面用到的货架(连同它们的 fallback)
 const categories = categoryIds(index);
 const shelves = readShelves(dirOf('shelves'), { checkPackage, tags: new Set(Object.keys(index.tags)), categories });
@@ -144,6 +152,8 @@ for (const p of read) {
   if (rejected.has(p.id) || p.starts > horizon || stamp >= p.ends) continue;
   // 发出去的记下来(快开始的客户端到点自己显示):清理时只有出现过的才占排期额度,被排期规则拦下、没上过的不算
   state.posts[p.id].shown = true;
+  if (exempt.has(p.id)) delete state.posts[p.id].counted;
+  else state.posts[p.id].counted = { owner: ownerOf(p), slot: heroIds.has(p.id) ? 'hero' : 'article', starts: p.starts, ends: p.ends };
   for (const t of Object.values(p.text)) for (const b of eachBlock(t.article)) if (b.kind === 'image') { b.src = addMedia(b.src); const c = tone(b.src); if (c) b.color = c; }
   const cover = addMedia(p.cover), avatar = p.author && addMedia(p.author.avatar);
   const eyebrow = layout.layout?.eyebrows[p.id];
@@ -179,7 +189,6 @@ const statsPath = writeHashed('s', 'stats', stats);
 write(join(site, 'pointer.json'), { schema: SCHEMA_V2, generation, stats: hashOf(statsPath), generated: now.toISOString() });
 
 const size = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).reduce((n, d) => n + statSync(join(d.parentPath, d.name)).size, 0);
-const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 const gen = join(site, 'g', generation);
 summary([
   `### Published generation \`${generation}\``,

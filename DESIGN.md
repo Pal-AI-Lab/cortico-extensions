@@ -108,7 +108,7 @@ v2/a/<哈希16>.<扩展名>               媒体
 - **统计不算进代**:下载量每天变、评分与评论随时变,放在一起的话几乎每次同步都换代,打开市场就要重下整套首屏(gzip 约 180 KB)。所以它们单独放进 `s/stats.<哈希>.json`(gzip 约 15 KB),由 `pointer.json` 的 `stats` 指过去;只有统计变时客户端只重下这一个文件。评论快照的哈希也在这里。
 - **控制台读法**:Core 读 `pointer.json`(内存里 5 分钟内不重读,超时 8 秒;带时间参数,不吃 Pages 前面 10 分钟的 CDN 缓存),代与统计都没变就沿用;只有统计变了只读统计文件;代变了并行读 `list`、`rules`、`feed`、统计与当前界面语言那份显示名(另一种语言切过去时再补),写进扩展目录的 `market/generation.json`。Pages 每次部署替换整站,旧一代的文件随即没了:读首屏文件或详情、评论快照遇 404 时重读一次指针再找。读不到时用缓存的那一代并在 `index.stale` 说明原因;从没读到过时退回 npm 搜索(没有标签与徽标)。详情、评论快照与媒体存在 `market/files/` 下,媒体经 `GET /api/extensions/market-file?path=a/…` 给页面,带 `immutable` 缓存头。`market.json` 的 `indexBase` 可把整个源换成镜像(站点根,下面是 `v2/`)。
 - **本机缓存**:下到的文件先核对内容哈希,对不上(镜像回了错误页、被截断)不存;写时先写临时文件再改名,进程中途被关也不会留下半个文件,缓存里读不出的 JSON 当作没有、重新下载。`market/files/` 里 30 天没用过的文件自动删(用到时刷新修改时间,读到新数据后清,一天最多一次),删掉的下次用到再下。
-- **下架与拉黑**:被拉黑的包与发布者不进 `list.json`;`rules.json` 仍带拉黑名单,控制台给已装的包标原因。npm 的 staged publishing 占位版本(带 `stub` 字段的 `0.0.0-stage` 之类)在扫描时滤掉。
+- **下架与拉黑**:被拉黑的包与发布者不进 `list.json`;`rules.json` 仍带拉黑名单,控制台给已装的包标原因、安装前提醒;按发布者拉黑的包由 Action 换成包名一并列进 `blocked.packages`(客户端拿不到不在列表里的包的维护者)。npm 的 staged publishing 占位版本(带 `stub` 字段的 `0.0.0-stage` 之类)在扫描时滤掉。
 - **榜单口径**:统计文件的 `window` 是最近 14 天与再往前 14 天(UTC,含两端,截到昨天);每个包的 `downloads` 带 `total`(近一年)、`month`、`week`、`recent`、`previous`,排名由控制台按这两段算。`scan.mjs` 用 npm 的 `/downloads/range/` 一年日数据一次算齐,批量请求每 100 个一组,作用域包逐个请求并间隔 500 ms;某组失败时沿用上次的值。
 - **风险**:`POST /api/extensions/check` 回应带 `risk { warnings[{id,label,hint}], note?, blocked? }`,在列表里的包用 Action 合好的标签,没扫到的按粘住名单与官方覆盖算;页面按它弹确认,手动按名字安装也一样。
 - **体积**(463 个包,2026-12-18):首屏 `list` 226 KB / `rules` 80 KB / `feed` 24 KB / `text.zh` 180 KB,gzip 后合计约 165 KB,加统计 82 KB(gzip 15 KB);详情 9.1 MB、评论快照 0.9 MB,按需读;媒体 356 个文件 9.7 MB(原图 55 MB);整站 20.5 MB,远低于 Pages 的 1 GB 上限。
@@ -130,7 +130,7 @@ v2/a/<哈希16>.<扩展名>               媒体
 | `posts/<id>/` | 开发者走 PR,官方审核 | 一篇稿子:`post.json`(挂的包或不挂包时的作者、`story` / `event`、可选的上线与下架时间)、`<语言>.md`(front matter 写标题与介绍,正文是 Markdown,可带审过的 https 链接)、`cover.webp`、可选 `video.webm` 与 `images/*.webp`,不挂包的再放 `avatar.webp` |
 | `shelves/<id>.json` | 官方;开发者用「加入合集」issue 申请进合集 | 一个货架:类型、样式与内容(合集的包、筛选条件、榜单),定义一次,各页按 id 引用 |
 | `layout.json` | 官方 | `heroes`:放进头图轮播的稿子,不分先后(轮播固定在发现页最上面,客户端每次随机排、最多 10 张);`eyebrows`:稿子 → 眉题类型;`exempt`:不受排期规则限制的稿子;`pages`:各页从上到下的货架 id(`discover` 与 `category:<类别 id>`) |
-| `state.json` | Action | 每篇稿子第一次被同步看到的时间(没写 `starts` 的从这时算)、在市场上出现过没有(`shown`)、续期提醒发过没有;`history` 是清理删掉的、出现过的稿子留给排期规则算的几项 |
+| `state.json` | Action | 每篇稿子第一次被同步看到的时间(没写 `starts` 的从这时算)、在市场上出现过没有(`shown`)、续期提醒发过没有;`history` 是删掉的(清理删的,或 PR 删掉、改名的)、出现过的稿子留给排期规则算的几项 |
 
 - **只收成品**:仓库不转码稿子的媒体,规格不合的不收,也不拿包的截图补图。封面正好 1920×1080、250 KB 以内;视频 AV1 / WebM、无音轨、1280×720 以内、8 秒、30 fps、2 MB 以内;配图 1760×1120 以内、每张 250 KB、最多 12 张;作者头像正好 128×128、16 KB 以内;整篇是各项之和。规格写在 `scripts/editorial.mjs` 的 `POST_LIMITS`,依据(客户端最大显示尺寸 × 屏幕倍率,实测 WebP 每像素位数的 95 分位)见 editorial/README.md。
 - **校验**:`scripts/editorial.mjs` 同时给发布与 PR 检查用。发布时不合格的稿子或货架只跳过那一条,写进运行摘要,不挡整站;PR 检查(`editorial-check.yml`)在合并前跑同样的校验,开发者的 PR 只能改 `editorial/posts/<id>/`,错误标在文件上。检查脚本与市场数据取目标分支上的,PR 的内容只当数据读。开发者本地用 `node scripts/check-post.mjs editorial/posts/<id>` 自查。
@@ -140,7 +140,7 @@ v2/a/<哈希16>.<扩展名>               媒体
 - **排期规则**(`scripts/editorial.mjs` 的 `schedule`):每个扩展(不挂扩展的按作者名)的头图与文章分开算,同一时间各一篇;一篇下架后冷却 14 天;任意 60 天里加起来最多 30 天。PR 检查与发布用同一个算法,先开始的先占;删掉的稿子从 `state.json` 的 `history` 里算,没出现过的(被拦下的)不算。PR 检查前后各算一遍,只拦这次新冒出来的,包括新稿子把同一个名下已排好的稿子挤下去。编辑授权的稿子列在 `layout.json` 的 `exempt`,不受限制也不占额度,作者改它时提醒编辑看时间。
 - **标题与介绍的长度**按显示宽度(中日韩文字与 emoji 算 2):标题 40、介绍 64,窗口最窄时头图上各两行放得下;客户端再放不下时显示省略号。
 - **眉题**:编辑在 `layout.json` 的 `eyebrows` 里给稿子挂固定的类型(`EYEBROWS`),发布时写到稿子上(`eyebrow`);各语言的文字在客户端,头图、卡片与文章显示同一个,认不出的类型显示稿子的种类。作者不写。
-- **下架、续期与清理**:过了 `ends` 的下一次同步下架;到期前 7 天 `editorial-reminders.mjs`(Sync 里发布之后跑)开 `[renew] <稿子 id>` issue @ 投稿人(最早改这个目录的提交所属 PR 的作者),记在 `state.json` 里不重复提醒,改了 `ends` 后会再提醒;续期由编辑开 PR 改 `ends`。包被拉黑、带警示标签或下架时自动跳过;紧急下架是 PR 删目录后手动跑一次同步。`editorial-cleanup.yml` 每天删掉下架了的稿子目录,排期要算的几项记进 `state.json` 的 `history`(下架满 60 天后去掉)并提交,内容还在 git 历史里。
+- **下架、续期与清理**:过了 `ends` 的下一次同步下架;到期前 7 天 `editorial-reminders.mjs`(Sync 里发布之后跑)开 `[renew] <稿子 id>` issue @ 投稿人(最早改这个目录的提交所属 PR 的作者),记在 `state.json` 里不重复提醒,改了 `ends` 后会再提醒;续期由编辑开 PR 改 `ends`。包被拉黑、带警示标签或下架时自动跳过;紧急下架是 PR 删目录后手动跑一次同步。`editorial-cleanup.yml` 每天删掉下架满 7 天的稿子目录(这 7 天里还能续期),排期要算的几项记进 `state.json` 的 `history`(下架满 60 天后去掉)并提交,内容还在 git 历史里。
 - **不挂扩展的稿子**:`post.json` 写 `author.name` 加 `avatar.webp`,feed 里带 `author: { name, avatar }` 而没有 `package`;客户端署名样式不变,但没有安装按钮和结尾的扩展卡。
 - **正文**:`scripts/markdown.mjs` 按 CommonMark 与 GitHub 的写法解析(三级小标题、加粗斜体删除线行内代码、嵌套列表与起始序号、任务列表、带表头与对齐的表格、嵌套引用、分割线、脚注、公式、硬换行、转义、引用式与裸地址链接),文字都是 `runs`(`[{ text, href?, strong?, em?, del?, code?, note?, math? }]`,`note` 是脚注序号,`math` 是行内公式)。客户端放不出来的写法报错(代码块、写错的公式、正文里的视频、非 https 链接、不在 `images/` 的图、一级标题、超过 6 列的表格),其余认不出的照原样当文字。每种语言的正文转好后不超过 64 KB(`POST_LIMITS.articleBytes`),feed.json 里的全文每个客户端都要下。
 - **公式**:发布时用随仓库带的 Temml(`scripts/vendor/temml.mjs`,原样拷自 npm 包，升级时整个换掉)把 TeX 转成 MathML,再拆成 JSON 的树(`{ t, a?, c? }`,`scripts/math.mjs`),只留白名单上的元素、属性、类名与样式(样式值不许有括号、引号与 url)。Core 按同一份白名单再读一遍，客户端照树建 MathML 元素，由浏览器自己画，不带公式库;Temml 样式表里 Chromium 用得上的部分搬进了客户端(`math.css`)。仓库只有这一个第三方文件，发布不用装依赖。

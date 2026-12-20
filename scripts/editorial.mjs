@@ -8,13 +8,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LANGS, blockReason, tagStyle } from './lib.mjs';
+import { LANGS, blockReason, kb, tagStyle } from './lib.mjs';
 import { eachBlock, parseArticle } from './markdown.mjs';
 
 export { eachBlock };
 
-/** 文章可用的语言;zh 与 en 必须有,其余可选,缺的由客户端按 zh-Hant → zh、其余 → en 补。 */
-export const EDITORIAL_LANGS = LANGS;
 export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /**
  * 时间精确到秒(秒可以不写),要写时区:`2027-01-01T20:00+08:00`、`2027-01-01T20:00:30+08:00` 或 `2027-01-01T12:00Z`。
@@ -23,6 +21,8 @@ export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})$/;
 /** 没写结束时间的稿子挂几天。 */
 export const DEFAULT_DAYS = 30;
+/** 下架后稿子目录在仓库里再留几天(这段时间里编辑改 `ends` 还能续上),然后由每日清理删掉。 */
+export const KEEP_DAYS = 7;
 /** 带时区的时间换成 UTC 的 `YYYY-MM-DDTHH:MM:SSZ`;格式不对时 undefined。 */
 export function utc(value) {
   const m = typeof value === 'string' ? TIME.exec(value) : null;
@@ -56,9 +56,10 @@ export function postIds(postsDir) {
 
 /**
  * editorial/state.json,由 Action 提交,不手改:
- *   posts:   { <id>: { firstSeen, shown?, reminded? } }  发布记第一次看到稿子的时间、真在市场上出现过(shown),
+ *   posts:   { <id>: { firstSeen, shown?, counted?, reminded? } }  发布记第一次看到稿子的时间、真在市场上出现过(shown)、
+ *                                                 出现过而且占排期额度的那几项(counted:{ owner, slot, starts, ends },exempt 的不记);
  *                                                 提醒记提醒过的下架时间
- *   history: [{ id, owner, slot, starts, ends }]  清理删掉的、出现过的稿子只留这几项,排期规则(schedule)还要算它们;
+ *   history: [{ id, owner, slot, starts, ends }]  删掉的、出现过的稿子只留这几项,排期规则(schedule)还要算它们;
  *                                                 下架满 SCHEDULE.windowDays 天的不再影响排期,清理时去掉
  */
 export function readState(file) {
@@ -68,6 +69,16 @@ export function readState(file) {
   return state;
 }
 export const writeState = (file, state) => writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
+
+/**
+ * 目录已经不在(PR 删掉或改了名)、但在市场上出现过而且占额度的稿子,要记进 history 的那几项:下架时间按实际消失的时间 `stamp` 截断。
+ * 不这样记,删掉在上的稿子、换个 id 再投就能绕过冷却与额度。`exists(id)` 说这篇的目录还在不在。
+ */
+export function removedHistory(state, exists, stamp) {
+  return Object.entries(state.posts)
+    .filter(([id, entry]) => !exists(id) && entry.counted && entry.counted.starts <= stamp)
+    .map(([id, { counted }]) => ({ id, ...counted, ends: counted.ends < stamp ? counted.ends : stamp }));
+}
 
 /**
  * 排期规则,每个扩展(不挂扩展的按作者名)的头图与文章分开算:同一时间最多一篇头图、一篇文章;一篇下架后冷却 cooldownDays 天,
@@ -145,9 +156,14 @@ export const POST_LIMITS = {
   // 一种语言的正文解析成块后的 JSON 大小:feed.json 里所有稿子的全文每个客户端都要下,公式与长表格最占地方。
   // 实测首期稿子 1.5–3 KB,一篇放几十个公式约 30–50 KB
   articleBytes: 64 * 1024,
-  /** 整篇的上限就是各项上限加起来(5.2 MB),防的是以后加了别的文件 */
-  get dirBytes() { return this.cover.bytes + this.video.bytes + this.image.count * this.image.bytes + this.avatar.bytes + 64 * 1024; },
+  // 一种语言的 .md 源文件,在解析之前先拦:解析器遇到成片的 `_a `、`**a ` 这类写法时耗时随长度平方增长(实测 30 KB 7 秒、
+  // 60 KB 26 秒),不先拦的话一个 PR 就能把检查拖到超时。32 KB 约合中文 1 万字、英文 5000 词,首期稿子不到 3 KB;
+  // 最坏的输入解析 7 秒上下,11 种语言加起来也在检查的时限里。
+  sourceBytes: 32 * 1024,
+  /** 整篇的上限就是各项上限加起来(5.5 MB),防的是以后加了别的文件 */
+  get dirBytes() { return this.cover.bytes + this.video.bytes + this.image.count * this.image.bytes + this.avatar.bytes + LANGS.length * this.sourceBytes + 16 * 1024; },
 };
+/** 稿子的种类(介绍、活动),也是「正在发生」认的条目种类;市场不自动生成条目。 */
 export const POST_KINDS = ['story', 'event'];
 /**
  * 货架类型(editorial/shelves/<id>.json)。内容从哪来:happening 是开发者走 PR 投的稿子(不自动生成,没有在上的稿子时整排不显示);
@@ -157,8 +173,6 @@ export const SHELF_TYPES = ['happening', 'collection', 'packages', 'chart'];
 export const CHARTS = ['hot', 'rising', 'new', 'rated'];
 /** 一排包的样式:两行小条、大卡片、带名次的三行小条。 */
 export const SHELF_STYLES = ['lockups', 'tiles', 'ranked'];
-/** 「正在发生」里的条目种类:就是稿子的种类(介绍、活动)。市场不自动生成条目。 */
-export const HAPPENING_KINDS = POST_KINDS;
 const TINT = /^#[0-9a-fA-F]{6}$/;
 
 /** 包能不能被编辑内容引用:在市场里、没被拉黑、不带警示标签。返回原因,能用时是空串。 */
@@ -194,7 +208,7 @@ export function readPost(dir, id, checkPackage) {
   for (const f of files) {
     total += statSync(join(dir, f)).size;
     const ok = f === 'post.json' || f === 'cover.webp' || f === 'video.webm' || f === 'avatar.webp'
-      || (f.endsWith('.md') && EDITORIAL_LANGS.includes(f.slice(0, -3)))
+      || (f.endsWith('.md') && LANGS.includes(f.slice(0, -3)))
       || /^images\/[a-z0-9][a-z0-9._-]*\.webp$/.test(f);
     if (!ok) err(`unexpected file "${f}" (allowed: post.json, <language>.md, cover.webp, video.webm, avatar.webp, images/*.webp)`);
   }
@@ -241,9 +255,11 @@ export function readPost(dir, id, checkPackage) {
   // 各语言的文章
   const text = {};
   const used = new Set();
-  for (const lang of EDITORIAL_LANGS) {
+  for (const lang of LANGS) {
     const file = join(dir, `${lang}.md`);
     if (!existsSync(file)) { if (lang === 'zh' || lang === 'en') err(`${lang}.md is required`); continue; }
+    const bytes = statSync(file).size;
+    if (bytes > POST_LIMITS.sourceBytes) { err(`${lang}.md is ${kb(bytes)}, over ${kb(POST_LIMITS.sourceBytes)}; split it or trim it`); continue; }
     const parsed = parseMarkdownPost(readFileSync(file, 'utf8'));
     for (const e of parsed.errors) err(`${lang}.md: ${e}`);
     for (const w of parsed.warnings) warn(`${lang}.md: ${w}`);
@@ -338,7 +354,7 @@ export function readShelf(file, id, { checkPackage, tags, categories }) {
     const t = s[field];
     if (t === undefined && !required) return;
     if (!t || typeof t !== 'object' || !t.zh?.trim() || !t.en?.trim()) { fail(`"${field}" needs both zh and en`); return; }
-    for (const lang of Object.keys(t)) if (!EDITORIAL_LANGS.includes(lang)) fail(`"${field}" has an unknown language "${lang}"`);
+    for (const lang of Object.keys(t)) if (!LANGS.includes(lang)) fail(`"${field}" has an unknown language "${lang}"`);
     return t;
   };
   // 所有货架都可以有的:标题、副标题(换掉默认的)、底色、文字颜色、旧客户端用的替身
@@ -360,8 +376,8 @@ export function readShelf(file, id, { checkPackage, tags, categories }) {
   switch (s.type) {
     case 'happening': {
       own = ['kinds'];
-      const kinds = s.kinds ?? HAPPENING_KINDS;
-      if (!Array.isArray(kinds) || !kinds.length || kinds.some((k) => !HAPPENING_KINDS.includes(k))) fail(`kinds is a list of ${HAPPENING_KINDS.join(', ')}`);
+      const kinds = s.kinds ?? POST_KINDS;
+      if (!Array.isArray(kinds) || !kinds.length || kinds.some((k) => !POST_KINDS.includes(k))) fail(`kinds is a list of ${POST_KINDS.join(', ')}`);
       out = { type: 'happening', ...(s.kinds ? { kinds: [...new Set(kinds)] } : {}) };
       break;
     }
@@ -527,5 +543,3 @@ export function probeVideo(file) {
     };
   } catch { return undefined; }
 }
-
-const kb = (n) => `${Math.round(n / 1024)} KB`;

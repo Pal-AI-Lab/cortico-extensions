@@ -173,6 +173,9 @@ export async function rest(token, method, path, body) {
   return data;
 }
 
+/** 字节数写成 `123 KB`(摘要与报错里用)。 */
+export const kb = (n) => `${Math.round(n / 1024)} KB`;
+
 /** 写进 Action 的运行摘要页;本地跑时打到标准输出。 */
 export function summary(markdown) {
   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`, { flag: 'a' });

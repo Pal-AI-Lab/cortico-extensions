@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { categoryIds, githubOwner, loadIndex, readJson, root, summary } from './lib.mjs';
-import { ownerOf, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, schedule } from './editorial.mjs';
+import { ownerOf, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, removedHistory, schedule, second } from './editorial.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const pr = arg('--pr');
@@ -69,8 +69,9 @@ for (const id of posts) {
 // 犯规的是改到的稿子就标在它上面;原有的稿子因为这次的改动不能上了(先开始的先占,新稿子可能把它挤掉),标在同一个名下
 // 改到的稿子上,没有就标在布局上;原来就犯规的只提醒。
 {
-  const entries = (all, { heroes, exempt }) => [
-    ...state.history.map((h) => ({ ...h, past: true })),
+  // 这次删掉(或改名)的、出现过的稿子和已经清理掉的一样按 history 算,删稿不能绕过冷却与额度
+  const entries = (dir, all, { heroes, exempt }) => [
+    ...[...state.history, ...removedHistory(state, (id) => existsSync(join(dir, 'editorial', 'posts', id)), second(now))].map((h) => ({ ...h, past: true })),
     ...[...all.values()].filter((p) => !exempt.has(p.id)).map((p) => ({ id: p.id, owner: ownerOf(p), slot: heroes.has(p.id) ? 'hero' : 'article', ...postWindow(p, state.posts[p.id]?.firstSeen, now) })),
   ];
   const basePosts = new Map();
@@ -78,8 +79,8 @@ for (const id of posts) {
     const { post } = readPost(join(root, 'editorial', 'posts', id), id, checkPackage);
     if (post) basePosts.set(id, post);
   }
-  const before = schedule(entries(basePosts, layoutSets(join(root, 'editorial', 'layout.json'))));
-  const after = schedule(entries(allPosts, prLayout));
+  const before = schedule(entries(root, basePosts, layoutSets(join(root, 'editorial', 'layout.json'))));
+  const after = schedule(entries(pr, allPosts, prLayout));
   const layoutChanged = changed.includes('editorial/layout.json');
   for (const [id, why] of after) {
     const msg = `editorial/posts/${id}: ${why}; change "starts" / "ends"`;
