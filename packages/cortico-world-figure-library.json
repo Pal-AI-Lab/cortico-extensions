@@ -1,12 +1,14 @@
 {
   "schema": 1,
   "name": "cortico-world-figure-library",
-  "version": "0.1.7",
+  "version": "0.2.1",
   "describe": {
     "tools": [],
     "events": []
   },
   "changelog": {
+    "0.2.1": "- 支持 macOS 上的 Coopanion：扩展包平台声明加入 `darwin`，扩展市场会向 Windows、Linux 和 macOS 用户展示。\n- macOS 路径发现：识别 `~/Library/Application Support/Coopanion` 与 `Cortico` 的默认数据目录，并继续支持 Coopanion 导出的 `CORTICO_HOME` / `CORTICO_EXTENSIONS_DIR`；增加 macOS 目录发现测试。\n- Windows 和 Linux 的现有行为不变；2D 主包本身没有平台专用运行时代码。",
+    "0.2.0": "- 模型库左侧栏支持「大类」分组：目录新增可选的 `categories` 数组和每个 `character.category`；例如大类「米塔」下直接列「疯狂米塔」「善良米塔」。\n- 大类标题取代左侧栏原来的「人物」标题；右侧介绍区、顶部说明、底部统计等其他「人物」文案保持不变。\n- 旧目录（没有大类信息）继续显示原来的「人物」标题；旧版扩展忽略新增字段，仍能平铺显示人物。\n- 每个米塔仍是独立人物与独立 2D 主包，服装/形态分支仍归属于各自的主包。\n- 同步善良米塔 `1.0.0`：封面、人物海报与「日常」分支预览随扩展打包，离线时也会优先显示本地图；模型目录更新到 `v1.6.0`。",
     "0.1.7": "- 修复模型库封面、人物海报和服装/分支预览在 GitHub、镜像都不稳定时长期只显示文字占位的问题：疯狂米塔当前版本的预览图随扩展打包，优先读取本地文件，不再依赖网络。\n- 图片读取增加持久缓存（扩展数据目录的 `image-cache`）；后续角色首次成功读取后，重启 Coopanion 也能继续显示。\n- 保留现有的多重镜像并发回退与内存缓存；本地预览缺失时仍会尝试网络。\n- 当前预览图同步到疯狂米塔 1.5.0：人物海报展示招手手臂，服装分支预览也使用当前招手姿态。\n- 扩展版本号改为直接读取 `package.json`，避免状态页显示的扩展版本落后。",
     "0.1.6": "- 首个模型说明同步到疯狂米塔 `1.5.0`：每侧手臂为肩、肘、腕 3 节局部骨骼，招手使用专用手绘帧。\n- 无运行逻辑变更；继续支持 Windows / Linux 与模型目录更新。",
     "0.1.5": "- 支持 Linux 上的 Coopanion：扩展包平台声明加入 `linux`，扩展市场会同时向 Windows 与 Linux 用户展示。\n- Linux 路径发现补充 `$XDG_CONFIG_HOME` / `$XDG_DATA_HOME` 下的 Coopanion、Cortico 目录，以及 Coopanion 导出的 `CORTICO_HOME` / `CORTICO_EXTENSIONS_DIR`。\n- 首个模型说明更新为疯狂米塔 `1.4.0`（双马尾 7 节局部骨架）。",

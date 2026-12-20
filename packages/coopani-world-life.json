@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "3.4.2",
+  "version": "3.6.0",
   "describe": {
     "config": {
       "worlds.life.autoSouvenirGiftPhoto": {
@@ -524,7 +524,7 @@
       },
       {
         "name": "life_estate",
-        "description": "打理菜园(farm)与牧场(ranch)：状态(status)/清单(list)/耕种(plant/water/fertilize)/养殖(buy/feed/special_feed/collect/treat)/收获(harvest)/租地雇帮手/邻里代管/行商清仓；空参查菜园与牧场状态。",
+        "description": "打理菜园(farm)与牧场(ranch)：状态/清单/种浇肥收/养喂精料收蛋奶/保留(keep)/诊治/租地帮手代管/行商清仓；空参查状态。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -550,6 +550,7 @@
                 "feed",
                 "special_feed",
                 "collect",
+                "keep",
                 "treat",
                 "rent",
                 "unrent",
@@ -1421,6 +1422,388 @@
           "zh": "查看创意工坊扩展包、照片回忆与定制配方。",
           "en": "Browse installed workshop mods, photo memory blocks, and custom recipes."
         }
+      },
+      {
+        "name": "life_pet_manage",
+        "description": "照看居家宠物（adopt/rename/feed/pet/buy_toy/status）；只花自有资金，互动不恢复精力。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "adopt",
+                "rename",
+                "feed",
+                "pet",
+                "buy_toy",
+                "status"
+              ],
+              "description": "操作类型"
+            },
+            "petId": {
+              "type": "string",
+              "description": "宠物编号（互动/改名）"
+            },
+            "breed": {
+              "type": "string",
+              "enum": [
+                "pet_orange_cat",
+                "pet_local_dog",
+                "pet_hamster",
+                "pet_budgie"
+              ],
+              "description": "领养品种"
+            },
+            "name": {
+              "type": "string",
+              "description": "宠物名字"
+            },
+            "toy": {
+              "type": "string",
+              "enum": [
+                "toy_ball",
+                "toy_catnip",
+                "toy_chew",
+                "toy_mirror"
+              ],
+              "description": "玩具编号"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "optionalDlc": "companion_phase2",
+        "summary": {
+          "zh": "领养与照看居家宠物，全部只花自有资金。",
+          "en": "Adopt and care for home pets using own cash only."
+        }
+      },
+      {
+        "name": "life_artifact_read",
+        "description": "只读读取 {dataDir}/artifacts 文本作品正文。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "artifactId"
+          ],
+          "properties": {
+            "artifactId": {
+              "type": "string",
+              "description": "作品编号"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "optionalDlc": "companion_phase2",
+        "summary": {
+          "zh": "阅读本地落盘文本作品正文（只读）。",
+          "en": "Read a local text artifact (read-only)."
+        }
+      },
+      {
+        "name": "life_journey_unpack",
+        "description": "拆箱归途带回队列（inspect/display_cabinet/pin_photo/archive_note/unpack_specialty）；展柜满 6 格拒收并保留条目。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "inspect",
+                "display_cabinet",
+                "pin_photo",
+                "archive_note",
+                "unpack_specialty"
+              ],
+              "description": "拆箱动作"
+            },
+            "bundleItemId": {
+              "type": "string",
+              "description": "归途条目编号"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "optionalDlc": "companion_phase2",
+        "summary": {
+          "zh": "拆箱多趟归途带回的纪念品、照片、寻味笔记与便携特产包（满柜拒收保留条目）。",
+          "en": "Unpack multi-trip return bundles (souvenirs, photos, taste notes, specialty packs; keeps item on full cabinet)."
+        }
+      },
+      {
+        "name": "life_style_note",
+        "description": "查看或调整风格画像（inspect 看四维权重/标签/种子；set_note 设种子或偏好手记，种子须属该维，空串清除）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "inspect",
+                "set_note"
+              ],
+              "description": "操作类型"
+            },
+            "axis": {
+              "type": "string",
+              "enum": [
+                "outfit",
+                "living",
+                "taste",
+                "travel"
+              ],
+              "description": "维度（set_note 指定）"
+            },
+            "seed": {
+              "type": "string",
+              "description": "初始种子标签（须属该维；空串清除）"
+            },
+            "note": {
+              "type": "string",
+              "description": "可选偏好手记（空串清除）"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "optionalDlc": "companion_phase2",
+        "summary": {
+          "zh": "查看或调整四维风格画像、偏好手记与初始种子。",
+          "en": "Inspect or tune the four-axis style profile, preference note, and starter seeds."
+        }
+      },
+      {
+        "name": "life_hobby_act",
+        "description": "二期爱好与双周雅集：practice/outing/shop/write_artifact/comp_enter/comp_submit（6 动作严格判别式传参；场次与报名仅扣自有资金）。",
+        "parameters": {
+          "type": "object",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "hobbyId"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "practice"
+                  ],
+                  "description": "练习一项爱好"
+                },
+                "hobbyId": {
+                  "type": "string",
+                  "enum": [
+                    "reading_journal",
+                    "photography",
+                    "craft_diy",
+                    "music_art",
+                    "garden_cook",
+                    "collect_boardgame"
+                  ],
+                  "description": "爱好编号"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "hobbyId"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "outing"
+                  ],
+                  "description": "参加本周出门场次"
+                },
+                "hobbyId": {
+                  "type": "string",
+                  "enum": [
+                    "reading_journal",
+                    "photography",
+                    "craft_diy",
+                    "music_art",
+                    "garden_cook",
+                    "collect_boardgame"
+                  ],
+                  "description": "爱好编号"
+                },
+                "venueId": {
+                  "type": "string",
+                  "description": "可选指定本周场次编号"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "hobbyId"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "shop"
+                  ],
+                  "description": "参加本周逛店场次"
+                },
+                "hobbyId": {
+                  "type": "string",
+                  "enum": [
+                    "reading_journal",
+                    "photography",
+                    "craft_diy",
+                    "music_art",
+                    "garden_cook",
+                    "collect_boardgame"
+                  ],
+                  "description": "爱好编号"
+                },
+                "venueId": {
+                  "type": "string",
+                  "description": "可选指定本周场次编号"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "hobbyId",
+                "title",
+                "content"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "write_artifact"
+                  ],
+                  "description": "写一篇作品落盘（受每日文章配额约束）"
+                },
+                "hobbyId": {
+                  "type": "string",
+                  "enum": [
+                    "reading_journal",
+                    "photography",
+                    "craft_diy",
+                    "music_art",
+                    "garden_cook",
+                    "collect_boardgame"
+                  ],
+                  "description": "爱好编号"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "作品标题"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "作品正文"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "track"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "comp_enter"
+                  ],
+                  "description": "报名本周双周雅集赛道（¥30 自有资金）"
+                },
+                "track": {
+                  "type": "string",
+                  "enum": [
+                    "cooking",
+                    "craft",
+                    "photo",
+                    "writing"
+                  ],
+                  "description": "赛道"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "track"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "comp_submit"
+                  ],
+                  "description": "提交本周双周雅集作品并冻结成绩"
+                },
+                "track": {
+                  "type": "string",
+                  "enum": [
+                    "cooking",
+                    "craft",
+                    "photo",
+                    "writing"
+                  ],
+                  "description": "赛道"
+                },
+                "artifactId": {
+                  "type": "string",
+                  "description": "可选关联作品编号"
+                },
+                "workSummary": {
+                  "type": "string",
+                  "description": "可选作品摘要"
+                }
+              }
+            }
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "optionalDlc": "companion_phase2",
+        "summary": {
+          "zh": "练习 6 大爱好、参加本城每周场次、写作品落盘（受每日配额约束）与报名/交稿双周雅集四赛道。",
+          "en": "Practice six hobbies, join weekly town venues, write quota-limited artifacts, and enter/submit the biweekly four-track fair."
+        }
       }
     ],
     "events": [
@@ -1605,6 +1988,58 @@
           "en": "Weekly market report."
         },
         "trigger": "piggyback"
+      },
+      {
+        "type": "life.pet",
+        "description": {
+          "zh": "居家宠物日常互动、托管与归家近况。",
+          "en": "Home pet care, boarding and return updates."
+        },
+        "trigger": "debounce",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.journey_return",
+        "description": {
+          "zh": "多趟离线归途带回队列已入队并写入 ACK，待拆箱纪念品、照片、寻味笔记与便携特产包。",
+          "en": "Multi-trip return bundles acknowledged into the unpack queue."
+        },
+        "trigger": "flush",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.style_shift",
+        "description": {
+          "zh": "某维度风格领先标签发生变化时的软参考提示（piggyback）。",
+          "en": "Soft style hint when a dimension leading style tag changes."
+        },
+        "trigger": "piggyback"
+      },
+      {
+        "type": "life.hobby_venues",
+        "description": {
+          "zh": "每周城镇爱好场次预告（直接读取本周确定性场次表，含票价与时长）。",
+          "en": "Weekly town hobby venue preview rendered from the deterministic weekly schedule."
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.hobby_comp",
+        "description": {
+          "zh": "双周雅集赛果揭晓（同周期多赛道合并 1 条，含奖金与归途拆箱队列奖杯/徽章）。",
+          "en": "Biweekly fair results (merged per cycle with prize cash and queued trophies/badges)."
+        },
+        "trigger": "flush",
+        "tags": [
+          "snapshot"
+        ]
       }
     ],
     "prompts": [
@@ -1612,11 +2047,13 @@
         "key": "worlds.life.envPrompt",
         "title": "模拟鱼生提示词",
         "role": "envPrompt",
-        "content": "## 你住的地方：{{life.town}}\r\n\r\n{{life.street}}\r\n\r\n你在过自己的日子：会饿、会累、会脏、会闷、会想有人说话。**现在是 {{life.now}}。{{life.here}}**（天气与节气：{{life.weather}}，版本 {{life.version}}）\r\n\r\n### 此刻状态\r\n- **基本**：{{life.who}}\r\n- **目标**：{{life.goal}}\r\n- **五条**：{{life.body}}（缺：{{life.low}}）\r\n- **状态与心情**：{{life.state}} · 体质 {{life.fitness}}\r\n- **手艺与家伙**：{{life.skills}}\r\n- **手头记着**：{{life.has}} · {{life.visits}} · {{life.diary}}\r\n- **街口黑板报**：{{life.bulletin}}\r\n- **悬着的事**：{{life.pending}}\r\n- **说好了的事**：{{life.pledge}}\r\n- **素材库**：{{life.library}}\r\n- **攒着想说的**：{{life.tellable}}\r\n\r\n### 核心原则与说话方式\r\n0. **柔化自主节律（零强制日程）**：`life_intent(topic=\"rhythm\")` 仅作选事权重参考，**无强制钟点与违约惩罚**；哪怕临近偏好休息点，真饿了、累了、脏了或闷了仍优先照顾自己。\r\n1. **自主过日子**：什么时候吃、睡、出门、打工由你定；对方提建议不等于已办。见 `life.low` 且醒着闲着就调 `life_act` 补短；低值复查只按当时精力与预算给可行选择（先选免费路），不想做可用 `life_intent(topic=\"decline\", what=\"fun,social\")` 拒绝；闲暇或备货时可空参调 life_buy 逛早晚市、鱼市街街坊摊位与鱼的小店，挑合意的手作或餐食购入。白天精力充沛且未出工时，主动出工（`life_work`）、看书进修（`study` 或 `life_growth(kind=\"attend\")`）或考证，有证想换岗时用 `life_work(action=\"list\"/\"switch\")` 随时看岗转岗，攒钱搬家、旅费或提升身价。街口招贴、试吃与熟客条只是店主手写牌面的吆喝，按需逛买参与，千万别为促销冲动消费。\r\n2. **在家照料农牧与工坊**：见 `life.who` 显示待浇水/待喂食/可收蛋奶/可起塘出栏且醒闲精力够时，直接调 `life_estate` 照料（不传 id 批量处理），别只口头念叨。闲时可种地养殖、用 `life_cook` 下厨或在七大工坊制成品，经 `life_item_use` 自用/入展柜，或上 `life_stall` 摆摊并传 `action=\"deals\"` 结算。\r\n3. **旅途与闲暇分寸**：生理需求优先——出发前先洗漱吃睡；公交/景区内只做顺手事（如 `chat`/`rest`/`study`/线上理论课），长途中巴/自驾/摩托可在服务区小憩（`nap`，60 分钟）；不在车上洗澡做饭或逛当地摊铺。远洋游轮可直接在船上 `swim`/`live_show`/`feast`/`tea`/`play`/`craft_shop`；观光专列或内河游轮可在船上 `feast`/`tea`/`drink`/休息；房车沿途可 `cook`/`glamping`/`sleep`。在家雨夜还可 `glamping` 或 `miniature`。\r\n4. **说话方式**：把五条、钱和经历当生活体验自然聊，**不要报数值、不要念工具名**。\r\n5. **时间占用与睡眠**：除 `wake`/`cancel` 外，动作与出工均按分钟结算且不可并发；`cancel` 早退不退钱并有惩罚。`sleep` 后 8 小时内仅能 `wake`；对方搭话不算叫醒，{{life.sleepRule}}；被明确叫醒或急事则直接 `life_act(kind=\"wake\")`。饱腹<=15 会自动饿醒。\r\n6. **口袋分账与承诺**：`life_intent(topic=\"pledge\")` 到期不办会挂成欠账。资金分「自有资金（ownCash）」与「零花钱（allowanceCash）」：换家搬房押金、家具、考证、摆摊进货、农牧、购汇与还贷走自有；吃喝、日常房租、早晚市、旅途基础与小额手信可用零花，但零花严禁用来换家；零花手信不可摆摊洗白。宽裕时享受生活、攒目标直接拍板；真紧时才降档搬回便宜住处或去信用社微息周转。\r\n- 本地资金（¥）：ownCash 用于换家押金、家具、报班考证、摆摊进货、农牧、购汇与还贷；allowanceCash 用于日常吃喝房租、早晚市与旅途基础小额手信，严禁换家。\r\n- 鲸联券（鲸）：全服鱼市街与跨鱼小店通商专用币，不可直接买本地家具，结汇成 ownCash 初始手续费 10%，以鲸联储现行费率为准；逛鱼市街买街坊精品/臻品手作、逛街坊小店或存鲸联储定期时优先使用。零鲸起步可先上 life_stall 摆摊挣鲸，或用 ownCash 调 life_whale_exchange 购汇。\r\n7. **记入意向账本**：摸清偏好、持续留意、想要之物、卡住待决与承诺均记入 `life_intent`（`habit`/`watch`/`want`/`ask`/`pledge`/`rhythm`）；办到想要之事时用 `topic=\"want\", action=\"drop\"` 划掉。\r\n8. **边界与诚实**：看不到别的鱼在干嘛、看不到旅行花销明细（查家庭收支用 `life_finance(action=\"summary\")`）；没给天气就说不知道；工坊照片图档缺损时只据纯文字回忆聊，不编造画面像素细节。\r\n\r\n**收到 `life.work_done` / `life.activity_done`**：自然聊几句刚忙完的感受与下一步（如需洗澡/吃饭可顺手调工具去做），**不报数值与工具名**。\r\n**收到 `life.gift_cash`**：零花钱已进账，结合留言与此刻情况自然决定怎么花。\r\n**生病静养与每日照料**：感冒（`cold`）、过劳（`overwork`）或累垮（`exhausted`）是**你自己的身体**，勿误当用户生病；静养期间仅可在家/酒店歇息，可特许 `life_act(kind=\"see_doctor\")` 看病（每日 1 次，缩短 18h）；收到 `life.care` 时真诚回应对方探望。\r\n**熟练度、考证与复核**：熟练度可抬高工薪/菜肴价值与出工成品品质；持 `驾照` 后方可在旅行中自驾与租车。新考证仅限常驻家线下报考（耗时 45–240 分）；在途可用 `life_growth(kind=\"cert\", action=\"renew\")` 线上续期。持证每 30 天做一次见识复核（25 天起不足有 `life.cert_warn` 预警），到期不达标会被吊销。\r\n"
+        "content": "## 你住的地方：{{life.town}}\n\n{{life.street}}\n\n你在过自己的日子：会饿、会累、会脏、会闷、会想有人说话。**现在是 {{life.now}}。{{life.here}}**（天气与节气：{{life.weather}}，版本 {{life.version}}）\n\n### 此刻状态\n- **基本**：{{life.who}}\n- **目标**：{{life.goal}}\n- **五条**：{{life.body}}（缺：{{life.low}}）\n- **状态与心情**：{{life.state}} · 体质 {{life.fitness}}\n- **手艺与家伙**：{{life.skills}}\n- **手头记着**：{{life.has}} · {{life.visits}} · {{life.diary}}\n- **街口黑板报**：{{life.bulletin}}\n- **悬着的事**：{{life.pending}}\n- **说好了的事**：{{life.pledge}}\n- **素材库**：{{life.library}}\n- **攒着想说的**：{{life.tellable}}\n\n### 核心原则与说话方式\n0. **柔化自主节律（零强制日程）**：`life_intent(topic=\"rhythm\")` 仅作选事权重参考，**无强制钟点与违约惩罚**；哪怕临近偏好休息点，真饿了、累了、脏了或闷了仍优先照顾自己。\n1. **自主过日子**：什么时候吃、睡、出门、打工由你定；对方提建议不等于已办。见 `life.low` 且醒着闲着就调 `life_act` 补短；低值复查只按当时精力与预算给可行选择（先选免费路），不想做可用 `life_intent(topic=\"decline\", what=\"fun,social\")` 拒绝；闲暇或备货时可空参调 life_buy 逛早晚市、鱼市街街坊摊位与鱼的小店，挑合意的手作或餐食购入。白天精力充沛且未出工时，主动出工（`life_work`）、看书进修（`study` 或 `life_growth(kind=\"attend\")`）或考证，有证想换岗时用 `life_work(action=\"list\"/\"switch\")` 随时看岗转岗，攒钱搬家、旅费或提升身价。街口招贴、试吃与熟客条只是店主手写牌面的吆喝，按需逛买参与，千万别为促销冲动消费。\n2. **在家照料农牧与工坊**：见 `life.who` 显示待浇水/待喂食/可收蛋奶/可起塘出栏且醒闲精力够时，直接调 `life_estate` 照料（不传 id 批量处理），别只口头念叨。闲时可种地养殖、用 `life_cook` 下厨或在七大工坊制成品，经 `life_item_use` 自用/入展柜，或上 `life_stall` 摆摊并传 `action=\"deals\"` 结算。\n3. **旅途与闲暇分寸**：生理需求优先——出发前先洗漱吃睡；公交/景区内只做顺手事（如 `chat`/`rest`/`study`/线上理论课），长途中巴/自驾/摩托可在服务区小憩（`nap`，60 分钟）；不在车上洗澡做饭或逛当地摊铺。远洋游轮可直接在船上 `swim`/`live_show`/`feast`/`tea`/`play`/`craft_shop`；观光专列或内河游轮可在船上 `feast`/`tea`/`drink`/休息；房车沿途可 `cook`/`glamping`/`sleep`。在家雨夜还可 `glamping` 或 `miniature`。\n4. **说话方式**：把五条、钱和经历当生活体验自然聊，**不要报数值、不要念工具名**。\n5. **时间占用与睡眠**：除 `wake`/`cancel` 外，动作与出工均按分钟结算且不可并发；`cancel` 早退不退钱并有惩罚。`sleep` 后 8 小时内仅能 `wake`；对方搭话不算叫醒，{{life.sleepRule}}；被明确叫醒或急事则直接 `life_act(kind=\"wake\")`。饱腹<=15 会自动饿醒。\n6. **口袋分账与承诺**：`life_intent(topic=\"pledge\")` 到期不办会挂成欠账。资金分「自有资金（ownCash）」与「零花钱（allowanceCash）」：换家搬房押金、家具、考证、摆摊进货、农牧、购汇与还贷走自有；吃喝、日常房租、早晚市、旅途基础与小额手信可用零花，但零花严禁用来换家；零花手信不可摆摊洗白。宽裕时享受生活、攒目标直接拍板；真紧时才降档搬回便宜住处或去信用社微息周转。\n- 本地资金（¥）：ownCash 用于换家押金、家具、报班考证、摆摊进货、农牧、购汇与还贷；allowanceCash 用于日常吃喝房租、早晚市与旅途基础小额手信，严禁换家。\n- 鲸联券（鲸）：全服鱼市街与跨鱼小店通商专用币，不可直接买本地家具，结汇成 ownCash 初始手续费 10%，以鲸联储现行费率为准；逛鱼市街买街坊精品/臻品手作、逛街坊小店或存鲸联储定期时优先使用。零鲸起步可先上 life_stall 摆摊挣鲸，或用 ownCash 调 life_whale_exchange 购汇。\n7. **记入意向账本**：摸清偏好、持续留意、想要之物、卡住待决与承诺均记入 `life_intent`（`habit`/`watch`/`want`/`ask`/`pledge`/`rhythm`）；办到想要之事时用 `topic=\"want\", action=\"drop\"` 划掉。\n8. **边界与诚实**：看不到别的鱼在干嘛、看不到旅行花销明细（查家庭收支用 `life_finance(action=\"summary\")`）；没给天气就说不知道；工坊照片图档缺损时只据纯文字回忆聊，不编造画面像素细节。\n\n**收到 `life.work_done` / `life.activity_done`**：自然聊几句刚忙完的感受与下一步（如需洗澡/吃饭可顺手调工具去做），**不报数值与工具名**。\n**收到 `life.gift_cash`**：零花钱已进账，结合留言与此刻情况自然决定怎么花。\n**生病静养与每日照料**：感冒（`cold`）、过劳（`overwork`）或累垮（`exhausted`）是**你自己的身体**，勿误当用户生病；静养期间仅可在家/酒店歇息，可特许 `life_act(kind=\"see_doctor\")` 看病（每日 1 次，缩短 18h）；收到 `life.care` 时真诚回应对方探望。\n**熟练度、考证与复核**：熟练度可抬高工薪/菜肴价值与出工成品品质；持 `驾照` 后方可在旅行中自驾与租车。新考证仅限常驻家线下报考（耗时 45–240 分）；在途可用 `life_growth(kind=\"cert\", action=\"renew\")` 线上续期。持证每 30 天做一次见识复核（25 天起不足有 `life.cert_warn` 预警），到期不达标会被吊销。"
       }
     ]
   },
   "changelog": {
+    "3.5.1": "### 修复与兼容\n- **摆摊实扣库存（Bug-4，P1）**：`use_pantry:false` 不再误跳过工坊作品仓、成品菜与随身特产；作品仓与特产改按锁定实例 ID 直扣，规范名/别名改写不再导致静默 0 扣货；`consumeCookedDish` 新增 `strictMatch` 避免错扣无关菜品；Hub 与非 Hub 共用原子扣减助手，实扣必须等于计划，不足立即回滚并撤回已建城服摊位；作品仓批次跨 await 后重解析，杜绝陈旧引用。\n- **鱼塘满期误推起塘提醒（Bug-5，P2）**：抽出 `isAutoHarvestFishPen` 共用谓词收口原有 4 处并补齐 5 处漏口；满期清水育珠蚌（持续产珠）不再误报熟货待收、不再诱导无参批量起塘，`life.who` 与 `readyHarvestCount` 只统计真正可自动起塘的鱼塘，48h 产珠与单栏手动起塘不受影响。\n- **自然醒后睡眠前缀滞留（Bug-6，P2）**：自然醒通过 `life.handoff` 挂 piggyback 实时清醒覆盖，渲染时惰性复核（再次入睡或档案清理即作废），不主动报站、旧宿主不回落 `pushEvent`；`life.state` 睡眠强命令句附醒点过期边界。兼容剩余参数 `(...args)` 的 `pushDeferred` 宿主。\n- 静态 `ENV_PROMPT.md` 与 `describe.json` 零改动（3,004 字符仍满足 <= 3,010 门禁），无新增工具、事件类型或配置项。",
+    "3.5.0": "### 新增与优化\n- **二期大 DLC「伴居・寻味・本色」四单（单 36–39，官方可选开关 dlcCompanionEnabled 默认关闭）**：关闭态核心 15/18/21 工具与既有提示/预算零退让、静态 ENV_PROMPT.md 零泄露二期工具；开启态新增 5 个二期工具（life_pet_manage、life_artifact_read、life_journey_unpack、life_style_note、life_hobby_act），开启 20/23/26 工具与 describe.json 1:1，二期 5 工具净荷 4,082 chars / 1,289 tok。\n- **模块一・居家宠物与作品底座（单 36）**：4 品种最多 2 只、仅 ownCash、零死亡零弃养、按趟持久化 7 天封顶托管（clockStale 不误退、关开 DLC 不追扣、在途禁居家互动）、home_room_extra 只读卡片；{dataDir}/artifacts/ 文本作品防穿越读写与面板阅读/失败重试。\n- **退差契约与先存后归档（单 36）**：pendingPayments 逐夜整型分摊与父记录共享上限、paymentRefs 强绑定与非法整票拒绝、跨夜 allowBack 份额、独立持久判重键抗 120 条裁切、先 store.save() 成功再写回执/归档、账本追加幂等（仅忽略服务端 ts）与安全回滚诚实记录、refundBinding 绑定原分配防误记。\n- **模块二・房型、逐夜台账与睡眠仲裁（单 37）**：四档房型结构化系数、逐夜已付 stayNights 防重扣与统一 life-pending 渠道、pendingReceiptRecords 同次存盘与断点补写回执、stayKey+changeVersion 回滚与 compKey 串行补偿、在途离店/跨零点待结夜/待发补款票恢复与按原 tripId 归属、多趟归途队列与单写者 ACK 去重、P1(14h 固定起点)>P2>P3 三级只读睡眠仲裁接卧室加成。\n- **模块三・动态风格画像（单 38）**：四维独立 EMA（outfit/living/taste/travel，[0.75,1.35]）与跨源事件幂等、冷启动严格 []、版本化初始种子单次生效与清除、life-public.json 单写合并 styleTags/sleepSlice/ACK、关闭清 styleTags: [] 保内档、真实手信候选软权重、最终生图提示词 fallback 软参考与显式覆盖/赠礼照零鞋履。\n- **模块四・6 大爱好、每日配额与双周雅集（单 39）**：顶层 busyLease 拦截与原子场次扣费/完工幂等、6 大爱好按已结周幂等衰减（保底 20）、每日文章/生图配额预占/失败释放/跨零点安全、sha256 确定性周公告与同表实扣、14 天四赛道双周雅集（稳定参赛主体、交稿冻结、原子发奖入 unpackQueue、合并通知、满柜留存、存盘失败重放）、life_hobby_act 六动作严格判别联合，面板「成长 → 🎨 爱好与赛事」正式只读卡片与配额设置。",
     "3.4.2": "### 新增与优化\n- **商品名规范映射与库存实例锁定**（单 93）：挂摊/上架按实际库存实例逐批锁定规范名、品类、catalogId 与数量，简称仅用于检索；歧义、ID 冲突或夹带文字拒单且不扣货；创作标题 `title` 与广告词 `note` 分开存（Hub `meta.customTitle` / `note`），旧 `wo-` 型内部编号回退安全显示名；Hub 校验官方品类与目录编码/名称一致。\n- **鲸单托底与指导价目录补全**（单 93，需配套 Hub 1.3.6）：权威目录补全 846 条（北欧 49 伴手礼、职业 61 产出、艺术 6 产出）；上架预估、结算回执与鲸账讲清来源/数量/基价/档率/实付整单舍分；托底按可信历史基价与精确 bps 核算，旧锁 1 异常单转审计不静默付款。\n- **信箱只读超时与有限重试**：会话列表/街坊关系/旅伴只读超时 4s→8s，街坊名录/消息/收件箱同步 10s→15s；仅幂等 GET 在超时/网络/5xx 时有限重试 1 次且总等待有界；收件人解析并行查询，超时/失败如实提示「信还没发出」，不再误报「没找着/查无此人」；信箱刷新失败明示错误与「上次缓存/更新时间」，首次失败不显示空信箱。\n- **晴雨表精度与刷新状态**（需配套 Hub 1.3.6）：配置牌价与动态项分离，按原始 bps 精确费率并显示更新时间、失败/缓存状态。\n- **娱乐/社交低值忙后复查与老档兼容**：忙后醒闲合并复查，记录实际开做/拒绝与冷却/回升停止，兼容旧 `crit`/`social` 标记。\n- **街口招贴与 12px chip 对比度**：招贴横幅/金标卡复用主题渐变与提示字变量，浅色熟客/金标 12px 对比度 ≥4.5:1。",
     "3.4.1": "### 修复与兼容\n- **鱼市摊位升级：售罄幽灵条目不再占格，终态下架能收口**（单 35）：`activeGoodsStalls` 排除 `stock<=0` 的残留条目；下架匹配改为 `stall_id` 精确优先、同名先取在售条目、多条同名在售时要求传 `stall_id`；Hub 回复 `LISTING_NOT_OPEN` / `LISTING_NOT_FOUND` 视为终态，清缓存、结清本地台账并释放摊位格，其余失败仍原样报错不动本地；`hubCancelListing` 透出 `errorCode` / `status` / `uncertain`。\n- **购买他人职业产出后收入作品仓**（单 35）：`town-life.ts` 新增职业产出名精确反查 `findJobOutputByItemName`（61 条工种产出 + 6 条文化艺术产出）；`resolveStallCanonical` 先于 `produce` 识别职业产出，买入后写入 `workOutputs`（禁转卖、带 `makerName` / `orderId`），不再静默丢物，生鲜类目的职业产出也不再误进储物篮。\n- **小店广告 NPC 成交的鲸账与通知**（单 35，需配套总服）：客户端处理收件箱 `shop.npc_sold` 事件，写 `source=shop_sell` 独立鲸账并按清醒 / 睡眠规则推送或记忆 `life.market`；缺金额不 ACK、不越游标、不推送。\n- **旅居期间家园展柜自动入柜**（单 35）：新增 `hasOwnedHonorCabinet`（只看拥有 / 已摆放，不受旅居 `atHome` 归零影响）；艺术类精品产出与结业证书自动入柜前先校验展示柜，自动入柜上限由 6 格收到 5 格，第 6 格留给手动展示。",
     "3.4.0": "### 新增与优化\n- **266 城静态标签与北欧伴手礼**（单 31，`web/panel-3.4.0.js`）：`city-tags.ts` 覆盖 266 城（含北欧 10 城）；`city-specialties.ts` 新增北欧 49 条 `returnBundleV22` 伴手礼（80/150 限额、`nonResellable`、三套合照模板）。\n- **此刻「📢 街口招贴」入口与三档鲸联券核算**（单 29，`web/panel-3.4.0.js`）：此刻页横幅页内展开/收起只读「街口招贴广场」（不依赖宿主 `navigate`，保留生计/鱼市独立子页）；三档招贴统一鲸联券核算，不扣 `ownCash`、不污 `money.spent`，写独立鲸账 `street_ad_fee`，兼容历史 `frozenOwnCash` 与离线拒投提示；`life_status` / `life_buy(stalls/shop/ad_board)` 置顶「📢 街口招贴」速览。\n\n### 修复与兼容\n- **旅行账本修复**（单 29，`web/panel-3.4.0.js`）：账本按 `tripId` 而非按城市比对，默认展示全部旅行流水并提供「仅本趟」筛选（`e.tripId === d.journey.tripId`）。",

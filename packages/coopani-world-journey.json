@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-journey",
-  "version": "2.20.0",
+  "version": "2.21.1",
   "describe": {
     "tools": [
       {
@@ -479,7 +479,7 @@
       },
       {
         "name": "journey_plan_change",
-        "description": "Swap an upcoming sightseeing stop today for another real spot in this city.",
+        "description": "Swap an upcoming scheduled spot today for another real spot in this city (use journey_set_slot to schedule a new spot).",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -585,35 +585,44 @@
       },
       {
         "name": "journey_set_slot",
-        "description": "Update an upcoming meal, routine, or commute slot today (use journey_plan_change for spots).",
+        "description": "Edit one today slot: legacy time+what edits meal/routine/commute; or pass spot with period (morning/afternoon) or time (HH:MM) to schedule a sightseeing spot (journey_plan_change swaps an existing spot).",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "time": {
               "type": "string",
-              "description": "Clock time (\"12:30\") or slot label (\"午饭\"/\"夜里\"/\"通勤\")."
+              "description": "Clock HH:MM or slot label."
             },
             "what": {
               "type": "string",
-              "description": "New slot line keeping the prefix."
+              "description": "New line (legacy), or optional activity text with spot+period."
             },
             "spot": {
               "type": "string",
-              "description": "Optional city spot name if visiting one (e.g. 牛车水)."
+              "description": "Formal spot name in city (or open candidate), e.g. 牛车水."
+            },
+            "period": {
+              "type": "string",
+              "enum": [
+                "morning",
+                "afternoon"
+              ],
+              "description": "Half-day for spot scheduling."
+            },
+            "until": {
+              "type": "string",
+              "description": "Optional end clock HH:MM."
             }
           },
-          "required": [
-            "time",
-            "what"
-          ]
+          "required": []
         },
         "tags": [
           "write"
         ],
         "summary": {
-          "zh": "调整今天某段非景点餐食、作息或出行方式安排。",
-          "en": "Rewrite one non-sightseeing or commute entry of today."
+          "zh": "改今天某段餐食/作息/出行安排；或按景点排入上午/下午（spot + period/time）。",
+          "en": "Edit one non-spot slot today, or schedule a sightseeing spot (spot + period/time)."
         }
       },
       {
@@ -1349,6 +1358,8 @@
     ]
   },
   "changelog": {
+    "2.21.1": "- **修：返程归家死锁与中转城日程矛盾**（P0/P1）：回程中转过夜改按当地自然日判据，睡过一夜次日 08:00 即发车并直返家；`journey_return_home` 在直返在途放行 `mode=\"instant\"`，中转停留态放行 `travel` / `instant`；中转城只排骨架日程（含 `auto` 模式到达日），`nowSummary` / 日记 / 到站文案如实说明暂歇；单 37 住宿账本契约保持不变。\n- **修：重启后旧 `journey.beat` 重复补发与时刻偏差**（P1）：落盘 `sentBeatKeys`（上限 64）配合同日单调水位，到达日冷重启沿用 `arrival` 排程；节拍文案报实际当地时刻、滞后补发括注原定时刻，`fmtHour` 分钟进位修正。\n- **修：`journey_eat` 改餐次重复排餐导致饱食双增**（P1）：同菜 / 同正餐原地改点并复用 `mealId`，正餐格整格挪时且重启不复活双格；结算层按主餐次键去重，加餐不受影响；改点校验失败零副作用。",
+    "2.21.0": "- **新增：住宿四档房型与逐夜已付台账**（单 37，DLC 开关 `dlcCompanionEnabled` 默认关闭）：四档房型结构化系数与旧档迁移；逐夜 `stayNights` 防重扣与统一 `life-pending` 退差/补偿渠道（`stayKey+changeVersion+compKey` 三键校验、跨 120 条裁切回执恢复、真实崩溃注入重放幂等、按 `tripId` 归属 `spent`）；在途换房跨零点已住消费与待结夜/待发补款票恢复；多趟归途队列与单写者 ACK 去重；P1(14h 固定起点)>P2>P3 三级只读睡眠仲裁并接卧室加成。\n- **新增：动态风格标签只读消费**（单 38）：`readLifeStyleTags` 白名单解析坏数据防御；目的地/景点 `travel` 与餐食 `taste` 软权重（`styleTags: []` 与改前同随机种子逐项等价）；用户忌口硬优先于口味权重、全剔空安全回退；生图提示词仅在 fallback 时软参考 `outfit`，显式穿搭/方向严格覆盖、空值逐字不变。\n- **兼容**：关闭 `dlcCompanionEnabled` 时既有流程与随机结果零变化；Journey 面板产物 `dist/webui.js` 校验通过。",
     "2.20.0": "- **新增：作息三餐可配置与同行提示**（单 30，`src/config.ts`、`src/plan/dayplan.ts`、`src/world-plan.ts`、`src/world-webui.ts`、`src/world-purse.ts`、`dist/webui.js`）：`JourneyConfig.schedule` + `resolveDaySchedule` 防倒挂，`dayplan` 全路径（bare / 常规 / 到达日 / 日出日 / wholeDay 拆段与 mid / festival 避让，景点窗不撞饭点）；WebUI 新增作息设置面板；`withUser` 开启时主动消息 / 说说 / `ENV_PROMPT` 注入「我们在一块儿」。\n- **新增：北欧 10 城入库与高纬通用机制**（单 31，`src/geo/cities.ts`、`src/geo/sky.ts`、`src/geo/season.ts`、`src/photo.ts`、`src/photo-facts.ts`、`src/plan/dayplan.ts`、`src/world-photo.ts`）：总城市数 256 → 266，`PRICE_IDX` 3.8–5.0，`tromso` 无铁路 / `kiruna`、`rovaniemi` 非机场，补齐 `SPOT_LOOK` / 餐饮 / `city-play` / `foreign-enrich` 与 266 城 pets 页面；`resolveHighLatitudeLighting`（白夜 / 极地蓝调 / 极光，且纯室内禁止极光雨雪）、`CITY_WINDOW_OVERRIDES`、`resolveSpotAvailability` 周一闭馆过滤。",
     "2.19.0": "- **新增：纪念品双仓桥接信号**（单 22，`src/bridge.ts`、`src/state.ts`、`src/world.ts`）：补齐 `tripId` / `lastTripId` / `lastTripCities` / `homeAt` 与城市 `country` / `tags` 广播。\n- **新增：缺钱旅游意愿分档**（单 25，`src/config.ts`、`src/world-purse.ts`、`src/world.ts`、`src/world-social.ts`）：按预算分 `stay`（<1000）/ `near`（≤200km·2 天）/ `short`（≤3 天·600km）/ `long`（≤7 天·2500km）/ `far`（≥12000），默认读取 life `travelAllowance`，返程豁免。\n- **新增：服务区休息触发 life nap 票**（单 26，`src/world-plan.ts`、`src/world-purse.ts`）：在途服务区小憩向 life 发 `act:nap` 票。\n- **新增：酒店冲澡回精**（单 27，`src/plan/leisure.ts`、`src/world-plan.ts`）：酒店冲澡 `energy +6`，夜间洗漱保留保底 `+3`。\n- **修：life 读条期节拍避让**（单 28，`src/plan/dayplan.ts`、`src/world-plan.ts`、`src/world-purse.ts`）：life 读条期避让 hotel / night / 自由 beat，餐食不被吞，`nowSummary` 去矛盾，读条期不递洗漱票。",
     "2.18.0": "- **新增：日本 6 城补齐至 10 城**（福冈 / 那霸 / 金泽 / 广岛 / 名古屋 / 仙台，`src/geo/cities.ts` 等）：枚举对齐、那霸无铁路、金泽非机场、严岛神社渡轮匹配；酒店 `PRICE_IDX` 平滑；管理页 `/pets` 与 `site/pets.html` 同步至 256 城。\n- **解禁：递图参考图大小无限制**（`src/world-photo.ts`）：移除 4MiB / 12MiB 单图与总量上限，保留合法图片格式与张数上限校验。\n- **文档：README 文案同步**：移除参考图 4MB / 12MB 旧限制说明。",

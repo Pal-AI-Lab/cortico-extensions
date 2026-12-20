@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-hot-change",
-  "version": "0.1.0",
+  "version": "0.1.3",
   "describe": {
     "tools": [
       {
@@ -78,6 +78,9 @@
     ]
   },
   "changelog": {
+    "0.1.3": "- 将 `package.json` 简介（`description`）统一更新为中文。",
+    "0.1.2": "- 修复 WebUI 双面板（「规矩与池化」「实时挂载」）调用 `ui.statgrid()` 误传 `{ label, value }` 导致 `appendChild` 类型报错的问题：改为符合 Cortico WebUI 契约的 `{ k, v }`。\n- 补充严格校验 `ui.statgrid()` `{ k, v }` 契约的回归单测。",
+    "0.1.1": "- 修复 Node 24（含 Windows 宿主环境）下按需挂载 `.ts` 入口或依赖 `cortico/*` 框架模块的子 World 时触发 `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` 的问题：子进程宿主自动继承父进程 loader 参数并按需定位宿主 `tsx` 与 `runtime.ts`。\n- 补充 TypeScript 子 World 挂载报错指引与对应单测。",
     "0.1.0": "- 首发独立包 `cortico-world-hot-change`（中文显示名「World扩展自由热加载」，英文显示名 `Hot World Change`，World ID `hot-change`）。\n- 提供 Cortico World API 6 单入口工具 `world_hot_change`（`catalog` / `mount` / `call` / `exec` / `unmount` / `status`），保持顶层 `tools[]` 与 `system[0]` 稳定，保护大模型 KV Cache 前缀命中。\n- 内置 Cortico WebUI 双页签可视化面板（`dist/webui.js` + `dist/webui.css`）：\n  - 「规矩与池化」（`rules`）：图形化管理常驻 System 保护名单、本机已安装 World 三态归属（留在 System / 动态按需池 / 未纳管）、自定义模块入口，以及全局与单 World 独立的空闲卸载时长（`ttlMs`）。\n  - 「实时挂载」（`runtime`）：实时查看活跃挂载子进程、剩余空闲倒计时、引用与调用次数，支持一键测试挂载、手动卸载与清理到期实例。\n- 支持规则持久化与零重启热重读（`src/rules-store.mjs`，默认原子写入 `dataDir/hot-change-rules.json`），以及本机 `extensions/` 已装 World 自动扫描（`src/discovery.mjs`，自动排除自身与同类热加载桥防套娃）。\n- 支持 JSON-RPC 2.0 子进程沙箱隔离（`ipc` / `stdio`）、跨平台进程树回收（Linux / macOS / Windows）、在途调用保护、提前租约撤销，并自带 6 张蒸馏经验卡与三段式字符预算挂载回执。"
   }
 }
