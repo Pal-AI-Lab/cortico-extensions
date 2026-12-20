@@ -1,7 +1,6 @@
 ---
 title: Ensine algo novo ao Coo
-summary: As extensões da comunidade estão aqui, e a sua também pode ganhar destaque.
-eyebrow: Extensões
+summary: Extensões da comunidade estão aqui; a sua também pode brilhar.
 ---
 
 O mercado de extensões do Cortico reúne as extensões do Cortico publicadas no npm: os Worlds levam o Coo para apps de conversa, jogos e transmissões ao vivo, e os provedores deixam o Coo usar outros modelos. O mercado sincroniza a cada meia hora; é só instalar.
@@ -16,10 +15,10 @@ O mercado de extensões do Cortico reúne as extensões do Cortico publicadas no
 
 ## Como enviar uma publicação
 
-1. Prepare: uma capa de 1920×1080 (WebP, até 250 KB) e o texto em chinês e em inglês em Markdown; se quiser, um vídeo em loop sem som de até 8 segundos e algumas imagens.
-2. Envie: crie uma pasta em editorial/posts/ no repositório cortico-extensions, use o _template como base e abra um pull request.
-3. Revisão: uma verificação automática confere formato e tamanhos, e a equipe editorial lê o conteúdo e os links externos; após o merge, a publicação entra no ar na sincronização seguinte, em geral em cerca de meia hora.
-4. Renovação: você pode definir o início e o fim; se não definir, fica 30 dias a partir do merge. 7 dias antes do fim, uma issue te avisa: responda com a nova data.
+1. **Prepare**: uma capa de 1920×1080 (WebP, até 250 KB) e o texto em chinês e em inglês em Markdown; se quiser, um vídeo em loop sem som de até 8 segundos e algumas imagens.
+2. **Envie**: crie uma pasta em editorial/posts/ no repositório cortico-extensions, use o _template como base e abra um pull request.
+3. **Revisão**: uma verificação automática confere formato e tamanhos, e a equipe editorial lê o conteúdo e os links externos; após o merge, a publicação entra no ar na sincronização seguinte, em geral em cerca de meia hora.
+4. **Renovação**: você pode definir o início e o fim; se não definir, fica 30 dias a partir do merge. 7 dias antes do fim, uma issue te avisa: responda com a nova data.
 
 ## Dicas para uma boa publicação
 

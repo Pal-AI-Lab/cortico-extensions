@@ -1,7 +1,6 @@
 ---
 title: Teach Coo something new
-summary: Extensions from the community live here, and yours can take the spotlight too.
-eyebrow: Extension market
+summary: Community extensions live here, and yours can be featured too.
 ---
 
 The Cortico extension market lists the Cortico extensions published on npm: Worlds bring Coo into chat apps, games and live streams, and providers let Coo use different models. The market syncs every half hour; install and go.
@@ -16,10 +15,10 @@ The Cortico extension market lists the Cortico extensions published on npm: Worl
 
 ## How to submit
 
-1. Prepare: a 1920×1080 cover (WebP, up to 250 KB) and the text in Chinese and English as Markdown; add a silent looping video of up to 8 seconds and a few images if you like.
-2. Submit: add a folder under editorial/posts/ in the cortico-extensions repository, start from _template, and open a pull request.
-3. Review: a check verifies the format and sizes, and editors read the content and any external links; after merging it goes live at the next sync, usually within about half an hour.
-4. Renew: set your own start and end times, or it stays up for 30 days from the merge; 7 days before it ends an issue reminds you, and you reply with the new end time.
+1. **Prepare**: a 1920×1080 cover (WebP, up to 250 KB) and the text in Chinese and English as Markdown; add a silent looping video of up to 8 seconds and a few images if you like.
+2. **Submit**: add a folder under editorial/posts/ in the cortico-extensions repository, start from _template, and open a pull request.
+3. **Review**: a check verifies the format and sizes, and editors read the content and any external links; after merging it goes live at the next sync, usually within about half an hour.
+4. **Renew**: set your own start and end times, or it stays up for 30 days from the merge; 7 days before it ends an issue reminds you, and you reply with the new end time.
 
 ## Tips for a good post
 

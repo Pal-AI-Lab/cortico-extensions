@@ -1,7 +1,6 @@
 ---
 title: Apprenez de nouveaux talents à Coo
-summary: Les extensions de la communauté sont ici, et la vôtre peut aussi passer à la une.
-eyebrow: Extensions
+summary: Les extensions de la communauté, et la vôtre peut briller aussi.
 ---
 
 Le marché des extensions Cortico rassemble les extensions Cortico publiées sur npm : les Worlds emmènent Coo dans les messageries, les jeux et les streams, et les fournisseurs permettent à Coo d’utiliser d’autres modèles. Le marché se synchronise toutes les demi-heures ; il suffit d’installer.
@@ -16,10 +15,10 @@ Le marché des extensions Cortico rassemble les extensions Cortico publiées sur
 
 ## Comment proposer un article
 
-1. Préparer : une couverture de 1920×1080 (WebP, 250 Ko au plus) et le texte en chinois et en anglais au format Markdown ; vous pouvez ajouter une vidéo muette en boucle de 8 secondes au plus et quelques images.
-2. Envoyer : créez un dossier sous editorial/posts/ dans le dépôt cortico-extensions, partez de _template et ouvrez une pull request.
-3. Relecture : une vérification contrôle le format et les tailles, l’équipe éditoriale lit le contenu et les liens externes ; après la fusion, l’article est mis en ligne à la synchronisation suivante, en général dans la demi-heure.
-4. Prolonger : vous pouvez fixer vous-même le début et la fin ; sinon l’article reste 30 jours à partir de la fusion. Une issue vous prévient 7 jours avant la fin : répondez-y avec la nouvelle date.
+1. **Préparer **: une couverture de 1920×1080 (WebP, 250 Ko au plus) et le texte en chinois et en anglais au format Markdown ; vous pouvez ajouter une vidéo muette en boucle de 8 secondes au plus et quelques images.
+2. **Envoyer **: créez un dossier sous editorial/posts/ dans le dépôt cortico-extensions, partez de _template et ouvrez une pull request.
+3. **Relecture **: une vérification contrôle le format et les tailles, l’équipe éditoriale lit le contenu et les liens externes ; après la fusion, l’article est mis en ligne à la synchronisation suivante, en général dans la demi-heure.
+4. **Prolonger **: vous pouvez fixer vous-même le début et la fin ; sinon l’article reste 30 jours à partir de la fusion. Une issue vous prévient 7 jours avant la fin : répondez-y avec la nouvelle date.
 
 ## Conseils pour un bel article
 
