@@ -1,5 +1,5 @@
 // 稿子正文的 Markdown:按 CommonMark 与 GitHub 的写法解析成客户端认的块(见 editorial/README.md「正文怎么写」)。
-// 只用 Node 自带的东西。认不出的写法照原样当文字显示,内容由作者负责;只有客户端放不出来的写法才报错
+// 只用 Node 自带的东西(公式转换用随仓库带的 Temml,见 scripts/math.mjs)。认不出的写法照原样当文字显示,内容由作者负责;只有客户端放不出来的写法才报错
 // (代码块、正文里的视频、非 https 链接、不在 images/ 的图、一级标题、超过 MAX_COLUMNS 列的表格)。
 //
 // 块:
@@ -11,9 +11,13 @@
 //   { kind: 'table', head?, align?, rows }   表格:head 是表头一行的格子,rows 是各行的格子,每格是 runs
 //   { kind: 'image', src, caption? }         独占一行的配图
 //   { kind: 'rule' }                         分割线
+//   { kind: 'math', tex, math }             独占一段的公式($$ … $$ 或 ```math);math 是 scripts/math.mjs 拆好的 MathML 树
 //   { kind: 'notes', items }                 脚注,放在正文最后;items 是 [{ runs }],按正文里第一次标注的先后编号
 // 列表项:{ runs, checked?, blocks? }:runs 是第一段,blocks 是后面的段落与嵌套的列表;checked 是任务列表的勾。
-// runs 是一截截文字:{ text, href?, strong?, em?, del?, code?, note? };note 是脚注标注的序号(text 就是这个数);硬换行(行尾两个空格或反斜杠)是文字里的 "\n"。
+// runs 是一截截文字:{ text, href?, strong?, em?, del?, code?, note? };note 是脚注标注的序号(text 就是这个数);
+// 行内公式($…$ 或 $`…`$)是 { text: TeX 源码, math }。硬换行(行尾两个空格或反斜杠)是文字里的 "\n"。
+
+import { texToMath } from './math.mjs';
 
 /** 表格最多几列(正文 880 宽,再多一格就太窄)。 */
 export const MAX_COLUMNS = 6;
@@ -24,6 +28,8 @@ const IMAGE_PATH = /^images\/[a-z0-9][a-z0-9._-]*\.webp$/;
 
 const ATX = /^ {0,3}(#{1,6})(?=[ \t]|$)[ \t]*(.*?)(?:[ \t]+#+)?[ \t]*$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const MATH_FENCE = /^ {0,3}(`{3,}|~{3,})[ \t]*math[ \t]*$/;
+const MATH_OPEN = /^ {0,3}\$\$(.*)$/;
 const RULE = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const QUOTE = /^ {0,3}>[ ]?(.*)$/;
 const BULLET = /^( {0,3})([-*+])( +|$)(.*)$/;
@@ -82,12 +88,20 @@ export function parseArticle(lines, first, errors, warnings) {
   return blocks;
 }
 
+function pushMath(blocks, tex, n, ctx) {
+  tex = tex.trim();
+  if (!tex) return;
+  const r = texToMath(tex, true);
+  if (r.error) ctx.errors.push(`line ${n}: ${r.error}`);
+  else blocks.push({ kind: 'math', tex, math: r.math });
+}
+
 const refKey = (label) => label.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** 这一行能不能打断段落(段落到这里结束)。 */
 function interrupts(lines, i) {
   const s = lines[i].text;
-  if (blank(s) || ATX.test(s) || FENCE.test(s) || RULE.test(s) || QUOTE.test(s) || IMAGE_LINE.test(s)) return true;
+  if (blank(s) || ATX.test(s) || FENCE.test(s) || MATH_OPEN.test(s) || RULE.test(s) || QUOTE.test(s) || IMAGE_LINE.test(s)) return true;
   const b = BULLET.exec(s);
   if (b && b[4].trim()) return true;
   const o = ORDERED.exec(s);
@@ -108,6 +122,28 @@ function parseBlocks(lines, ctx, depth) {
     const { text: s, n } = lines[i];
     if (blank(s)) { i++; continue; }
     let m;
+    // 独占一段的公式:```math 围起来，或 $$ 开头、$$ 结尾(可以在同一行)
+    if (MATH_FENCE.test(s)) {
+      const fence = FENCE.exec(s)[1];
+      const tex = [];
+      i++;
+      while (i < lines.length && !(FENCE.exec(lines[i].text)?.[1].startsWith(fence[0].repeat(fence.length)))) tex.push(lines[i++].text);
+      i++;
+      pushMath(blocks, tex.join('\n'), n, ctx);
+      continue;
+    }
+    if ((m = MATH_OPEN.exec(s))) {
+      const tex = [];
+      let k = i, rest = m[1], closed = false;
+      for (;;) {
+        const end = rest.trimEnd();
+        if (end.endsWith('$$') && !(k === i && end.length < 2)) { tex.push(end.slice(0, -2)); closed = true; break; }
+        tex.push(rest);
+        if (++k >= lines.length || blank(lines[k].text)) break;
+        rest = lines[k].text;
+      }
+      if (closed) { i = k + 1; pushMath(blocks, tex.join('\n'), n, ctx); continue; }
+    }
     if (FENCE.test(s)) {
       const fence = FENCE.exec(s)[1];
       ctx.errors.push(`line ${n}: code blocks are not supported`);
@@ -292,7 +328,7 @@ const interruptsTable = (lines, i) => ATX.test(lines[i].text) || FENCE.test(line
 
 const PUNCT = /[!-/:-@[-`{-~]/;
 const WORD = /[\p{L}\p{N}]/u;
-const MARKS = ['href', 'strong', 'em', 'del', 'code', 'note'];
+const MARKS = ['href', 'strong', 'em', 'del', 'code', 'note', 'math'];
 const plain = (runs) => runs.map((r) => r.text).join('');
 
 /** 一段文字解析成 runs:转义、行内代码、链接(行内、引用式、尖括号、裸地址)、加粗、斜体、删除线。 */
@@ -332,6 +368,17 @@ function inline(src, n, ctx) {
         flush(); push(code, { ...marks, code: true });
         i = end + run.length;
         continue;
+      }
+      // 行内公式:$…$(开头的 $ 后面、收尾的 $ 前面不是空白，收尾的 $ 后面不是数字)或 $`…`$
+      if (c === '$') {
+        const tex = inlineMath(s, i);
+        if (tex) {
+          const r = texToMath(tex.tex, false);
+          if (r.error) { ctx.errors.push(`line ${n}: ${r.error}`); buf += s.slice(i, tex.end); }
+          else { flush(); push(tex.tex, { ...marks, math: r.math }); }
+          i = tex.end;
+          continue;
+        }
       }
       // 段落里夹的图
       if (c === '!' && s[i + 1] === '[') {
@@ -382,6 +429,21 @@ function inline(src, n, ctx) {
   };
   walk(src, {});
   return out;
+}
+
+function inlineMath(s, i) {
+  if (s[i + 1] === '`') {
+    const end = s.indexOf('`$', i + 2);
+    return end > i + 2 ? { tex: s.slice(i + 2, end), end: end + 2 } : undefined;
+  }
+  if (!s[i + 1] || /[\s$]/.test(s[i + 1])) return undefined;
+  for (let k = i + 1; k < s.length; k++) {
+    if (s[k] === '\\') { k++; continue; }
+    if (s[k] !== '$') continue;
+    if (/\s/.test(s[k - 1]) || /\d/.test(s[k + 1] ?? '')) return undefined;
+    return { tex: s.slice(i + 1, k), end: k + 1 };
+  }
+  return undefined;
 }
 
 /** 强调:`***x***` 粗斜体、`**x**` / `__x__` 加粗、`*x*` / `_x_` 斜体、`~~x~~` 删除线。找不到收尾时 undefined。 */
