@@ -1,6 +1,6 @@
 // 稿子正文的 Markdown:按 CommonMark 与 GitHub 的写法解析成客户端认的块(见 editorial/README.md「正文怎么写」)。
 // 只用 Node 自带的东西(公式转换用随仓库带的 Temml,见 scripts/math.mjs)。认不出的写法照原样当文字显示,内容由作者负责;只有客户端放不出来的写法才报错
-// (代码块、正文里的视频、非 https 链接、不在 images/ 的图、一级标题、超过 MAX_COLUMNS 列的表格)。
+// (代码块、写错的公式、正文里的视频、非 https 链接、不在 images/ 的图、一级标题、超过 MAX_COLUMNS 列的表格)。
 //
 // 块:
 //   { kind: 'lede' | 'p', runs }             段落;正文第一段是导语
@@ -11,10 +11,10 @@
 //   { kind: 'table', head?, align?, rows }   表格:head 是表头一行的格子,rows 是各行的格子,每格是 runs
 //   { kind: 'image', src, caption? }         独占一行的配图
 //   { kind: 'rule' }                         分割线
-//   { kind: 'math', tex, math }             独占一段的公式($$ … $$ 或 ```math);math 是 scripts/math.mjs 拆好的 MathML 树
+//   { kind: 'math', tex, math }              独占一段的公式($$ … $$ 或 ```math);math 是 scripts/math.mjs 拆好的 MathML 树
 //   { kind: 'notes', items }                 脚注,放在正文最后;items 是 [{ runs }],按正文里第一次标注的先后编号
 // 列表项:{ runs, checked?, blocks? }:runs 是第一段,blocks 是后面的段落与嵌套的列表;checked 是任务列表的勾。
-// runs 是一截截文字:{ text, href?, strong?, em?, del?, code?, note? };note 是脚注标注的序号(text 就是这个数);
+// runs 是一截截文字:{ text, href?, strong?, em?, del?, code?, note?, math? };note 是脚注标注的序号(text 就是这个数);
 // 行内公式($…$ 或 $`…`$)是 { text: TeX 源码, math }。硬换行(行尾两个空格或反斜杠)是文字里的 "\n"。
 
 import { texToMath } from './math.mjs';

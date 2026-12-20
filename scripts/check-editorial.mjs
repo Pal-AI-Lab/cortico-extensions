@@ -40,6 +40,13 @@ for (const id of postIds(pdir)) {
   if (post) allPosts.set(id, post);
 }
 const now = new Date();
+/** 一份布局里的头图与编辑授权(exempt);读不出时都当没有,布局本身的问题下面另报。 */
+const layoutSets = (file) => {
+  let raw = {};
+  try { raw = JSON.parse(readFileSync(file, 'utf8')); } catch { /* 下面会报 */ }
+  return { heroes: new Set(Array.isArray(raw.heroes) ? raw.heroes : []), exempt: new Set(Array.isArray(raw.exempt) ? raw.exempt : []) };
+};
+const prLayout = layoutSets(join(pr, 'editorial', 'layout.json'));
 
 // 改到的稿子
 const posts = new Set(changed.map((f) => POST_FILE.exec(f)?.[1]).filter(Boolean));
@@ -54,24 +61,34 @@ for (const id of posts) {
   const owner = read.post.package && githubOwner(catalog.packages[read.post.package]?.links?.repository ?? '')?.toLowerCase();
   if (read.post.package && owner !== author) warnings.push(`editorial/posts/${id}: the PR author @${author || '?'} is not the owner of the package's repository (${owner ?? 'unknown'}); a maintainer should confirm the author may write about "${read.post.package}"`);
   if (existsSync(join(root, 'editorial', 'posts', id))) warnings.push(`editorial/posts/${id}: changes an existing post; a maintainer should confirm it is the same author`);
+  // 编辑授权的稿子不受排期规则限制,作者改了时间也不会被拦
+  if (prLayout.exempt.has(id)) warnings.push(`editorial/posts/${id}: is exempt from the scheduling rules (layout.json "exempt"); a maintainer should confirm the dates`);
 }
 
-// 排期规则(editorial.mjs 的 schedule):头图与文章分开算,用 PR 里的布局与目标分支的 history。
-// 犯规的稿子是这次改到的就标在稿子上;是布局改出来的标在布局上;都不是(原来就有)只提醒。
+// 排期规则(editorial.mjs 的 schedule):头图与文章分开算,目标分支的 history 也算。PR 前后各算一遍,只拦这次新冒出来的:
+// 犯规的是改到的稿子就标在它上面;原有的稿子因为这次的改动不能上了(先开始的先占,新稿子可能把它挤掉),标在同一个名下
+// 改到的稿子上,没有就标在布局上;原来就犯规的只提醒。
 {
-  let raw = {};
-  try { raw = JSON.parse(readFileSync(join(pr, 'editorial', 'layout.json'), 'utf8')); } catch { /* 布局读不出时下面会报 */ }
-  const heroes = new Set(Array.isArray(raw.heroes) ? raw.heroes : []), exempt = new Set(Array.isArray(raw.exempt) ? raw.exempt : []);
-  const rejected = schedule([
+  const entries = (all, { heroes, exempt }) => [
     ...state.history.map((h) => ({ ...h, past: true })),
-    ...[...allPosts.values()].filter((p) => !exempt.has(p.id)).map((p) => ({ id: p.id, owner: ownerOf(p), slot: heroes.has(p.id) ? 'hero' : 'article', ...postWindow(p, state.posts[p.id]?.firstSeen, now) })),
-  ]);
+    ...[...all.values()].filter((p) => !exempt.has(p.id)).map((p) => ({ id: p.id, owner: ownerOf(p), slot: heroes.has(p.id) ? 'hero' : 'article', ...postWindow(p, state.posts[p.id]?.firstSeen, now) })),
+  ];
+  const basePosts = new Map();
+  for (const id of postIds(join(root, 'editorial', 'posts'))) {
+    const { post } = readPost(join(root, 'editorial', 'posts', id), id, checkPackage);
+    if (post) basePosts.set(id, post);
+  }
+  const before = schedule(entries(basePosts, layoutSets(join(root, 'editorial', 'layout.json'))));
+  const after = schedule(entries(allPosts, prLayout));
   const layoutChanged = changed.includes('editorial/layout.json');
-  for (const [id, why] of rejected) {
+  for (const [id, why] of after) {
     const msg = `editorial/posts/${id}: ${why}; change "starts" / "ends"`;
-    if (posts.has(id)) errors.push(msg);
-    else if (layoutChanged) errors.push(`editorial/layout.json: ${msg}`);
-    else warnings.push(`${msg} (already in the base branch)`);
+    if (posts.has(id)) { errors.push(msg); continue; }
+    if (before.has(id)) { warnings.push(`${msg} (already in the base branch)`); continue; }
+    const owner = ownerOf(allPosts.get(id));
+    const culprits = [...posts].filter((c) => allPosts.has(c) && ownerOf(allPosts.get(c)) === owner);
+    for (const c of culprits) errors.push(`editorial/posts/${c}: keeps the existing post "${id}" off the market (${why}); change "starts" / "ends" so they don't clash`);
+    if (!culprits.length) (layoutChanged ? errors : warnings).push(`${layoutChanged ? 'editorial/layout.json: ' : ''}${msg}`);
   }
 }
 

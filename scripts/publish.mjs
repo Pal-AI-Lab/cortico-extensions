@@ -127,7 +127,6 @@ for (const id of postIds(dirOf('posts'))) {
 }
 // 删掉的稿子不再记
 for (const id of Object.keys(state.posts)) if (!existsSync(join(dirOf('posts'), id))) delete state.posts[id];
-writeState(statePath, state);
 // 货架定义一次,页面按 id 引用;只发页面用到的货架(连同它们的 fallback)
 const categories = categoryIds(index);
 const shelves = readShelves(dirOf('shelves'), { checkPackage, tags: new Set(Object.keys(index.tags)), categories });
@@ -143,6 +142,8 @@ const rejected = schedule([
 for (const [id, why] of rejected) notes.push(`editorial/posts/${id}: not published: ${why}`);
 for (const p of read) {
   if (rejected.has(p.id) || p.starts > horizon || stamp >= p.ends) continue;
+  // 发出去的记下来(快开始的客户端到点自己显示):清理时只有出现过的才占排期额度,被排期规则拦下、没上过的不算
+  state.posts[p.id].shown = true;
   for (const t of Object.values(p.text)) for (const b of eachBlock(t.article)) if (b.kind === 'image') { b.src = addMedia(b.src); const c = tone(b.src); if (c) b.color = c; }
   const cover = addMedia(p.cover), avatar = p.author && addMedia(p.author.avatar);
   const eyebrow = layout.layout?.eyebrows[p.id];
@@ -153,6 +154,7 @@ for (const p of read) {
   }));
 }
 feed.posts.sort((x, y) => y.starts.localeCompare(x.starts) || x.id.localeCompare(y.id));
+writeState(statePath, state);
 if (layout.layout) {
   for (const id of [...layout.used].sort()) feed.shelves[id] = shelves.shelves.get(id);
   // 头图只给发出去的稿子(含快开始的,客户端到点才显示);客户端每次随机排,超过 10 张时随机取 10 张。

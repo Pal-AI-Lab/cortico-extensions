@@ -56,8 +56,9 @@ export function postIds(postsDir) {
 
 /**
  * editorial/state.json,由 Action 提交,不手改:
- *   posts:   { <id>: { firstSeen, reminded? } }  发布记第一次看到稿子的时间,提醒记提醒过的下架时间
- *   history: [{ id, owner, slot, starts, ends }]  清理删掉的稿子只留这几项,排期规则(schedule)还要算它们;
+ *   posts:   { <id>: { firstSeen, shown?, reminded? } }  发布记第一次看到稿子的时间、真在市场上出现过(shown),
+ *                                                 提醒记提醒过的下架时间
+ *   history: [{ id, owner, slot, starts, ends }]  清理删掉的、出现过的稿子只留这几项,排期规则(schedule)还要算它们;
  *                                                 下架满 SCHEDULE.windowDays 天的不再影响排期,清理时去掉
  */
 export function readState(file) {
@@ -141,6 +142,9 @@ export const POST_LIMITS = {
   // 标题与介绍是显示宽度(textWidth):头图上两行。窗口最窄(1100 宽、侧栏开着)时两行放得下中文 20 字 / 英文 42 个字母的标题、
   // 中文 44 字 / 英文 99 个字母的介绍;介绍在「正在发生」的卡片上也是两行,最窄时放得下中文 32 字。超出时客户端显示省略号。
   text: { title: 40, summary: 64, author: 40 },
+  // 一种语言的正文解析成块后的 JSON 大小:feed.json 里所有稿子的全文每个客户端都要下,公式与长表格最占地方。
+  // 实测首期稿子 1.5–3 KB,一篇放几十个公式约 30–50 KB
+  articleBytes: 64 * 1024,
   /** 整篇的上限就是各项上限加起来(5.2 MB),防的是以后加了别的文件 */
   get dirBytes() { return this.cover.bytes + this.video.bytes + this.image.count * this.image.bytes + this.avatar.bytes + 64 * 1024; },
 };
@@ -249,6 +253,8 @@ export function readPost(dir, id, checkPackage) {
       used.add(b.src);
       b.src = join(dir, b.src);
     }
+    const size = Buffer.byteLength(JSON.stringify(parsed.blocks));
+    if (size > POST_LIMITS.articleBytes) err(`${lang}.md: the article is ${Math.ceil(size / 1024)} KB once converted, over ${POST_LIMITS.articleBytes / 1024} KB (formulas and long tables take the most); split it or trim it`);
     text[lang] = { ...parsed.meta, article: parsed.blocks };
   }
   for (const f of images) if (!used.has(f)) warn(`${f} is not used by any language`);
