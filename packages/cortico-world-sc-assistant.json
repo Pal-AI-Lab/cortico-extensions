@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-sc-assistant",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "describe": {
     "tools": [
       {
@@ -717,7 +717,7 @@
       },
       {
         "name": "sc_lang",
-        "description": "星际公民简体中文汉化包（本插件自带，官方简中 + AI 自翻，92,564 条）：status 看装没装，action=install 一键写进游戏（<LIVE>\\data\\Localization\\chinese_(simplified)\\global.ini），action=uninstall 卸掉并还原装之前那份。玩家说「中文」「汉化」「没有中文」「装个汉化」「卸载中文」时用。AI 翻译可能有个别错漏。",
+        "description": "星际公民简体中文汉化包（本插件自带，官方简中 + AI 自翻，96,225 条）：status 看装没装，action=install 一键写进游戏（<LIVE>\\data\\Localization\\chinese_(simplified)\\global.ini），action=uninstall 卸掉并还原装之前那份。玩家说「中文」「汉化」「没有中文」「装个汉化」「卸载中文」时用。AI 翻译可能有个别错漏。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -739,6 +739,40 @@
         "summary": {
           "zh": "星际公民简体中文汉化包：看状态、一键装进游戏或卸载还原。",
           "en": "Star Citizen Simplified Chinese language pack: status, install or uninstall."
+        }
+      },
+      {
+        "name": "sc_shader_cache",
+        "description": "着色器缓存：status 看 %LOCALAPPDATA%\\Star Citizen 下各版本的 shaders / vulkanshadercache 有多大、哪些是旧版本残留；clean 清掉它们（scope=stale 只清旧版本残留，默认；scope=all 连当前版本一起清，让游戏重编）。游戏在跑时不给删。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "status",
+                "clean"
+              ],
+              "description": "默认 status 只看；clean 真删"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "stale",
+                "all"
+              ],
+              "description": "clean 时删哪些：stale=只删旧版本残留（默认）；all=连当前版本一起清（强制重编）"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": [
+          "read",
+          "act"
+        ],
+        "summary": {
+          "zh": "着色器缓存：看各版本缓存大小、清掉旧版本残留（或连当前版本一起清，让游戏重编）。",
+          "en": "Shader caches: list them per version, and clear stale ones (or all, to force a rebuild)."
         }
       }
     ],

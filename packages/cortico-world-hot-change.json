@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-hot-change",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "describe": {
     "tools": [
       {
@@ -22,6 +22,7 @@
               "type": "string",
               "enum": [
                 "catalog",
+                "market",
                 "mount",
                 "call",
                 "exec",
@@ -82,11 +83,12 @@
         "key": "worlds.hot-change.envPrompt",
         "title": "World扩展自由热加载 · 环境提示词",
         "role": "envPrompt",
-        "content": "World扩展自由热加载桥 `world_hot_change`（将可选扩展延后按需挂载，用完即卸）：\n- 多步：`catalog` 查目录 → `mount(id)` 挂载并读子工具签名与经验卡 → `call(id, tool, args)` 调用 → 用完 `unmount(id)`。\n- 单步：可用 `exec(id, tool, args)` 一次闭环并自动卸载。\n- 边界：严禁猜测未挂载工具或无视经验卡禁忌；核心/通道 World 禁止卸载；失败按 `errorCode`/`nextAction` 处理。\n可用扩展：{{hotChange.catalog}}\n- mount 示例：`mount(\"self-evolution\", {\"config\":{\"root\":\"<workspaceRoot>\",\"stateDir\":\"<wse-state>\"}})`；`world-registry.json` 为空也能挂载已安装的 World。"
+        "content": "World扩展自由热加载桥 `world_hot_change`（将可选扩展延后按需挂载，用完即卸）：\n- 多步：`catalog` 查目录 → `mount(id)` 挂载并读子工具签名与经验卡 → `call(id, tool, args)` 调用 → 用完 `unmount(id)`。\n- 单步：可用 `exec(id, tool, args)` 一次闭环并自动卸载。\n- 边界：严禁猜测未挂载工具或无视经验卡禁忌；核心/通道 World 禁止卸载；失败按 `errorCode`/`nextAction` 处理。\n可用扩展：{{hotChange.catalog}}\n- mount 示例：`mount(\"self-evolution\", {\"config\":{\"root\":\"<workspaceRoot>\",\"stateDir\":\"<wse-state>\"}})`；`world-registry.json` 为空也能挂载已安装的 World。\n- 找现成优先：重工程先用 `market` 查扩展市场找现成 World 拆解热挂，别急着自己手搓。\n"
       }
     ]
   },
   "changelog": {
+    "0.1.5": "- **只读扩展市场阅览与推荐（`src/market.mjs`）**：新增 `loadMarketCatalog`、`browseMarketCatalog` 与受控 `fetchMarketTarball`（`--ignore-scripts` 暂存，不自动执行安装脚本），透传 `sticky` 风险标签并默认过滤 `unsafe`。\n- **`world_hot_change` 动作扩展**：新增 `market` 只读阅览/推荐动作与「找现成优先」规则同步至 `ENV_PROMPT.md` / `README.md`。",
     "0.1.4": "- **免空闲回收 Hold 租约**：`world_hot_change` 的 `mount` 新增 `hold` / `holdMaxMs` 可选参数。hold 期间空闲 TTL 不触发自动卸载；`holdMaxMs`（默认 30 分钟，可用 `worlds.hot-change.holdMaxMs` 全局配置）到点自动解除 hold 并回到普通 TTL 回收；`unmount(force:true)` 仍可随时强拆。\n- **子 World 活跃租约（busy）**：托管进程内 World 在 `start(host)` 里调 `host.setBusy(true/false)`，或实现可选 `isBusy()` hook；IPC 子进程 Worker 侧同样调 `host.setBusy(...)`（经 `worker/busy` 通知回传）。busy 期间空闲 TTL 暂停，终局释放后自动恢复普通 TTL 倒计时。无此接口的 World 100% 向后兼容。\n- **status 可观测**：`listMounted()` / `status` 的 `mounted[]` 新增 `held`、`holdMaxMs`、`holdExpiresAt`、`holdRemainingMs`、`busy` 字段。\n- 新增 `test/hold-lease.test.mjs` 覆盖：hold 期间 TTL 不卸载、busy 终局释放后按 TTL 回收、`maxHoldMs` 兑底释放、`force:true` 强拆、IPC busy/release 透传。",
     "0.1.3": "- 将 `package.json` 简介（`description`）统一更新为中文。",
     "0.1.2": "- 修复 WebUI 双面板（「规矩与池化」「实时挂载」）调用 `ui.statgrid()` 误传 `{ label, value }` 导致 `appendChild` 类型报错的问题：改为符合 Cortico WebUI 契约的 `{ k, v }`。\n- 补充严格校验 `ui.statgrid()` `{ k, v }` 契约的回归单测。",
