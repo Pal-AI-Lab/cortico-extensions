@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-self-evolution",
-  "version": "3.5.2",
+  "version": "3.5.3",
   "describe": {
     "tools": [
       {
@@ -334,6 +334,7 @@
     ]
   },
   "changelog": {
+    "3.5.3": "- **上游传输改写前置守卫 (`WORKSPACE_INPUT_REWRITTEN`)**: 模型中转会静默把工具入参里的 URL 形态子串改写成占位哨兵，执行即 SyntaxError 或把损坏文本写进源码。新增 `src/io/transport-guard.mjs`：`workspace_run` 的 `script`/`steps[].script` 与 `workspace_write`/`workspace_edit` 的代码配置类扩展名（`.js/.mjs/.cjs/.ts/.mts/.cts/.py/.sh/.bash/.ps1/.json/.yaml/.yml/.toml`）写入前预检，命中即 fail-fast（不启子进程、不落盘），提示拆分 URL 拼接后重试；`.md/.txt/.log` 等文档类放行；配置项 `invalidUrlGuard`（默认 `true`）可关闭。\n\n- **完全体配齐指南 (`skills/full-stack-setup/SKILL.md`)**: 新增按需冷技能，面向已挂载单包 `cortico-world-self-evolution` 的 bot，按步配齐 Step 1–3 六包全家桶（`cortico-world-peer-stream` / `cortico-world-hot-change` / `cortico-self-mem` / `cortico-self-evo` / `cortico-swarm-cli` + `runtime-patches/`），附跨平台装配自检、中/弱模型（DeepSeek / MiniMax / Qwen / 本地模型）适配清单与高频排障速查；`skills/workspace/SKILL.md` 与 README「组件关系」各加一句入口，零常驻 token 膨胀。",
     "3.5.2": "- **Windows 便携版 `pwsh.exe` 空回执修复**: `src/io/proc.mjs` 的 Windows `detached` 判定此前只豁免 `powershell.exe`，漏掉了 PowerShell 7+ 的 `pwsh.exe`（含带路径/大小写形式），导致 `workspace_run` 在便携版 `pwsh.exe` 下返回 `exit=0 / 0B`。新增 `isWindowsPowerShellBin()` / `shouldDetach()`，`powershell` 与 `pwsh` 一律不走 `detached: true`。\n- **`workspace_run` `command` 空白守卫**: `command` 含空白且 `args` 为空（把整条 shell 行塞进 `command`）时抛 `TypeError`，提示改用 `script` 或拆成 `command` + `args`。\n- **README 排障三节**: 补齐 World ID 撞名（与 super-agent 二选一）、`workspace_run` 30 分钟默认硬超时与常驻服务建议、Windows 副实例（peer-stream）说明；热加载扩展统一称 `cortico-world-hot-change`。",
     "3.1.1": "- **Tool Surface Anti-Collision & Prefix Thinning**: Clarified host-file boundaries (`not memory notes`) and anti-Shell-Gravity guidance across `ENV_PROMPT.md`, `src/specs.mjs`, and `describe.json`, while reducing overall prompt/tool schema footprint.\n- **Ergonomic `workspace_edit` `at` + `old` Handling**:\n  - Kept flat `edits.items.properties` (`at`, `old`, `new` without `oneOf`/`anyOf`) and added concise field descriptions (`omit if using old` / `omit if using at`), removing `minLength: 1` from `at`/`old` so blank strings do not force dummy placeholders.\n  - Treated empty or whitespace-only `at`/`old` values as omitted (still throws `requires at or old` when both are absent or blank).\n  - Upgraded `at` (`N:hh` or `N:hh-M:hh`) + non-empty `old` to validate/relocate the anchor bounds first and then run the 3-level matcher (`literal` / `line` / `normalizedIndent`) inside that anchored window; mismatches emit `WORKSPACE_EDIT_NOT_FOUND` with fresh `N:hh|` anchors for the window.\n  - Rejected `N:hh+` + `old` and non-blank invalid `at` + `old` (e.g., `\"unused\"`) with actionable guidance to omit `at` or `old` instead of `cannot combine at with old`."
   }

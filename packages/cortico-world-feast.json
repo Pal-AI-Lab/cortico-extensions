@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-feast",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "describe": {
     "tools": [
       {
@@ -159,7 +159,7 @@
       },
       {
         "name": "feast_skip",
-        "description": "跳过今天剩余饭点提醒（仍可自吃）。",
+        "description": "跳过今日剩余饭点提醒，仍可吃。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -201,7 +201,7 @@
       },
       {
         "name": "feast_combo",
-        "description": "选套餐或搭桌：默认摆桌，eat:true直接吃完；combo/dishes/size+cuisine三选一。",
+        "description": "摆桌选combo、dishes或size+cuisine，eat:true直接吃完。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -240,7 +240,7 @@
       },
       {
         "name": "feast_together",
-        "description": "invite聊天邀请，feed分一口，end散桌。look查留食，wish写想吃的dish，keep留dish可附note，bring取用，note留纸条。window仅纸条。when本地YYYY-MM-DD HH:mm揭晓。",
+        "description": "invite邀约，feed分一口，end散桌，look查留食，wish想吃dish，keep留dish可附note，bring取用，note纸条。window仅纸条。when本地YYYY-MM-DD HH:mm揭晓。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -330,7 +330,7 @@
       },
       {
         "name": "feast_life_plan",
-        "description": "提交全天计划：items连续覆盖00:00–24:00；非任务，无需复述。",
+        "description": "计划items连续覆盖00:00–24:00，无需复述。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -544,7 +544,7 @@
       },
       {
         "name": "feast_life_thread",
-        "description": "list查小事，add记打算。propose邀请，when用本地YYYY-MM-DD HH:mm/rain/later。按id：agree答应主人，move改期待确认，done确实完成，drop放下。",
+        "description": "list查小事，add记打算，propose邀约，when本地YYYY-MM-DD HH:mm/rain/later。按id：agree答应主人，move改期待确认，done确实完成，drop放下。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -589,7 +589,7 @@
       },
       {
         "name": "feast_life_skip",
-        "description": "跳过今天剩余自由时间提醒（仍可自发活动）。",
+        "description": "跳过今日剩余自由提醒，仍可活动。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -609,7 +609,7 @@
       },
       {
         "name": "feast_life_start",
-        "description": "居家开始或换活动填activity，可带threadId。出发或到家只填destination。留空给建议。可同步fun_home_room。",
+        "description": "居家activity可带threadId，可同步fun_home_room。出发到家单填destination。留空给建议。frameArtwork单填list查成品或key挂画。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -627,6 +627,9 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 30
+            },
+            "frameArtwork": {
+              "type": "string"
             }
           },
           "additionalProperties": false
@@ -635,13 +638,13 @@
           "write"
         ],
         "summary": {
-          "zh": "留空获取建议。居家时填写 activity 开始或换活动，threadId 可接续小事。出发或到家只传 destination 调整安排。",
-          "en": "Omit arguments for ideas. Set activity to begin or change a home activity, optionally continuing a threadId. Use destination alone to update a departure or return plan."
+          "zh": "留空获取建议。居家填 activity，可带 threadId。出发或到家只传 destination。挂成品画单传 frameArtwork，先用 list 查作品。",
+          "en": "Omit arguments for ideas. Set activity and optional threadId, or destination alone for departure or return. Use frameArtwork alone with list, then a finished artwork key to display it."
         }
       },
       {
         "name": "feast_life_day",
-        "description": "定某天上不上班与几点吃；不上班将工作段转为自由安排。",
+        "description": "定工作日和饭点，休息日释放工作段。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -787,6 +790,7 @@
     ]
   },
   "changelog": {
+    "2.1.0": "### 床头的书签\n\n晚上，小屋里亮着暖灯。她把书搁在床头，你点一下书签，就能看看这几天她读到了哪里。\n\n- **海边小屋**会跟着日程和实际活动变化。移除了手动换姿势、恢复跟随日程的按钮和临时活动计时设置。想邀她做点什么，直接在主对话里聊。深色底板选项移到「布置小屋」，会记住你的选择。\n- **窗外与灯光**。夜晚的房间更亮了。清晨、黄昏和雨雪天都有各自的光影。内置地板上的窗影也会随时间变化，自定义背景保持原样。\n- **今天与手账**。点小事标题、关联的手账条目或家具，可以按日期翻看同一件事的进展。间隔至少半小时再打开「今天」，有新记录时会简要回顾近 24 小时内最多三件事。\n- **照片与纪念品**。可以把手账相片放进墙上的相框。宿主提供已完成的画作时，她也可以通过主对话选画，已有的自选挂画会保留。开启外出联动后，书柜还能展示从实际行程记下的纪念品。\n- **菜单与同桌**。星标收藏、选菜和直接端给她更容易区分。选好几道菜后，可以从底部一起端上桌。她分给你的一口排在桌菜前面，你邀她尝的菜也更好找了。\n\n升级后保留原有日程、手账、小屋布置和饮食记录。查看这些回顾和进度无需额外调用模型。",
     "2.0.0": "### 生活的温度\n\n昨天读到第 47 页的书，今天可以接着读。晚上回家时，冰箱上也许还多了一张纸条。\n\n- **今天**。海边小屋、手账和主对话共用当前活动与地点。日程和实际经历分开，正在做的事可以暂停、接着做，也可以改天再说。临时改日程时可以先看会影响哪些安排。\n- **海边小屋**。书签、纸条、留好的食物和纪念品会在小屋里留下痕迹。点家具就能就地查看。移除了只在小屋里播放固定对白的互动，过去的陪伴记录仍可回看。想一起做点什么，直接和她聊就好。\n- **今天留下的事**。翻看每日小记，收藏喜欢的片刻。在「作品与回忆」里，能读到她写下的短作，看到有行程记录的纪念品，也能给这一天添张自己的照片。\n- **菜单**。套餐并入菜单，保留「逛菜单」「推荐套餐」「我的餐单」。跨菜系挑选时保留已选菜，可以从底部选菜栏换一道、保存餐单或整桌端上。「今日小桌」也可以换菜或换一桌。\n- **一起吃饭**。从工作午餐到两个人的下午茶，有七种用餐情景。可以互相喂一口、同桌添菜、记下自己吃了什么，也可以把一份留在冰箱、零食柜或桌上。她可以给你写张纸条，还可以和你约好下次一起做什么。\n- **吃过什么**。常用统计放在页首，展开可看饮食日历和口味变化。还可以翻看同桌的片段和她喜欢过的菜。\n\n沿用已有饮食偏好、餐单、日程、小屋布置和设置。修复了外出与返程状态不同步、重启后饭点可能重复提醒、在桌上留食报错等问题。生图和冒险联动均为可选，已有插件可以继续使用。",
     "1.5.0": "- **「鱼的家」2.5D 分层海边小屋**：在「今天」面板顶部新增轻量 Canvas 2D 分层海边小屋，完整迁移 16 件可拖拽/缩放家具（含电视柜—电视—游戏主机、茶几—手柄父子联动与打游戏隐藏桌面手柄）与 10 款原版 Q 版立绘，内置 29 份优化 WebP/PNG 素材并按需懒加载；零新增模型工具、零额外 `envPrompt` 开销。\n- **统一作息与环境节律联动**：小屋活动严格遵循 **主动陪伴互动 > 临时活动（超时/换段自动恢复） > 当前有效日程（含外出留空识别） > 无日程柔和默认**，不另建独立作息表，绝不伪造实际生活记录；复用四档精力节律与近期喜欢美食反馈，实时呈现晨/昼/昏/夜光影、拱窗晴/阴/雨/雪景与夜间灯串/落地灯/床头灯/电视主机微光。\n- **自由布置、折叠收起与数据迁移**：支持网格辅助/深色底板布置、安全走廊自主走动、小屋备注与心愿、4 槽位自定义素材，以及独立存档（`feast/cottage/room.json`）、乐观锁、导出导入和旧版「从0开始的肥鱼大冒险」房间一键导入迁移；顶部栏支持一键「收起 / 展开小屋」并跨切页记住折叠状态（收起时暂停渲染且不拉取素材）。\n- **配置热更新修复与独立隔离**：新增独立「鱼的家」配置组（`cottageEnabled`、`cottageMotion`、`cottageTempActivityMin`）与存储清理项；修复 Coo 设置页热开关原地更新 `ctx.cfg` 后未立即生效的问题，关闭「启用鱼的家」后立即卸载小屋画布且不碰磁盘，原有 5 面板与老数据 100% 向下兼容。",
     "1.4.0": "- **菜单与饭点双轨推荐（套餐 + 单点）**：饭点推送改为给出 **1 套随机套餐 + 3~4 道多样单点**；`feast_menu` 无筛选打开时改为展示 **2 套随机套餐 + 分区单点**，像真正的餐厅菜单。\n- **套餐含甜品与饮品**：预设套餐与现配套餐在餐尾自然融入甜品与饮品槽位，并新增按时段/口味权重抽取不重复套餐的逻辑。\n- **整桌直吃与一次点多道**：`feast_combo` 新增可选 `eat: true` 一步吃完记账（默认 `false` 保持先摆桌）；`feast_eat` 新增 `dishes` 数组支持一次单点多道直接吃下。\n- **面板同顿/一桌聚合展示**：`today` 今日手账与 `history` 历史记录（最近列表及热力格当日食记）将同一顿/一桌的多道菜排在一起呈现，老数据单道记录保持 100% 兼容。",
