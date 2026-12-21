@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "describe": {
     "config": {
       "worlds.life.autoSouvenirGiftPhoto": {
@@ -31,7 +31,7 @@
       },
       {
         "name": "life_act",
-        "description": "开始一项活动（wake/cancel外按分钟结算，不可并发）：吃 feast/eat/instant/cook/supper；饮 tea/drink/cafe；休护动 sleep/nap/rest/wash/spa/sunbathe/tidy/workout/swim；闲学社 study/play/live_show/craft_shop/glamping/miniature/meet/chat/mall/market/picnic/movie/karaoke/museum/paint/pond；医 see_doctor；控制 wake/cancel。",
+        "description": "开始一项活动（wake/cancel 外按分钟结算，不可并发）：吃/饮/休护动/闲学社/医/控制，动作 id 见 kind 枚举。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -362,11 +362,19 @@
             },
             "ack": {
               "type": "boolean",
-              "description": "deals 是否顺手标已读(默认true)。"
+              "description": "deals 标已读(默认true)。"
             },
             "stall_id": {
               "type": "string",
-              "description": "delist/reprice/shop 摊位/商品 id。"
+              "description": "ad_post/delist/reprice/shop 摊位或小店货品 id/名。"
+            },
+            "target_kind": {
+              "type": "string",
+              "enum": [
+                "listing",
+                "shop_item"
+              ],
+              "description": "ad_post目标(摊位/小店)"
             },
             "booth_tier": {
               "type": "string",
@@ -374,7 +382,7 @@
                 "prime",
                 "flagship"
               ],
-              "description": "booth 档位：prime(¥120/7天)/flagship(¥260/7天)。"
+              "description": "booth档位。"
             },
             "item": {
               "type": "string",
@@ -382,7 +390,7 @@
             },
             "price": {
               "type": "number",
-              "description": "单价(1-999)：鲸市按鲸，元世界按元。"
+              "description": "单价(1-999)，鲸市按鲸。"
             },
             "stock": {
               "type": "number",
@@ -403,20 +411,20 @@
             },
             "shop": {
               "type": "object",
-              "description": "小店参数：op(open/status/mine/item/remove_item/reprice/list/npc/create_gig/list_gigs/accept_gig/cancel_gig)及商品/价格/场次字段；reprice传item_id+unit_price。",
+              "description": "小店参数(op/商品/价格/场次)；reprice 传 item_id+unit_price。",
               "additionalProperties": true
             },
             "use_pantry": {
               "type": "boolean",
-              "description": "是否优先耗储物篮鲜蔬（默认 true）。"
+              "description": "优先耗储物篮鲜蔬(默认true)。"
             },
             "fresh_veg": {
               "type": "boolean",
-              "description": "是否鲜蔬果品（默认 false）。"
+              "description": "鲜蔬果品(默认false)。"
             },
             "items": {
               "type": "array",
-              "description": "批量上架：元素同单品参数(item/price/stock等)，按成功去重品种扣精力。",
+              "description": "批量上架：元素同单品参数，按成功去重品种扣精力。",
               "items": {
                 "type": "object"
               }
@@ -435,7 +443,7 @@
             },
             "effects": {
               "type": "object",
-              "description": "可选：自定义买家回复点数（总预算=定价×2）。",
+              "description": "自定义买家回复点数（总预算=定价×2）。",
               "additionalProperties": false,
               "properties": {
                 "food": {
@@ -475,7 +483,7 @@
                 "headline_local",
                 "headline_global"
               ],
-              "description": "ad_post档位：chalkboard/headline_local/headline_global。"
+              "description": "ad_post档位。"
             },
             "slogan": {
               "type": "string",
@@ -497,7 +505,7 @@
       },
       {
         "name": "life_item_use",
-        "description": "动用作品仓工坊成品：查清单与生效 Buff（list，默认）、自用（consume/enjoy/equip_buff，在途限便携）或放客厅展示柜（cabinet）。",
+        "description": "作品仓成品：list 查 Buff/成品/展柜与候选；consume/enjoy/equip_buff 自用（旅途限便携）；cabinet 入柜（满格传 replace_id）；uncabinet 撤下。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -509,13 +517,18 @@
                 "consume",
                 "enjoy",
                 "equip_buff",
-                "cabinet"
+                "cabinet",
+                "uncabinet"
               ],
-              "description": "list(默认)/consume/enjoy/equip_buff/cabinet"
+              "description": "list(默认)/consume/enjoy/equip_buff/cabinet/uncabinet"
             },
             "item_id": {
               "type": "string",
-              "description": "成品 id/配方 id/名称（非 list 必填）。"
+              "description": "成品 id/名；cabinet 可传 cert:/trophy:/souvenir: 键；uncabinet 传展位。"
+            },
+            "replace_id": {
+              "type": "string",
+              "description": "换下的原展位 id/名。"
             }
           }
         },
@@ -787,7 +800,7 @@
       },
       {
         "name": "life_intent",
-        "description": "维护自我意向账本：常态(habit)/留意(watch)/想要(want)/悬着(ask)/承诺(pledge)/节律/拒绝",
+        "description": "维护自我意向账本：常态(habit)/留意(watch)/想要(want)/悬着(ask)/承诺(pledge)/节律/拒绝/日程",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -804,13 +817,14 @@
                 "ask",
                 "pledge",
                 "rhythm",
-                "decline"
+                "decline",
+                "schedule"
               ],
               "description": "意向板块"
             },
             "action": {
               "type": "string",
-              "description": "want动作(add/drop)。"
+              "description": "want(add/drop)；日程add_event/postpone/done/drop。"
             },
             "what": {
               "type": "string",
@@ -818,14 +832,14 @@
             },
             "when": {
               "type": "string",
-              "description": "habit触发时机。"
+              "description": "habit时机；日期。"
             },
             "drop": {
               "type": [
                 "boolean",
                 "string"
               ],
-              "description": "删除habit/watch(true或条目id)。"
+              "description": "删habit/watch(true或id)。"
             },
             "scale": {
               "type": "string",
@@ -868,7 +882,7 @@
             },
             "id": {
               "type": "string",
-              "description": "ask/pledge条目id。"
+              "description": "ask/pledge/日程id。"
             },
             "to": {
               "type": "string",
@@ -901,21 +915,21 @@
               "items": {
                 "type": "string"
               },
-              "description": "上午偏向标签。"
+              "description": "上午偏向。"
             },
             "afternoon_bias": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "下午偏向标签。"
+              "description": "下午偏向。"
             },
             "evening_bias": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "晚间偏向标签。"
+              "description": "晚间偏向。"
             },
             "preferred_bed_hour": {
               "type": "number",
@@ -923,17 +937,13 @@
             },
             "reset": {
               "type": "boolean",
-              "description": "清空节律偏好。"
+              "description": "清空节律。"
             }
           }
         },
         "tags": [
           "write"
-        ],
-        "summary": {
-          "zh": "管理自我意向账本（常态/留意/想要/悬着/承诺/软作息节律偏好）。",
-          "en": "Maintain personal habits, watches, wants, open questions, pledges, and daily rhythm preferences."
-        }
+        ]
       },
       {
         "name": "life_social",
@@ -2061,6 +2071,7 @@
     ]
   },
   "changelog": {
+    "3.8.0": "### 新增与优化\n- **单 40 招贴指自家小店、五维实时净速与跨机爱好引导**：`life_buy(stalls/shop/ad)` 招贴按名或精确 ID 命中自家小店在售货品（`target_kind` 可选 `listing` / `shop_item`，回传 `shi_` / `lst_`），同名歧义、归属矛盾、旧服兼容页重复、超额、缺字段、截断与显式非法 `total` 一律整次拒绝且零扣款零鲸账；面板活动替换同步净速，`wash` / `sleep` 五维进度按与 `advance` 同源的实时净速平滑推进（街道倍率、P1 睡眠切片、同毫秒替换与旧回执隔离、到期/卸载停表）；二期爱好引导跨机触达（旅途中不烧键、归家重试，15 分钟超时重试、迟到确认幂等、跨重启不重复）。\n- **单 42 267 城与赛里木湖专属伴手礼**：`city-tags.ts` 补 `sailimuhu` 静态标签并与 Journey 逐城 1:1（266→267 城）；`town-specialties-extra.ts` 新增冷熏高白鲑鱼干礼盒（¥68 小额档）与赛湖蓝冰晶玻璃镇纸（¥128 仅自有资金档、可转售），伴手礼目录 575→577 条，均可在鱼市以鲸联券挂单。\n- **单 43 日程与规划面板、按开工时区归日与出游资金门槛**：新增 `src/schedule.ts` 与第 7 主导航「日程」，含 4 区块日程面板、此刻页今日速览、中文「？」帮助与四档窄屏自适应；完工活动按完工瞬时与开工所在时区独立归日（断更/离线不退回机器时区），仅真正到点完工写入近 14 天去重台账，取消/打断不记；`life_intent` 新增 `schedule` 五动作（`list` / `add_event` / `postpone` / `done` / `drop`，禁止改门槛）与 9 条面板路由；拓展五项：状态护栏自动暂挂/恢复、七日攒钱预测、周模板与单日覆写、重要日期只读聚合（租约/双周雅集/同行约定）、睡前复盘零惩罚顺延；`broadcastLife` 原子加 `travelGate`，出游自有资金门槛实时广播供 Journey 拦截；晨间摘要/到点提醒/睡前复盘走 `life.schedule` 延迟推送。\n- **单 44 荣誉展示柜与街坊珍藏角四档分层、自由换展与全链路排锁**：6 格荣誉柜与 3 格街坊珍藏角按普通/精品/臻品/大师四档分层（显式 8 项大师配方白名单，四档心情基线 +1/+1/+2/+3 与专属被动；一档子上限 +2、全柜封顶 +8；珍藏角独立封顶 +5/+6% 恢复；满柜「满柜烟火与远方」套装 +1 基线 / +4% 恢复 / +4% 灵感）；`life_item_use` 新增 `uncabinet` / `replace_id` 并扩展 `list`，支持自由换展、替换、撤下与候选分页，荣誉柜与旅行陈列角双向互斥，离家或停用同步归零；8 处出售/赠送/消耗/摆摊/陈列/串门礼/退摊入口按实例排锁，同 ID 冲突与退摊禁售不并堆不造物；雅集奖杯统一 `sourceId` 并隔离纪念品册/陈列角，永久结业索引三源合并；新增 `commitStateMutation` 草稿事务（落盘成功才提交广播）与老档迁移纠错；面板补齐中文四档徽章/单格收益/套装态/替换撤下与帮助，预算 OFF_18 15,246 / ON_23 19,393。\n\n### 兼容与预算\n- `ENV_PROMPT.md` 零改动（仍 3,004 字符 <= 3,010）；`describe.json` 随单 40 招贴参数与单 43 日程主题同步，工具数 15/18/21、20/23/26 不变，全目录 `26/26` 1:1 对齐。\n- 面板 `web/panel-3.7.0.js` 复制为 `web/panel-3.8.0.js`（保留旧版文件）；package.json 版本 / `webUiClient` / 中英描述与全部活跃测试引用同步至 `web/panel-3.8.0.js`。",
     "3.7.0": "### 新增：鱼市盘活九项（feat/life-market-revival，81fa5c1 / a329abd / 2a808f5c）\n- **双周雅集实物加分**：空气文本封顶 65 分；带 `referenceItemId` 提交街坊实物扣 1 份并 +15 分，bonus 封顶 15%，保本奖金不印钞；提交时先全仓精确查 ID，命中自产/锁柜/归档/售罄直接 `INVALID_REFERENCE_ITEM`，不回退按名扣同名街坊货，空白编号一律拒收。\n- **每周场次接本城真店**：单机逐字一致；Hub 按预告最低价给出真店槽位与精确 ID，消费打卡幂等，出门类真店按 outing 结算。\n- **街坊珍藏角**：客厅新增独立只读 3 格，购自街坊的精品/臻品手作每件使总心情基线 +1（封顶 +3），与 6 格荣誉柜分开计算，入角锁定不可转卖；离家（旅居/在途/房车/信箱）与荣誉柜同口径归零，快照、收礼、串门礼、小店、正餐、打卡与活动结算全部不泄漏心情。\n- **养宠优先街坊鲜货/手作**：有货优先消耗街坊货（`paid=0` 时亲密翻倍），无货回退自有资金。\n- **摆摊改价 `reprice`**：`life_stall` 新增 `action=\"reprice\"`，严格数值校验、精确名称优先，旧服裸 404 优雅降级，不自动重挂。\n- **降溢价**：`whaleListPrice` 与面板挂价算式的分母只扣交易税，结汇费由卖方承担、不再转嫁买方。\n- **低余额提示**：有鲸联券且有本城真店时，`marketVitalHint` 补精确 ID 线索。\n- **买后即自用 `use_now`**：`life_buy` 新增可选 `use_now`；小店 craft 回执返回 `workOutputId`。\n- **平准基金退回自动放行（Item 136）**：`market.buyback_returned` 事件自动把实物退回库存，不写鲸账，重复事件幂等；损坏快照下差额 = 份数 − 实退，不与 `unreturnable` 双计；鲸摊 409 终态不盲退，只清展示缓存，等退回事件按权威数量结清。\n- **盲审修复**：单件扣完立即移除、保存重载后不复活；多商品真店的预告最低价与购买 ID 一致。\n\n### 新增与优化：面板中文化与帮助（cb1a201 / 16ad9d2 / 6e2a26d）\n- **枚举中文化**：风格画像 4 维 15 个枚举以及爱好 / 双周雅集赛道 / 每日创作配额 / 水印等枚举全量走中文兜底，选项与回显无裸英文代码，提交仍保留原 value；本周场次票价按币种显示（鲸联券为「N鲸」）。\n- **标题帮助弹窗**：帮助词典覆盖 6 主导航的主要卡片，标题带「？」按钮与弹窗键盘交互，只读卡片无写操作按钮。\n- **窄屏与杂项**：收紧窄屏布局，IPC 提示词中心预览本地化，移除失效映射；补充清档与水印测试；面板路径与陪伴帮助文案对齐。\n\n### 兼容与预算\n- `ENV_PROMPT.md` 零改动（仍 3,004 字符 <= 3,010）；`describe.json` 仅随鱼市盘活补充 `use_now`、`referenceItemId` 与 `reprice` 参数，零新增工具。\n- 面板 `web/panel-3.6.1.js` 升为 `web/panel-3.7.0.js`，package.json 版本 / `webUiClient` / 中英描述与全部测试引用同步。",
     "3.6.1": "### 新增与修复\n- **旅行洗浴票据启动洗澡读条（Item 131）**：`applySpend` 的 `amount=0 + act` 启动票据白名单从仅 `nap` 扩到 `nap|wash`；`wash` 走 `applyAct(state, 'wash', now, ctx)` 起 30 分钟洗澡活动条并沿用原精力 +6 与缓慢回精，拒绝文案按「小憩一会 / 洗澡」区分；住店态洗浴票清掉瞬态 `atSpot/onWay` 再入 `applyAct`，防 `journey-public` 未刷新时误触 `SPOT_BLOCKED_ACTS`。\n- **二期大 DLC 默认开启与一次性爱好引导（Item 134）**：`LIFE_DEFAULTS().dlcCompanionEnabled` 由 false 改 true（配置 JSDoc 与 `dlc-companion.ts` 注释同步）；新增 `maybePushHobbyIntro` 仅在醒着空闲、尚未试过任一爱好/赛事且未发过 `hobby:intro` 时发一条 `life.hobby_venues` debounce 引导（6 大爱好 + 本周本城场次 + `life_hobby_act` 入口），`deferredRender` 重算开关/代次/清档/已试/睡眠/忙碌与 `notify === 'off'`，`market` attempt 幂等、发过即 `nagged`，关开 DLC 重开时同入口补发；`tick` 与开关切回路径都挂接。\n- **兼容与预算**：`ENV_PROMPT.md` 零改动（仍 3,004 字符 <= 3,010），`describe.json` 零新增工具；面板 `web/panel-3.6.0.js` 升为 `web/panel-3.6.1.js`，package.json 版本 / `webUiClient` / 中英描述与全部测试引用同步。",
     "3.5.1": "### 修复与兼容\n- **摆摊实扣库存（Bug-4，P1）**：`use_pantry:false` 不再误跳过工坊作品仓、成品菜与随身特产；作品仓与特产改按锁定实例 ID 直扣，规范名/别名改写不再导致静默 0 扣货；`consumeCookedDish` 新增 `strictMatch` 避免错扣无关菜品；Hub 与非 Hub 共用原子扣减助手，实扣必须等于计划，不足立即回滚并撤回已建城服摊位；作品仓批次跨 await 后重解析，杜绝陈旧引用。\n- **鱼塘满期误推起塘提醒（Bug-5，P2）**：抽出 `isAutoHarvestFishPen` 共用谓词收口原有 4 处并补齐 5 处漏口；满期清水育珠蚌（持续产珠）不再误报熟货待收、不再诱导无参批量起塘，`life.who` 与 `readyHarvestCount` 只统计真正可自动起塘的鱼塘，48h 产珠与单栏手动起塘不受影响。\n- **自然醒后睡眠前缀滞留（Bug-6，P2）**：自然醒通过 `life.handoff` 挂 piggyback 实时清醒覆盖，渲染时惰性复核（再次入睡或档案清理即作废），不主动报站、旧宿主不回落 `pushEvent`；`life.state` 睡眠强命令句附醒点过期边界。兼容剩余参数 `(...args)` 的 `pushDeferred` 宿主。\n- 静态 `ENV_PROMPT.md` 与 `describe.json` 零改动（3,004 字符仍满足 <= 3,010 门禁），无新增工具、事件类型或配置项。",

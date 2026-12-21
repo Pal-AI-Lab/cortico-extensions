@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-life-details",
-  "version": "0.7.10",
+  "version": "0.8.1",
   "describe": {
     "tools": [
       {
         "name": "life_details_weather",
-        "description": "查当前地点今天、明天和昨天的天气详情：天气、最高/最低温、当前温度、体感、降水。位置没设置或天气在设置里关掉时无法查，位置没设置会提示怎么设置。",
+        "description": "查当前地点今天、明天和昨天的天气详情，含接下来几小时、日出日落和紫外线。位置没设置时提示设置办法；天气关闭或离线模式时不提供此工具。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -22,7 +22,7 @@
       },
       {
         "name": "life_details_location",
-        "description": "看现在设置的天气位置（省、市、区县）和查到的地点；没设置时返回设置办法。",
+        "description": "看当前天气位置（省、市、区县）和查到的地点；没设置时返回设置办法。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -38,7 +38,7 @@
       },
       {
         "name": "life_details_set_location",
-        "description": "改天气位置。可给省、市、区县中的任意一个或多个，越具体越准；先查证，找不到就不改。",
+        "description": "改天气位置，可给省、市、区县中任意一个或多个，越具体越准；先查证，找不到就不改。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -67,7 +67,7 @@
       },
       {
         "name": "life_details_agreement_add",
-        "description": "记一条约定。一次性用 at（本地时间 YYYY-MM-DD HH:mm）或 onceWindow（日期范围加每天随机时间段；dailyStart/dailyEnd 可省略，默认 08:00–23:00；dailyStart 晚于 dailyEnd 表示跨午夜）；重复用 repeat：period 为 daily/weekly/monthly/yearly（yearly 是纪念日），time 是本地 HH:mm，或 window 是每天随机时间段（start/end 可省略，默认 08:00–23:00；start 晚于 end 表示跨午夜，例如 23:00–01:00）；weekly 给 weekdays（1=周一…7=周日），monthly 给 dayOfMonth，yearly 给 month 和 day。ends 可选 until（YYYY-MM-DD，含当天）和 count（按约定发生的次数算）。reminder 可选 leadMinutes（提前分钟数组，默认 [1]）、atTime（当天固定本地时间 HH:mm）和 level（light/standard/strong，默认 standard）；最晚的一段作为主提醒。所有日期时间按部署本地时间；小时可只写一位，例如 8:00 或 08:00，保存时统一成 HH:mm。",
+        "description": "记一条约定（一次性、重复或纪念日）。at、onceWindow、repeat 三选一；reminder 控制提前分钟、当天固定时间和提醒级别；ends 可选结束。日期时间按部署本地时间，小时可只写一位（8:00 与 08:00 等价）。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -131,7 +131,16 @@
                     "weekly",
                     "monthly",
                     "yearly"
-                  ]
+                  ],
+                  "description": "yearly 是纪念日。"
+                },
+                "calendar": {
+                  "type": "string",
+                  "enum": [
+                    "solar",
+                    "lunar"
+                  ],
+                  "description": "yearly 时可选：公历（默认）或农历生日/纪念日。"
                 },
                 "time": {
                   "type": "string",
@@ -157,22 +166,26 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 7
-                  }
+                  },
+                  "description": "1=周一…7=周日；weekly 时用。"
                 },
                 "dayOfMonth": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 31
+                  "maximum": 31,
+                  "description": "monthly 时用，1–31。"
                 },
                 "month": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 12
+                  "maximum": 12,
+                  "description": "yearly 时用。"
                 },
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 31
+                  "maximum": 31,
+                  "description": "yearly 时用。"
                 }
               }
             },
@@ -230,6 +243,29 @@
         }
       },
       {
+        "name": "life_details_upcoming",
+        "description": "看接下来几天有哪些约定，以及已发出但还没确认的提醒。随机时间不返回；一次性窗口在到点提醒前不列出。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 31,
+              "description": "看接下来多少天（含今天），默认 2。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "看接下来几天有哪些约定和待确认提醒。",
+          "en": "Shows upcoming agreements and reminders awaiting confirmation."
+        }
+      },
+      {
         "name": "life_details_agreement_list",
         "description": "看约定（一次性、重复、纪念日）、来源、结束条件和提醒级别；随机窗口抽到的具体时间不返回。",
         "parameters": {
@@ -247,7 +283,7 @@
       },
       {
         "name": "life_details_agreement_update",
-        "description": "修改已有约定。可改 title、origin、at、onceWindow、repeat、reminder、ends；id 必填。onceWindow 的每天时段和 repeat.window 的 start/end 可以省略，默认 08:00–23:00；开始晚于结束表示跨午夜。小时可只写一位，例如 8:00 或 08:00，保存时统一成 HH:mm。reminder 可只给 leadMinutes（提前分钟数组，默认 [1]）、atTime（当天固定本地 HH:mm）、level（light/standard/strong）或 clearAtTime（true 取消当天固定时间），也可一起给；改 leadMinutes、atTime 或 clearAtTime 会重置这一条的提醒状态，只改 level 不清。改 at、onceWindow 或 repeat 会从此刻重新开始这一条，原来的提醒记录清掉；只改标题、级别或结束条件不清。把 origin 从 bot 改为 human 时，若未同时指定 reminder.level，原来的轻提醒会升为标准提醒。",
+        "description": "修改已有约定，id 必填；可改 title、origin、at、onceWindow、repeat、reminder、ends。改 leadMinutes、atTime 或 clearAtTime 只重排未发出的提前提醒，不清除完成/确认/取消记录，也不重发已发提醒；改 level 或来源会按新级别重排待发追催。改 at、onceWindow 或 repeat 会从此刻重新开始并清掉旧记录；只改标题、级别、来源或结束条件不清。origin 从 bot 改为 human 且没指定 level 时，轻提醒升为标准；从 human 改为 bot 时降为轻提醒并停止待发追催。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -310,7 +346,16 @@
                     "weekly",
                     "monthly",
                     "yearly"
-                  ]
+                  ],
+                  "description": "yearly 是纪念日。"
+                },
+                "calendar": {
+                  "type": "string",
+                  "enum": [
+                    "solar",
+                    "lunar"
+                  ],
+                  "description": "yearly 时可选：公历（默认）或农历生日/纪念日。"
                 },
                 "time": {
                   "type": "string"
@@ -335,22 +380,26 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 7
-                  }
+                  },
+                  "description": "1=周一…7=周日；weekly 时用。"
                 },
                 "dayOfMonth": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 31
+                  "maximum": 31,
+                  "description": "monthly 时用，1–31。"
                 },
                 "month": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 12
+                  "maximum": 12,
+                  "description": "yearly 时用。"
                 },
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 31
+                  "maximum": 31,
+                  "description": "yearly 时用。"
                 }
               }
             },
@@ -411,7 +460,7 @@
       },
       {
         "name": "life_details_agreement_complete",
-        "description": "完成一次约定；用户说已经做完、或你实际完成任务后用，不要用它代替“看到提醒”的确认，也不要用它代替“不要这次提醒”的取消。重复约定只完成本次，接下来的照常。occurrence 是重复约定本次日期（YYYY-MM-DD）；跨午夜按开始日期；不给时取最近一次已发提醒，还没有已发提醒就取下一次待发。",
+        "description": "完成一次约定；用户说做完了或你实际完成后用，不要代替“看到提醒”的确认或“不要这次提醒”的取消。重复约定只完成本次。occurrence 是本次日期（YYYY-MM-DD），跨午夜按开始日期；不给时取最近一次已发提醒（包括已确认、已取消或已完成的），这次已经完成会返回提示、不会改下一次；还没有已发提醒就取下一次待发。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -461,7 +510,7 @@
       },
       {
         "name": "life_details_agreement_reject",
-        "description": "桌宠因语境不合适拒绝本次提醒，并另定下一次提醒时间；人类不要这次提醒时用取消本次。只对本次生效，原来的重复规则不变；未给 occurrence 时取最近一次已发出的提醒；窗口约定里 next 必须落在本次窗口内。",
+        "description": "桌宠因语境不合适拒绝本次提醒并另定下一次（这次还没发出的其他提醒会被取消）；只对本次生效，重复规则不变；未给 occurrence 时取最近一次已发提醒；窗口约定的 next 必须落在本次窗口内。人类不要这次提醒时用取消本次。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -493,7 +542,7 @@
       },
       {
         "name": "life_details_agreement_cancel_reminder",
-        "description": "人类表示不要这次提醒时取消本次提醒（不删除约定）；只是看到了用确认，语境不合适或想换时间用拒绝另定。只对本次生效，下一次照常；未给 occurrence 时取最近一次已发提醒，还没发过提醒时要传 occurrence 指定哪一次。",
+        "description": "人类表示不要这次提醒时取消本次（不删除约定）；只是看到了用确认。只对本次生效，下一次照常；未给 occurrence 时取最近一次已发提醒，还没发过提醒时要传 occurrence。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -547,7 +596,7 @@
       },
       {
         "name": "life_details_agreement_snooze",
-        "description": "用户要求稍后再提醒时调用；取消这次之后尚未发出的后续提醒，并在指定分钟后再提醒一次（1 到 1440 分钟）；未给 occurrence 时取最近一次已发出的提醒。",
+        "description": "用户要求稍后再提醒时调用；取消这次之后尚未发出的后续提醒（包括还没发出的主提醒），并在指定分钟后再提醒一次（1 到 1440 分钟）；未给 occurrence 时取最近一次已发出的提醒。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -575,8 +624,8 @@
           "act"
         ],
         "summary": {
-          "zh": "稍后提醒一次（5/10/15 分钟）。",
-          "en": "Snoozes a reminder for 5, 10, or 15 minutes."
+          "zh": "稍后提醒一次（1～1440 分钟）。",
+          "en": "Snoozes a reminder for 1 to 1440 minutes."
         }
       }
     ],
@@ -603,11 +652,14 @@
         "key": "worlds.life-details.envPrompt",
         "title": "生活细节 · 环境提示词",
         "role": "envPrompt",
-        "content": "位置：{{lifeDetails.location}}\n\n这是「生活细节」World：帮你记住带时间的一次性、重复和纪念日约定，到点提醒；天气和位置按需查询，位置没设置时直接给设置办法，不要只说还没设置。\n\n约定由你自己建立，不先征求同意。只记带时间或时间范围的事；模糊时间由你选窗口，没说频率、次数或结束条件就按最小理解记一次。随机窗口抽到的具体时间在提醒前不要猜、不要告诉用户；错过的提醒会补。\n\n提醒分轻重：人类明确要求或双方正式约定的，用标准提醒；只有用户明确要求“一定要提醒到/更醒目”时才用强提醒；你自己主动惦记的小事（比如记得对方提过想吃草莓蛋糕）用轻提醒，不追催，也不进待确认提醒。\n\n收到提醒事件时把约定和时间告诉用户。用户说“知道了/看到了”就确认这次；说“稍后”就稍后再提醒；说“已经做了/做完了”，或者你实际完成任务后，就标记本次完成；说“不要这次提醒”就取消本次；语境不合适或想换时间就拒绝并另定。只表示看到时不要标记完成。你自己新建的约定默认不主动提起，只有工具回执明确要求时，才在当轮简短说一句。天气和位置只以工具结果为准，不编造。\n"
+        "content": "位置：{{lifeDetails.location}}\n\n这是「生活细节」World：帮你记住带时间的一次性、重复和纪念日约定，到点提醒；天气和位置按需查询，位置没设置时直接给设置办法，不要只说还没设置。\n\n约定由你自己建立，不先征求同意。只记带时间或时间范围的事；模糊时间由你选窗口，没说频率、次数或结束条件就按最小理解记一次。随机窗口抽到的具体时间在提醒前不要猜、不要告诉用户；错过的提醒会补。\n\n提醒分轻重：人类明确要求或双方正式约定的，用标准提醒；只有用户明确要求“一定要提醒到/更醒目”时才用强提醒；你自己主动惦记的小事（比如记得对方提过想吃草莓蛋糕）用轻提醒，不追催，也不进待确认提醒。\n\n收到提醒事件时把约定和时间告诉用户。用户说“知道了/看到了”就确认这次；说“稍后”就稍后再提醒；说“已经做了/做完了”，或者你实际完成任务后，就标记本次完成；说“不要这次提醒”就取消本次；语境不合适或想换时间就拒绝并另定。只表示看到时不要标记完成。你自己新建的约定是否在当轮提起，以工具回执为准。天气和位置只以工具结果为准，不编造。\n"
       }
     ]
   },
   "changelog": {
+    "0.8.1": "- 界面视觉升级：整体改成更温暖的「手账」风格，同时继续使用宿主的主题变量和明暗配色。\n- 首页：封面改成贴纸/相片式卡片；顶部按钮加入图标；日期和地点加入线性图标；统计卡改为带分类配色、图标和微动效的卡片。\n- 天气：加入天气状态图标（晴/云/雨/雪/雷/雾等），日出、日落和紫外线改为信息胶囊，逐小时预报改为可横向滚动的卡片，建议和来源采用更清晰的层级。\n- 日历：月份切换和回到今天改为胶囊按钮；星期行、日期格、今天标记、农历/节气、条目胶囊、图例和空状态重新排版。\n- 约定：列表项改为卡片式；加入类型色点、状态徽章和图标按钮；提醒级别选择器收成小胶囊；编辑抽屉增加分区标题、双列日期/时间布局、圆形星期选择器。\n- 数据与地点：新增统一的顶部横幅和章节图标；数据统计复用新的统计卡；备份、隐私和地点信息改为更易扫读的卡片/列表；编辑和操作按钮统一样式。\n- 其余：增加细焦点环、按钮/输入过渡和 `prefers-reduced-motion` 处理；窄屏下自动收束按钮、卡片和约定行。\n- 修复自描述缺少环境提示词：本地 `describe` 改用官方 `exportDescribe`，`describe.json` 补上 `prompts` 段，并补 manifest 测试。",
+    "0.8.0": "- 数据与生命周期：\n  - 保留策略改为清理“已完成，或者已发送且不再有后续提醒”的旧 occurrence；尚未到点、还有未发提醒或待发投递的保留。\n  - 新增「数据」面板：本机数据统计、导出 JSON 备份、导入备份；导入会校验并清空待发送提醒，页面和状态文件都有容量限制。\n  - 人类操作事件（新建、编辑、切换级别、确认、稍后、完成、删除等）先落盘，推送失败按 60 秒重试并用 `actionId` 查重。\n  - 新增离线模式：不请求 Open-Meteo；中国省市区仍用本机离线数据解析，海外城市和天气不可用。\n  - “今天”统计按当天全部约定计算（含每天重复；不含一次性窗口，避免透露随机日期）。\n  - 一次性约定的提醒时间可在提醒发出后继续修改；更新时没有实际变化的日程不再重置提醒记录。\n- 工具与模型协作：\n  - 新增 `life_details_upcoming` 查看待确认提醒和接下来几天约定。\n  - 天气关闭或离线模式下不向模型提供天气工具；天气关闭时也隐藏位置工具。\n  - 提醒文本对跨午夜约定写出本次日期；工具接受其结束日期作为 occurrence。\n  - 精确重复的约定会被拒绝；Bot 来源每天最多新建 10 条（可在设置里改）；`announceCreated` 默认打开；精简工具描述。\n- 界面与领域覆盖：\n  - 新增「约定」面板：全量列表、搜索、状态筛选、编辑、完成和删除；支持编辑标题、日程、提醒计划、结束条件，年度规则可选农历。\n  - 日历页移除重复约定/纪念日双栏，聚焦天气、待确认提醒和月历；日历格和顶部显示农历、节气、传统节日及休/班标记。\n  - 支持农历年度纪念日；使用 `chinese-days` 计算农历、节气、传统节日、法定节假日/调休。\n  - 天气增加接下来最多 8 小时、日出日落和紫外线；页面天气卡同步展示。\n- 工程与发布：\n  - 新增本地 `pnpm describe` / `pnpm check` 脚本和 GitHub Actions CI；重新构建 WebUI。\n  - 配置默认值和范围常量集中；补充农历、DST、导入、天气、约定面板等回归测试。\n  - 运行时依赖新增 `chinese-days`（MIT）。",
+    "0.7.11": "- 没有传 occurrence 的完成工具只解析最近一次已发出的提醒（包括已确认、已取消或已完成的）；这次已经完成会报错，不再跳到下一次把未来的约定标成完成。日历页的“完成本次”同样生效。\n- 把 human 约定只改 `origin` 回 `bot` 时，会立刻降为轻提醒并取消还没发出的追催。\n- 改 `leadMinutes`、`atTime` 或 `clearAtTime` 只重排还没发出的提前提醒，保留完成、确认和取消记录，也不会重发已经发过的提醒；只有改 `at`、`onceWindow` 或 `repeat` 才从此刻重新开始并清空旧状态。\n- 在提前提醒上稍后或拒绝另定时，会取消本次还没发出的主提醒和其他提醒，只保留新定的时间。\n- 天气刷新失败时丢弃旧天气并直接显示失败原因，不再把旧数据当作当前天气；页面和天气灯同步显示错误。\n- 天气回执遇到当前降水字段缺失时写“现在降水未知”，不再写成“现在没有降水”。\n- 稍后提醒的工具简介改为 1～1440 分钟，和实际能力一致（同步更新 `describe.json`）。",
     "0.7.10": "- 稍后提醒支持自定义 1～1440 分钟（最多一天），工具和日历页的待确认提醒都能用；页面保留 5、10、15 分钟快捷按钮。\n- npm 关键词补上 `cortico`，和市场里其他 World 保持一致。",
     "0.7.9": "- 日历页的“快速新建”增加“每天 / 每周几 / 每月”重复选项：选择重复时按所选时间固定提醒，不用填日期，重复约定一直有效到删除；随机窗口、结束条件和编辑仍由桌宠用工具处理。\n- 强提醒追催间隔和次数的代码兜底值改为与设置默认值一致的 10 分钟、2 次。\n- 日历页操作（快速新建、确认、稍后、完成、删除等）的通知推送失败时，操作仍以已保存为准，只记录警告，不再让页面误报操作失败。\n- 修正快速新建重复约定时的事件文案，不再把重复约定写成“一次性约定”。",
     "0.7.8": "- 给 World 面板补上状态灯：天气灯显示天气关闭、缺位置、加载中、在线或错误；提醒灯显示已记录约定数量，状态载入/保存失败时显示错误。",
