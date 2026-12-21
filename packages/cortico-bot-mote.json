@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "name": "cortico-bot-mote",
+  "version": "1.0.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "mote_remember",
+        "description": "记录当前现场可见群友的群友卡：首选称呼(name，仅本人明确指定)、代号/外号(alias)、印象/擅长(trait)、喜好/习惯(preference)、近况/在忙(recent，14天自动淡忘)或梗与名场面(joke)。多值字段支持逗号一次记多项；须源自可见非Bot消息 mX，严禁将网络定型文、复制粘贴长段玩梗、发癫/角色扮演台词或反话记为 preference/trait/name（经典群梗可记 joke，一次性玩梗跳过），严禁记真实隐私，每轮至多记两笔。回复工具会立即结束本轮；要记住信息须先调用本工具（或与回复并行调用），未收到保存成功回执前不得声称已记住。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "turn",
+            "person",
+            "kind",
+            "value",
+            "evidence"
+          ],
+          "properties": {
+            "turn": {
+              "type": "string",
+              "maxLength": 128,
+              "description": "现场头的 turn"
+            },
+            "person": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9._:-]{1,48}$",
+              "description": "目标群友编号（如 p1、p3）"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "name",
+                "alias",
+                "trait",
+                "preference",
+                "recent",
+                "joke"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "description": "简短短语（name/alias 须在证据句字面出现；其余栏位可据证据句简短归纳，支持逗号分隔多项）"
+            },
+            "evidence": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9._:-]{1,48}$",
+              "description": "当前现场中支撑该记录的消息编号"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "凭当前现场的有效消息更新群友卡；每轮至多两笔。称呼须本人指定，匿名复读、共号和受保护的伙伴不写普通卡。",
+          "en": "Updates a local card from eligible scene evidence, up to twice per turn. Names require self-identification. Anonymous repeats, shared accounts and protected partners are excluded."
+        }
+      },
+      {
+        "name": "mote_cherish",
+        "description": "只引用本轮触发者本人原话。trust=明确托付；keepsake=你参与的珍贵共同经历；preference=本人稳定偏好原话。原文自动保留，只填简短摘要。不得与发送同批。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "turn",
+            "evidence",
+            "kind",
+            "summary"
+          ],
+          "properties": {
+            "turn": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "trust",
+                "keepsake",
+                "preference"
+              ]
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 320
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "仅在可信独立对话中用绑定伙伴的完整原话保存托付、共同经历或长期偏好。确认前先提交。",
+          "en": "Commits a request, shared moment or stable preference from a bound partner’s direct evidence before confirmation in an isolated turn."
+        }
+      },
+      {
+        "name": "mote_recall",
+        "description": "按话题查询本轮可用的伙伴记忆摘要。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "turn",
+            "query"
+          ],
+          "properties": {
+            "turn": {
+              "type": "string"
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "仅在独立对话中查询当前受众有权看到的至多三条伙伴摘要。",
+          "en": "Finds up to three relevant partner summaries permitted for the current isolated audience."
+        }
+      }
+    ],
+    "bot": {
+      "worlds": [],
+      "memory": {
+        "name": "Mote",
+        "form": {
+          "zh": "部署 SQLite 保存 240 字场景卡、群内词典、可选联系人、手动绑定、分级共享资料、伙伴珍藏和证据。附件单独存放。",
+          "en": "Deployment SQLite stores 240-character local cards, glossaries, optional contacts, manual bindings, scoped details and partner memories with evidence. Attachments are separate."
+        }
+      }
+    }
+  },
+  "changelog": {
+    "1.0.0": "- **多人格卡管理与编辑台（`Persona → 人格卡`）**：以独立 `persona.md` 作为唯一人格正文源，严格分离管理信息与模型提示词，所有角色共享现有记忆体系；移除原空置的「对话规则」页签（收敛为四页签 `聊天接入 | 人格卡 | 配置 | 工具表`），保留内置只读 3 行基础安全与记忆工具底线（`persona/PREFIX.md`，卡片已含同文时自动去重）。\n- **三种创建方式与无损编辑**：默认提供本地规则拼装、零模型调用的「快速创建」，附原创中性出厂模板「白纸」（`DEFAULT_CARD.md`）与空白人格卡（启用空卡前二次确认）；支持分区（ATX `#`–`######` 与中文 `【标题】`、忽略代码伪标题、增删重排复制与子板块保护）、全文（撤销/重做、查找、统计）与注入预览（不含动态 World、实时工具与私人记忆）三视图无损编辑。\n- **立绘与便携 PNG 人格卡**：支持本地上传立绘、剥离隐私元数据（EXIF/GPS/XMP）、保留透明通道裁切 256×256 方形头像；支持 UTF-8 Markdown 与微尘原生 PNG 人格卡（`cortico.mote.card` `iTXt`，兼容读取旧 `cortico-mote-role-card`）导入导出，提供全文预览与自定义导出名 `shareName`；导入始终新建未启用卡。\n- **热切换、冲突保护与旧版迁移**：启用或修改当前人格卡后，`promptEpoch` 失效旧温槽并阻断迟到回写，在途回复保持启动快照；编辑未启用卡或仅改管理元数据不失效缓存。保存时检测磁盘 `persona.md` 外部编辑冲突并提供四选一处理；索引损坏时先抢救卡片并暂停发言（`pendingActivation`）待你确认。升级旧实例时幂等无损迁移自定义 `PREFIX.md` 并保留原件作备份。\n- **正式版配对与撤回联动**：默认与 `cortico-world-qq-mote` `1.0.0` 零配置启用独立对话与群友卡，兼容 `0.10.x` 与 `0.9.0`；收到 `invalidate-message` 撤回通知后自动暂停关联群友卡事实、联系人提取项与伙伴证据，支持脱离前「转为独立资料」。\n- **跨群绑定、记忆判断与时区**：同一登录账号的共号伙伴与联系人跨群统一绑定；放宽 `mote_cherish` 与 `mote_remember` 语义判断（保留身份、权限、防注入与防冒用核验）；修复独立对话丢失附件说明行（含 GIF 四帧提示）、群聊嘱托注入盲区与 `externalId` 群号匹配；现场按实例时区展示日期、跨日完整日期与夏令时 UTC 偏移，默认开启短时温槽（`warmSlot: true`）并按需申请历史代号。\n- **UI 精修**：修复创建按钮样式缺失、编辑页操作栏收敛为低干扰图标+简短说明、修复右侧栏宽度与边框、「更多」菜单支持互斥展开及空白/Esc 自动收起，全量词条统一为「人格卡」。\n\nFirst stable release (`1.0.0`): adds the 4-tab Markdown Persona Card editor (Quick create, neutral “Blank Sheet” template, lossless section/full/preview views, avatar cropping, Markdown/native PNG card import-export, built-in 3-line safety baseline dedup), hot switching with conflict & recovery guards, idempotent legacy `PREFIX.md` migration, recall suspension via `invalidate-message`, cross-group bindings, attachment line restoration and timezone-aware scenes. See [README_en.md](README_en.md).",
+    "0.9.0": "- **升级前停写备份**。v8 可直升 SQLite v10，备份名为 `mote.sqlite.pre-v9.bak`；v9 使用 `mote.sqlite.pre-v10.bak`。旧聚合卡先留待本地核对。回退须配套恢复旧库和旧包。\n- 新增「聊天接入」与联系人面板。`mote.contacts.enabled` 默认关闭，可独立于伙伴功能启用。手动关联多个入口，群友卡保留各自范围。每人可手选 8 项、合计 240 字共享资料。\n- 伙伴可明确托付，Coo 也能珍藏共同经历。先保存再确认，可查看证据、修改可见范围或封存。来源撤权后旧历史、工具和在途提议失效。\n- 普通主会话按可识别的对话续接，默认 12 轮、8,000 估算 Token。`per-account` 下私聊新增内容只写原私聊。\n- 新装微尘和 QQ Mote 0.10.0，首次连接且双方均无记录时自动启用群友卡。已有资料、换账号或更换扩展时，在「聊天接入」核对权限。\n- 对话名册只显示代号和昵称。第三方 Bot 和共号不凭账号调用个人伙伴资料。\n- 本机群聊动态可单独核对原轮次的授权和受理记录，编辑群友卡后仍能查看对应详情。\n- 支持 `meta.chat` 与 `chat-turn/1`，保留旧 v2。随包提供双语契约和 [17 个固定版本的兼容报告](compatibility.md)。\n\nBack up before upgrading to SQLite v10. Contacts, partner keepsakes and source permissions are managed separately. Existing v2 Worlds remain supported. See the [English upgrade guide](README_en.md).",
+    "0.8.0": "- **复读不作个人证据**：匿名复读只供理解群聊话题。实时对话和后台消化都排除复读证据；混合批次中，仅出现在复读里的说法不能写入群内词典、群友卡或伙伴档案。已有记忆保留。\n- **一次自动续接**：向已授权的 World 声明 `followup` 能力。搭配微尘 QQ 0.9.0 时，群友单独呼叫后可以补图或补问一次。自动续接轮不提供 `mote_remember`，也不能提交写卡提议。",
+    "0.7.7": "- **可信来源**：单 Core 握手时即检查 `mote.sceneSources`。使用微尘 QQ 时，需将 `qqmote` 加入可信来源并重启 Bot；关闭记忆时也要授权。\n- **面板随宿主主题显示**：群友卡和词典标出当前群，窄屏下编辑按钮紧跟名称。词条和可编辑的伙伴细节从编辑器删除。按 Esc 可逐层退出，焦点回到原操作处。\n- **群友卡**：清空前按实际来源和范围显示总数。AI 核查回读时保留手填内容，撤销预填或改回原值后解除未保存提醒。\n- **词典与伙伴**：满库改名保留原词条的成员关联；保存遇到版本冲突时保留草稿。伙伴细节的跨群共享只对同一来源的群聊生效，私聊按原会话核对。\n- 后台消化不再占用实时对话名额。清空、撤权或卸载后丢弃过期的消化结果；模型输出不完整或格式错误时，保留待处理记录。\n- 临时会话排除已隐藏 World 的环境提示。区分生成截断和主动沉默，截断后丢弃该轮缓存。修复普通主会话保留短期上下文时第二轮起无法发言的问题。",
+    "0.7.6": "- **表情包 AI 打标协议支持目录背景与占位描述拦截**：\n  - `mote-fork` 协议 `op: 'tag-stickers'` 扩展每个条目可选携带 `folder`（<=24 字）与 `folderDesc`（<=80 字），自动将角色形象或用途说明拼入单图提示词，提升角色类表情包的标签与描述准确度。\n  - 新增占位描述拦截过滤，自动丢弃返回中包含「附件已省略 / 无法读取 / 未加载」等异常占位的条目，避免因模型附件上限漏图而污染图库记录。",
+    "0.7.5": "- **摘要镜像表（`schema v8`）与 `op: 'sync-digests'` 零 Token 协议**：\n  - `mote.sqlite` 升级至 `schema v8`，新增 14 天滚动保留的 `digests` 摘要镜像表（单群上限 40 段），支持 `op: 'sync-digests'` 接收 World 侧近期摘要同步以及后台 `op: 'digest'` 实时落盘。\n- **群友卡与伙伴档案拆分「AI 添加」与「AI 核查」**：\n  - **新增「AI 添加」（`enrichCard` / `enrichPartner`）**：从近期群聊摘要与群内词典中查找尚未记录的新描述，严格校验 `sourceId` 零编造且绝不暴露真实群号进模型；群友卡弹窗支持直接预填、显示出处预览与一键「撤销预填」，保存时经 `evidenceHints` 落盘真实出处；伙伴档案页支持带勾选框的跨群候选预览与一键「确认添加」（跨 ≥2 群自动标为跨群共享）。\n  - **「AI 整理」更名为「AI 核查」并接入旁证库**：群友卡、伙伴档案与批量入口统一更名为「AI 核查 / 批量核查」，在原 1:N 证据基础上额外引入匹配的词典与摘要旁证池（`gX` / `dX`），专门确认已有描述的事实依据与清理错配项。",
+    "0.7.4": "- **`observedName` 群名片索引召回与 `schema v7` 自动回填**：\n  - `MemberStore` 在保存群友卡与后台消化刷新群名片时，将 ≥2 字符、非占位词的 `observedName` 去重纳入 `aliases` 检索索引（同群重名继续由 SQL 自动判歧义拦截，避免误召回）；升级至 `schema v7` 时自动为存量老卡无损回填索引。\n  - `recall.ts` 在无自报 `name` 但有 `observedName` 时输出 `\"群名片\"` 字段，修复离线/窗口外群友被直呼群名片（如 `127`）时未注入角色卡的问题。\n- **伙伴与群内词典详页升级为全站统一宽双栏档案卡**：\n  - 伙伴「关系与身份」、伙伴「细节」与群内词典「词条」抽屉全面升级为顶部 Hero（头像、状态胶囊、容量进度条）+ 左栏分组表单 + 右栏 Aside（已有群速选、最近唤醒一键填入、1:N 证据时间线与清理折叠区）+ 粘底操作栏。\n- **伙伴档案新增「AI 核实整理」（`tidyPartner`）**：\n  - 伙伴细节区右上角新增「AI 核实整理」按钮与原地脉冲进度条，仅审校未锁定且非共同约定的 `preference`/`joke` 细节，严格校验 `evIds` 零编造门禁（合并 ≥2 个群的真实证据时自动升格为同来源跨群共享，绝不泄漏真实群号进模型），永不修改身份、简介与锁定项。\n- **共号与第三方 Bot 卡自动记录策略解耦**：\n  - 拆分 `isSpecialAccount` 与 `isAutoMemoryLocked`，新增 `allowAutoMemory?: boolean`：第三方共号（`shared`）在 World 侧剥离 Bot 发言后默认放行真人自动记录（卡内提供可随时取消的暂停开关）；第三方 Bot（`bot`）默认不自动记录，支持在卡内勾选「允许自动记录此 Bot 档案」逐卡放行。",
+    "0.7.3": "- **1 事实 : N 证据解耦、零机器前缀与第三方 QQ 溯源**：\n  - `Fact` 新增结构化 `evidences[]`（每条事实最多挂载 4 条去重证据，近重复事实自动合并证据），彻底剥离 `digest-xxx:` / `turn:` 机器前缀，仅保留真实发言时间；当证据出自第三方转述时在本地管理面标注 `转述：昵称 (QQ号)`（严禁进入 LLM 上下文）。\n  - `splitList` 与 WebUI 编辑框升级为括号感知拆分，避免括号内逗号/顿号造成半括号断片；右侧证据列表增加定高内滚动（`max-height: 380px`），不再把弹窗拉长。\n  - 后台 `digest` 注入参与者已有卡只读摘要防重复提取、按行头时间还原真实发言时间戳并校验 `selfStated` 发言人归属，杜绝跨人错配。\n- **近况相对日期锚定与分层短 TTL**：\n  - `今天/明天/后天/昨晚` 等精确相对时间确定性改写为 `M/D(周X)` 并在目标日次日凌晨 `04:00` 自动过期；`过几天/这周` 自动挂 `[M/D提及]` + 5 天 TTL，`下周` + 10 天 TTL，持续性近况沿用 14 天。\n- **老卡双轨清洗与 AI 整理**：\n  - 数据库升级至 `schema v6`（自动 `VACUUM INTO mote.sqlite.v5.bak` 并在数据页暴露清理项），零 Token 自动剥离历史机器前缀、从 `digest-<unixSec>` 还原真实发言时间、拼回相邻断括号残片并锚定旧近况。\n  - 群友卡管理面新增单卡「AI 整理」（不关弹窗、原地刷入表单与证据区）及列表「整理老卡」（筛选事实 ≥ 5 条的老卡，带进度条与停止按钮），严格按原卡 `evIds` 重建证据，零编造、不动首选称呼与受保护账号。\n- **伙伴档案 20 槽扩容与后台消化联动**：\n  - `PARTNER.details` 槽位从 6 扩至 `20`（召回仍维持每轮至多 2 条 / 120 Token），支持单条勾选「同来源各群共享」（`allScopes`），管理面显示来源群名与 1:N 证据。\n  - 新增热生效开关 `mote.partner.digestUpdate`（默认关闭，可在伙伴档案页直接切换），开启后后台消化可按旁证补充未锁定 `preference`/`joke`，绝不触碰私密简介与锁定项；共号号主直接唤醒时支持只读识别伙伴身份与该群可见细节。",
+    "0.7.2": "- 数据库升级至 `schema v5`（自动通过 `VACUUM INTO` 生成 `mote.sqlite.v4.bak` 备份并在存储清理页可见），开启 SQLite WAL 模式（`synchronous=NORMAL`、停机 `wal_checkpoint(TRUNCATE)`），新增预计算检索列 `search_blob` 与 `(source, scope, version DESC)` 复合索引，消除 `json_tree()` 全表扫描。\n- 面向 50–100 群规模化放宽上限：`maxConcurrentTurns` 范围放宽至 `1–8`（默认保持 `3`），单群温槽上限 `WARM_SLOT.maxScopes` 提升至 `32`，`op: 'sync-scopes'` 同步上限提升至 `512`。\n- 群友卡与群内词典 WebUI 在超过 10 个群时自动切换为「全部群 + 实时筛选输入框 + 下拉选群」，`<=10` 群保持简洁芯片栏；精简界面冗余提示文字并在选中单群时隐藏重复群来源徽标。",
+    "0.7.1": "- 数据库升级至 `schema v4`（自动生成 `mote.sqlite.v3.bak` 备份），新增仅用于管理面展示的 `scopes` 群元数据表与 `mote-fork` 零 Token 协议 `op: 'sync-scopes'`：真实群名与群号绝不进入 LLM 上下文，同时让管理页自动识别历史与新增群组。\n- 群友卡页与群内词典页全面升级按群分类筛选：顶部新增「全部群 / 各群芯片栏（群名 · 群号 + 数量）」，每条卡片与黑话均带所属群徽标，并支持手动备注群名、清空当前群及选中群后新增黑话自动带入该群；默认 `per-group` 严格按群分离，仅当宿主切至 `per-account` 时才标明账号跨群合并，黑话始终严格按群隔离。\n- 群友卡、群内词典与伙伴档案三页顶部统一新增实时发光状态指示灯条（遵循宿主主题变量适配浅/深色）。",
+    "0.7.0": "- 新增「短生命周期单群温槽」KV 缓存机制（热生效开关 `mote.warmSlot`，默认关闭）：连续同一群/私聊对话在窗口与静态前缀哈希一致时自动复用温槽会话并追加增量帧与尾部群友卡 Diff；带图轮次用后自动封槽防旧图复费，并同步修正 `recall.ts` 卡片 `version + label` 绑定与 `240` 字容量自描述。\n- 新增 240 字满容群友卡按优先级淘汰的新陈代谢机制（优先清理低频旧近况与冗余条目，保护核心偏好与称呼）。\n- 新增「定型文 / 玩梗复制段」防误记三层防线：硬规则识别定型文与粘贴长段、`evLine.intact` 完整性校验、后台 `digest` 原始行过滤以及系统/工具约束强化，防止把复制玩梗误记为群友个人喜好。\n- 强化后台 `digest` 读取已有群词典并核验归纳结果，移除 `core.bus.setPaused` 猴子补丁，修正跨午夜自然日召回计算。\n- `mote-fork` 协议新增 `op: 'tag-stickers'` 视觉批量打标指令（每批 1–5 张图，兼容静态图与动图 `2×2` 四帧拼图），支持 `qq-mote` 复用当前激活视觉模型自动生成情绪词/画面标签/描述与安全评级，并内置废词与提示词注入过滤。",
+    "0.6.5": "- 新增非场景 `main` 主会话「轻量短尾兜底」（热生效配置 `mote.mainTailTurns`，默认 `6` 轮、范围 `0–12`）：在控制台或搭配非 `meta.scene` 普通 World 聊天时自动保留最近几轮纯文本上下文（剥离旧附件 `blobs` 并保持工具调用成对），不再每聊一句就失忆；群聊/私聊 `meta.scene` 现场与 `mote-fork` 临时会话仍严格即焚且与主会话隔离。\n- 补全 `mote-scene v1` 与 `mote-fork v2` 开放对接协议及兼容定位文档，方便第三方 IM / 社交 World 零依赖接入群友卡、群词典与单 Core 并发临时会话。",
+    "0.6.4": "- 群友卡彻底拆分「首选称呼（`name`）」与「代号 / 外号（`aliases`）」：后台批量消化与群内互称外号/自嘲（如「牢X」「X劳斯」）只写入 `aliases`，绝不覆盖 `name`；`mote_remember` 写入 `name` 严守当事人本人自述；卡片同步缓存只读「最近群名片（`observedName`）」用于后台列表与检索定位。\n- 全面取消固定空槽，扩展 6 栏逗号/顿号分隔多值群友卡（单卡总容量放宽至 `240` 字）：支持「代号 / 外号」「印象 / 擅长（`traits`）」「喜好 / 习惯（`preferences`，兼容旧单值 `preference`）」「近况 / 在忙（`recent`，14 天自动淡忘，召回附带相对时间如 `3天前`）」「梗与名场面（`jokes`，关键词按需触发）」，召回时列出全部代号供模型自选，并内置严禁记录真实隐私规则。\n- 新增群友卡「账号形态（普通群友 / 第三方共号 / 第三方 Bot）」与角色说明：标记为共号或 Bot 的卡片自动锁定 AI 与后台消化写入，召回时明确提示模型区分发言者；现场解析器向后兼容 `qq-mote` 的 `[疑似...]` 行标记与 `provenance: 'peer-bot'` 写隔离。",
+    "0.6.3": "- 重构群友卡详情弹窗视觉与布局：顶栏新增实时首字徽标、身份摘要与卡片字数容量进度条；主体在宽屏下采用左栏分组网格表单（3 列称谓与别名 / 通栏偏好 / 2 列玩笑）+ 右栏默认可见的确认时间线与来源代号侧栏，消除单列通栏留白空荡感；底栏分离危险删除与主保存操作。\n- 修复抽屉弹窗挂载在 `.un-mote-root` 之外时未继承 `--un-mote-*` 色彩令牌与按钮对比度规则的问题，全套浅/深色宿主主题保持一致。",
+    "0.6.2": "- 优化后台消化提示词（`DIGEST_SYSTEM`）并增加确定性后处理兜底：要求 `summary` 与 `glossary.meaning` 正文直接写群友昵称、不带 `p1`/`p2` 内部编号，若模型偶发输出 `p2（问问）`、`（p2）` 或孤立 `p2` 时自动还原为对应昵称（同时保护 `p2p` 等正常英文词）。",
+    "0.6.1": "- 修复后台批量消化（`op: 'digest'`）未通过 `run.activeSpec()` + `responseRequest(spec, context, [])` 组装请求导致漏传当前激活模型（`request.model`）与消息体（`request.input`）的问题，并将消化超时放宽至 `90s` 以适配慢速或带思考的消费端模型。",
+    "0.6.0": "- 新增「群内词典（Glossary）」与 SQLite v2 → v3 无损迁移（首次打开自动生成 `mote.sqlite.v2.bak` 备份，可于数据清理页单独删除）；支持按群隔离存储外号、黑话与常见代称，并在 Memory 页新增「群内词典」面板（检索、手工录入、编辑、删除与按群清空）。\n- 按需召回升级：仅当本轮聊天或最后几条消息按词边界命中群内词典时才注入对应释义（至多 3 条、≤ 150 tok，防将 `300` 误匹配进 `3000`），未提及时 0 Token；同步内置防注入/防外链/防凭证守卫 `isPoisonedMemory`。\n- 放宽 `mote_remember` 证据校验：不再要求只能由当事人本人在最后一句话自述，允许在群内多人提及、他人介绍外号等可见非 Bot 消息上记录普通群友卡（仍要求值命中原文证据、防注入且单轮限写 2 张）；伙伴档案仍严格限定本人自述。\n- 单 Core 临时会话协议升级支持 `op: 'digest'` 后台无状态批量消化：单次结构化提炼阶段摘要、群友外号/偏好与群内黑话词典，不污染主会话；同时在直接唤醒的 `group`/`dm` 临时会话中按 `turn` 放行来源 World 自身的只读检索工具（`read`/`snapshot`，旁听轮仍零工具）。",
+    "0.5.3": "- 优化旁听轮（`ambient`）规则 `AMBIENT_RULE`：要求优先接最后十几条正在热聊的现行话题，避免翻找窗口顶部即将滚出的旧话引发后续追问失忆，并明确找不到原文或没看过原图绝不靠猜硬编。\n- 默认 `PREFIX.md` 模板新增诚实底线约束：没看到、不记得或已刷出当前窗口的旧话与发言人归属直接坦白，不编造或张冠李戴。",
+    "0.5.2": "- 现场解析器向后兼容带时间戳的 `0.5.2` 现场头（`YYYY-MM-DD HH:MM`）与行级时间（同日 `HH:MM`、跨日 `MM-DD HH:MM`），同时完全兼容无时间戳的旧版现场格式。\n- 修复记忆页「伙伴档案」中 `细节 · N / 6` 区块因 `ui.section()` 嵌套在 `ui.rowbar()` 内导致的短横杠断线与按钮垂直错位问题。\n- 新增 `cortico.webUiStyle`（`webui/style.css`），按宿主优先多主题轻融合规范重构「群友卡」与「伙伴档案」前端视觉：采用语义化键值列表、柔彩状态胶囊、带明确边框的操作按钮及 9 枚「樱夜来信」双尺寸光学 SVG 图标（纯视觉升级，不改动任何业务逻辑与 RPC 契约）。",
+    "0.5.1": "- 单 Core 临时会话协议放行 World 自带的 `flow` 静默/跳过工具（如 `qqmote_skip`），支持 1 轮显式决策保持沉默并写入回执。\n- 优化默认 `PREFIX.md` 模板与旁听轮（`ambient`）规则：强调先看清整段上下文与对话对象、自然融入群聊、遇共号本人对话或多 Bot 互刷时主动静默，修复旁听过度保守导致的 0 发言问题。",
+    "0.5.0": "- 内置单 Core 并发临时会话协议（`cognition` v2 `probe`/`turn`/`cancel`），无需外部 `host.mjs` 胶水脚本即可通过标准 `Core` 承载多群、白名单私聊与旁听轮隔离会话。\n- 新增可选群友卡作用域 `cardScope`（`per-group` 默认分群隔离 / `per-account` 可选跨群与私聊认人）；放宽 `mote_remember` 证据匹配以便自然捕捉稳定昵称、偏好与常聊话题。\n- 支持与其他 World 共存，并新增严格限定 `read`/`snapshot` 标签的群聊只读工具白名单（`groupTools` / `allowReadOnlyWorldTools`），默认关闭且绝不开放写/发言/动作工具。\n- 临时会话客户端支持单次 503/429 瞬时重试并在恢复后清零失败标记；旁听轮（`ambient`）强制单轮默认沉默且禁止写卡。",
+    "0.4.0": "- 解析含附件的现场，区分共号背景和本人直接自述。可选跨群识别未绑定主要伙伴的称呼与别名。\n- 允许不同群同时提交普通群友卡，保留同群版本核对与管理操作的失效保护。",
+    "0.3.1": "- 默认口吻区分日常闲聊和技术提问，明确要求时才临时切换语气，避免跟随引用、历史及画像中的指示。",
+    "0.3.0": "- 新增可选的部署级伙伴档案。主要伙伴与 AI 伴侣分别绑定，共用 6 条细节。身份、简介、称呼、可见范围、共同约定与固定状态由宿主管理。\n- 复用 `mote_remember` 更新本人偏好与玩笑。按需召回至多 2 条细节，合计最多 120 估算 Token。公开简介放在可撤销的固定位置。\n- Memory 页增加独立的档案编辑、暂停、解绑保护和清除入口。旧卡库首次打开前备份并迁移到 v2。",
+    "0.2.0": "- 增加按来源、群和成员隔离的 SQLite 群友卡，以及只在当前唤醒可用的 `mote_remember`。默认信任来源为空。\n- 按现场相关性临时召回最多 5 人、2 个玩笑，合计不超过 500 估算 Token。\n- Memory 页可查看证据、纠正、删除、按群清除。`off` 停止读写并保留卡库。",
+    "0.1.1": "- 隐藏期间禁止发言。重新显示后，隐藏前收到的现场和排队追问失去发言权。\n- 批末交接异常且空闲时，检查历史并补一次本地交接。旧记录仍在时拒绝现场回复。",
+    "0.1.0": "- 单会话按批交接、部署前缀覆盖与独立附件目录。\n- 现场混入其他输入或保留旧帧时拒绝发言。记忆关闭。"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "name": "cortico-provider-gemini-enterprise",
+  "version": "0.3.0",
+  "describe": {
+    "provider": {
+      "protocols": [
+        "gemini"
+      ],
+      "auth": [
+        "oauth"
+      ],
+      "local": false,
+      "input": [
+        "text",
+        "image",
+        "audio",
+        "video"
+      ],
+      "title": "GCP 云桥",
+      "description": "从你的 Google Cloud 项目，接通 Gemini。支持多模态附件、429 备用模型、用量监控和费用估算。",
+      "reasoningTiers": [
+        {
+          "id": "default",
+          "label": "上游默认",
+          "thinking": true
+        },
+        {
+          "id": "minimal",
+          "label": "极低 · MINIMAL",
+          "thinking": true,
+          "effort": "minimal"
+        },
+        {
+          "id": "low",
+          "label": "低 · LOW",
+          "thinking": false
+        },
+        {
+          "id": "medium",
+          "label": "中 · MEDIUM",
+          "thinking": true,
+          "effort": "medium"
+        },
+        {
+          "id": "high",
+          "label": "高 · HIGH",
+          "thinking": true,
+          "effort": "high"
+        },
+        {
+          "id": "xhigh",
+          "label": "极高 · XHIGH",
+          "thinking": true,
+          "effort": "xhigh",
+          "note": "仅部分模型支持；可在「模型能力与计价」查看当前模型支持的档位。"
+        }
+      ],
+      "serviceTiers": [
+        {
+          "id": "standard",
+          "label": "标准按量 · Standard PayGo",
+          "note": "默认共享容量池；global 端点享有近 30 天消费分档（Usage Tiers）。"
+        },
+        {
+          "id": "priority",
+          "label": "优先按量 · Priority PayGo（1.8x）",
+          "note": "仅支持 global / us / eu；附带优先队列请求头（约 1.8 倍公开价），若被上游降级为 Standard 则按标准价估算。"
+        }
+      ]
+    }
+  },
+  "changelog": {
+    "0.3.0": "- **升级前请留意**：首次加载连接时，扩展会用 AES-256-GCM 加密旧版令牌、账号邮箱和导入的客户端凭据，逐个回读验证后替换原文件。旧版无法读取新格式。迁移失败时，该连接暂停使用，未替换的文件可能仍是明文。请解锁系统保险库或配置独立密钥后重启。\n- 中文界面请认准「GCP 云桥」。英文界面仍显示 Gemini Enterprise Agent Platform，Google 授权页仍显示 Cortico Cloud Bridge。包名和连接标识不变，无需因改名重新登录。\n- 旧档案归属唯一时随连接迁移。多个旧连接共用的档案留在原处并标记 `.ambiguous`，请分别登录。若已有连接名为 `draft`，请先改名。新建连接请及时保存，草稿凭据闲置 30 分钟或重启后失效。\n- 默认由系统保险库保管密钥。无桌面环境可在首次迁移前通过 `CORTICO_GEMINI_ENTERPRISE_OAUTH_KEY` 注入独立密钥（32 个随机字节的标准 Base64）。两者都不可用时，新连接仅在内存中保存凭据，重启后需重新登录。\n- 「本机退出」只清理当前连接。「撤销 Google 授权」需再次确认，可能同时断开同一账号在该 OAuth 项目下的其他设备。登录前可查看权限用途和隐私政策。\n- 仅在获得邮箱权限时查询邮箱。刷新时若 Google 明确返回授权失效，扩展会清除失效凭据；临时网络故障保留登录。修复退出后旧请求仍会写回模型目录的问题。\n- 「用量监控、余额与赠金」改用 Cloud Monitoring 查询 Usage Tier、PayGo 限额、分钟吞吐、429 比例及 Priority 降级统计，不再用模型探测结果推断档位。每次登录会话首次查询前征求同意，取消不影响对话。\n- 聊天按项目和模型自适应调速，重试耗尽后共享冷却，下一条请求单次探测恢复。开启备用模型时首次 429 最多短重试一次，优先由兼容模型接手；自动 Priority 失败或降级后暂停 5 分钟。\n- 配套网站源码更新应用图标和敏感数据保护说明。公开页面升级至 HTTPS，令牌中转拒绝 HTTP 和带查询参数的请求。\n- 新增 `gemini-helium` 的官方规格、MINIMAL 档与报价。新通用型号可用兼容模式发送常用附件；换模型时保留手动关闭的通道。选择模型前可手动刷新目录。\n- 重做「模型能力与计价」面板。识别 Helium、Titanium 等不带版本数字的报价，修复脚注与跨行表格解析。缺少报价时不再用固定倍率补价，迟到的刷新结果不会切回旧模型。\n- 「测试所选模型」对照请求 ID 与 Google 返回的版本，二者不同时显示提醒，同时列出耗时和本次 token 用量。\n- 复制连接需独立授权，删除时一并清理连接目录内的凭据。未登录或保险库锁定时不再显示就绪。换号后中止旧请求的重试，丢弃过期账单；多个连接优先使用最新的公开报价。",
+    "0.2.3": "- **新增｜四级可选 HTTP 429 容灾与路由抗压**：\n  - 默认跨区链修正为官方全系支持的 `global → us → eu`，消除单区域 404 盲跳，并修复末尾 404 区域导致冷启动零退避直接失败的问题；\n  - 新增多轮截断指数退避 + 抖动（尊重上游 `RetryInfo.retryDelay`）、主区首次 429 原地保缓存短重试、备区 3 分钟粘性与限流区渐进冷却（15s → 30s → 60s → 120s），以及按项目与模型串行排队防并发撞墙；\n  - 新增原生服务档位（Standard PayGo 1.0x / Priority PayGo 1.8x），按响应实际 `trafficType` 区分 1.8x 与降级标准价精准计价；\n  - 新增两项可选 429 逃生策略：**「429 耗尽时单次升档 Priority PayGo」**与**「429 耗尽后自动回退备用模型」**（默认 `gemini-3.8-flash`，附件不兼容时绝不静默丢弃附件）；新增「429 路由诊断」与 `Usage Tier` 控制台入口。\n- **调整｜宿主优先 WebUI 与官方实时乘算报价**：\n  - 全面移除硬编码色板，100% 追随 Cortico / Coopanion 宿主浅深主题，并接入本地 MIT 矢量图标；修复折叠抽屉箭头错位与盒中盒嵌套；\n  - 合并为 4 面板精简布局：将「模型原生输入」与「成本与计价」整合为「模型能力与实时计价」（移除冗余自定义报价区块），优化「模型与生成」先拉取再选模型、默认折叠可选高级配置并同步消除重复图片开关；\n  - 新增 Google Cloud Model Garden 官方实时报价拉取（24 小时本地缓存 + 离线快照兜底），随区域、服务档位与 429 策略自动乘算单价。\n- **修复｜包装与传输加固**：\n  - 补齐模型目录 429 瞬时降级、上下文超长识别与 WebUI 轮询防乱序/中断守卫；\n  - 升级配套 Cloudflare Worker OAuth 中转请求以零网络特性探测优先启用 `redirect: 'error'` 并显式拦截 3xx，通过全部规范与安全审计；补齐双语 README、分层资源版权声明与 CI / OIDC 自动发布工作流。",
+    "0.2.2": "- 彻底移除包内 `resources/desktop-oauth.json` 中的明文 `client_secret`，改为通过部署在 `https://cortico-cloud.sqnori.com/oauth/token` 的无状态 Cloudflare Worker 中转完成 OAuth 换票与刷新，公开上传 GitHub 与发布 npm 不再含任何密钥。\n- 「Google 账号授权」卡片新增可选的「自定义 OAuth 桌面客户端」折叠区，支持随时导入自建桌面客户端 JSON 或一键恢复内置默认。\n- 补全公开应用主页、隐私政策与服务条款，移除 `package.json` 的 `private` 限制并加入应用图标，就绪公开分发。\n- 修复退出登录及切换／重置 OAuth 客户端后，已选项目 ID、项目下拉列表、计费账户列表、已选模型、本地模型缓存（`models.json`）、原生输入与计价展示、以及余额面板旧状态未同步清空的问题。",
+    "0.2.1": "- 优化美化全部 4 个 WebUI 面板布局：采用步骤卡片分区、主题自适应配色、429 换区路由链路可视化标签、多模态开关磁贴与 MIME 胶囊标签、优惠横幅与状态徽标。\n- 「余额与赠金」面板新增调用 `cloudbilling.googleapis.com/v1/{billingAccount}` 读取计费账户名称、开启状态与结算币种，并提供带 `billingAccount` 参数的官方费用报表与预算告警直达入口。",
+    "0.2.0": "- 随 Google Cloud 品牌升级彻底更名为 `cortico-provider-gemini-enterprise`（Provider ID：`gemini-enterprise`，显示名：`Gemini Enterprise Agent Platform`，OAuth 状态目录 `.gemini-enterprise-oauth`，环境变量 `CORTICO_GEMINI_ENTERPRISE_OAUTH_CLIENT_FILE`）。\n- 区域选择改为配置内置的官方预设区域下拉列表（含 `global`、`us`、`eu` 及全球主要单区域，无需手填），修复多区域端点域名为官方 REP 域名（`aiplatform.us.rep.googleapis.com` / `aiplatform.eu.rep.googleapis.com`），并修复两位数字区域（如 `europe-west10`、`europe-west12`）被正则拦截的问题。\n- 新增可选的 HTTP 429 自动换区故障转移（`options.failoverOn429` 与 `options.failoverLocations`）：主区域持续 429 时自动切换备用区域重试，对限流区域进行 60 秒短暂冷却，跳过不支持该模型的 404 备用区，跨区保留工具调用思考签名，并按实际命中区域准确计价。\n- 修复 `handlesRefusedAttachments: true` 缺失导致宿主在上游拒收附件时自动降级重试纯文本的问题。\n- 修复 WebUI 面板每 2 秒轮询时覆盖用户已改区域或项目输入的问题，优化「读取项目」的空列表／数量提示、单项目自动选中、下拉选项目自动写入草稿及空白项目点击启用前的校验。\n- 优化 `projects:search` 服务端直接过滤 `state:ACTIVE`，省略 GET 请求的冗余 `Content-Type`，允许在旧计费账户已关闭时重新关联可用计费账户。\n- 修复 OAuth 切换账号且 `userinfo` 失败时错留上一个账号邮箱的问题、取消登录时清理旧错误提示，并在 `refresh_token` 触发 `invalid_grant` 时给出明确过期提示。",
+    "0.1.4": "- 加入 Gemini 4 Neon 的原生图片、音频、视频、PDF、纯文本、Office 与 OpenDocument 输入声明，以及 LOW 至 XHIGH 推理档位和标准按量报价。\n- 为不同模型分别声明非流式输出上限。Neon 支持单段最多 65,536 输出 token。",
+    "0.1.3": "- 移除设置页的「高级协议」区块。\n- 推理强度改为宿主原生下拉框：上游默认、LOW、MEDIUM、HIGH，以及仅 Hydrogen 支持的 XHIGH；展示当前模型的支持档位并严格校验。\n- 未指定推理档位时沿用上游默认，兼容旧版 LOW 设置。\n- 选择模型或区域后自动匹配已核实的官方公开报价，将同一报价接入宿主费用估算；标明来源、核实日期和返赠活动，保留可选自定义覆盖。\n- 修复上游省略零值缓存计数时输入费用无法估算的问题，缓存命中与推理输出不重复计费。\n- 在最底部增加计费状态与赠金入口。公开接口没有赠金剩余金额，明确显示无法自动读取，不将未知余额显示为 0。",
+    "0.1.2": "- 修复 Coopanion 桌面宿主拦截空白弹窗后无法打开 Google 登录页的问题，直接打开完整授权地址。\n- 等待授权时可重新打开原授权页，保留手动打开链接并说明浏览器未弹出时的操作。",
+    "0.1.1": "- 内置开发者提供的桌面 OAuth 应用配置，打开连接即可登录 Google。\n- 移除通用 API URL／API Key 区块及 OAuth 导入步骤，允许在未保存的连接中登录和选择项目。\n- OAuth 配置档跨编辑预览、保存和改名持续使用，独立新建的连接隔离登录状态。\n- 随模型选择更新原生附件声明，提供显式的所选模型连接测试。",
+    "0.1.0": "- 桌面 OAuth 登录、PKCE、本地回调、自动刷新及端点凭据隔离。\n- 项目选择／创建、计费关联、API 启用及状态检查。\n- 原生 Gemini 流式文本、工具调用、思考签名、token 计量及声明支持的多模态附件。\n- 账号／项目面板和按具体模型声明控制的输入开关。"
+  }
+}
