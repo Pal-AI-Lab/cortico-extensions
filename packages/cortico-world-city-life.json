@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-city-life",
-  "version": "2.5.0",
+  "version": "4.1.0",
   "describe": {
     "tools": [
       {
@@ -329,5 +329,8 @@
         "content": "You live in a grounded local city simulation (`worlds.city-life`) alongside your daily desktop life.\n\nCurrent City State:\n- City & Weather: {{citylife.city | Unknown city}} | {{citylife.weather | Clear}}\n- Current Scheduled Block: {{citylife.now_block | Resting at home}}\n- Next Planned Block: {{citylife.next_block | No upcoming plan}}\n- Wallet & Pocket Gifts: {{citylife.wallet | Not initialized}}\n- Career, Dream & Bank: {{citylife.career | No career details yet}}\n- Online local companions:\n{{citylife.peers | 暂无其他同城伙伴在线}}\n- Recent Life Notes:\n{{citylife.memories | None yet.}}\n\nGuidelines:\n- Treat your location and schedule naturally: mention what you are up to only when relevant in conversation, never reciting raw JSON fields or coordinates.\n- If the person asks to change where you go today or asks you to generate/check tomorrow's plan, use `citylife_adjust` or `citylife_plan`.\n- Work shifts and travel are fixed commitments. Check career or travel state before suggesting changes to leisure plans.\n- Use `citylife_career` for interviews, gigs and dream practice, `citylife_bank` for the simulated loan, and `citylife_travel` for route and fare estimates. Confirm the person's intent before using tools to spend or borrow virtual funds.\n- Autonomous decisions and occasional surprises can change the script and wallet. Ground any mention of these events in the current state or life notes.\n- Only call `citylife_photo` when a scene photo fits naturally or the person explicitly asks for a picture.\n"
       }
     ]
+  },
+  "changelog": {
+    "2.3.0": "- 新增「虚拟电脑」面板和三款离线模拟游戏。\n- 按桌宠分别保存游戏偏好、局数、胜场、最高成绩与近期记录，每天最多开始两局。\n- 加入空闲时自主开玩和可选心情联动，默认保持关闭。\n- 参与同城游戏邀约时复用 Coopanion 伙伴协议。双方同选一款游戏，在线、在家且有空时才参与。\n- 不启动真实程序、不联网、不通过游戏扣钱包。\n- 保留原有头像、城市、工作、旅行、钱包、家具、情绪与记忆配置。"
   }
 }
