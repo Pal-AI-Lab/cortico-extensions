@@ -88,9 +88,9 @@ Action 生成的文件不手改。地址都相对本仓库根目录,控制台拼
 
 ## v2 数据分发(`schema: 2`)
 
-v1 的控制台每次打开市场都从 raw 读整份 `catalog.json`(≈260 KB gzip)再加 `index.json`,其中大半是列表用不到的多语言文字、更新日志与链接;媒体是包里的原图。v2 把数据切成「首屏一次读齐」与「打开才读」两类,全部走 GitHub Pages,不再用 npm 或别的渠道分发数据。
+v1 的控制台每次打开市场都从 raw 读整份 `catalog.json`(≈260 KB gzip)再加 `index.json`,其中大半是列表用不到的多语言文字、更新日志与链接;媒体是包里的原图。v2 把数据切成「首屏一次读齐」与「打开才读」两类,走 GitHub Pages;其中的 JSON 在索引仓 `market-data` 分支上另有一份,给连不上 Pages 的机器经 contents API 读。不用 npm 分发数据。
 
-**生成与部署**:`sync.yml` 扫完后跑 `scripts/publish.mjs`,按 `catalog.json`、`packages/`、`comments/`、`assets/`、`index.json` 与 `editorial/` 生成 `dist/site/v2/`,整站作为 Pages 产物部署。仓库里只留源数据;`dist/` 与转码缓存 `.media-cache/` 不提交。过渡期 v1 的 `catalog.json` 等照旧提交到 main,给已发出的控制台。
+**生成与部署**:`sync.yml` 扫完后跑 `scripts/publish.mjs`,按 `catalog.json`、`packages/`、`comments/`、`assets/`、`index.json` 与 `editorial/` 生成 `dist/site/v2/`,整站作为 Pages 产物部署;部署之后把 `v2/` 里媒体以外的文件推到 `market-data` 分支,路径与站点相同,分支上只有一个没有历史的提交,代与统计都没变时不推。main 上只留源数据;`dist/` 与转码缓存 `.media-cache/` 不提交。过渡期 v1 的 `catalog.json` 等照旧提交到 main,给已发出的控制台。
 
 ```
 v2/pointer.json                     { schema, generation, stats, generated }   唯一会变内容的地址
@@ -106,7 +106,7 @@ v2/a/<哈希16>.<扩展名>               媒体
 
 - **代**:`<代>` 是首屏五个文件内容的 SHA-256 前 12 位;内容不变就是同一代,`pointer.json` 只换 `generated`。`d/`、`c/`、`s/` 的哈希是文件内容 SHA-256 的前 12 位,`a/` 是前 16 位,永不改写,客户端可以永久缓存,也拿它核对下到的内容。`list.json` 里每个包带 `detail` 哈希,换代时只有变了的包要重读。
 - **统计不算进代**:下载量每天变、评分与评论随时变,放在一起的话几乎每次同步都换代,打开市场就要重下整套首屏(gzip 约 180 KB)。所以它们单独放进 `s/stats.<哈希>.json`(gzip 约 15 KB),由 `pointer.json` 的 `stats` 指过去;只有统计变时客户端只重下这一个文件。评论快照的哈希也在这里。
-- **控制台读法**:Core 读 `pointer.json`(内存里 5 分钟内不重读,超时 8 秒;带时间参数,不吃 Pages 前面 10 分钟的 CDN 缓存),代与统计都没变就沿用;只有统计变了只读统计文件;代变了并行读 `list`、`rules`、`feed`、统计与当前界面语言那份显示名(另一种语言切过去时再补),写进扩展目录的 `market/generation.json`。Pages 每次部署替换整站,旧一代的文件随即没了:读首屏文件或详情、评论快照遇 404 时重读一次指针再找。读不到时用缓存的那一代并在 `index.stale` 说明原因;从没读到过时退回 npm 搜索(没有标签与徽标)。详情、评论快照与媒体存在 `market/files/` 下,媒体经 `GET /api/extensions/market-file?path=a/…` 给页面,带 `immutable` 缓存头。`market.json` 的 `indexBase` 可把整个源换成镜像(站点根,下面是 `v2/`)。
+- **控制台读法**:Core 读 `pointer.json`(内存里 5 分钟内不重读,超时 8 秒;带时间参数,不吃 Pages 前面 10 分钟的 CDN 缓存),代与统计都没变就沿用;只有统计变了只读统计文件;代变了并行读 `list`、`rules`、`feed`、统计与当前界面语言那份显示名(另一种语言切过去时再补),写进扩展目录的 `market/generation.json`。Pages 每次部署替换整站,旧一代的文件随即没了:读首屏文件或详情、评论快照遇 404 时重读一次指针再找。JSON 在 Pages 上读不成时改经 contents API 读 `market-data` 分支;两处都读不成时用手上的一代并在 `index.stale` 说明原因。手上的一代来自内存、`market/generation.json` 或应用安装包里带的那份(打包时现取),后两者取 `generated` 晚的;有手上的一代时最多等新数据 3 秒。一代都没有时退回 npm 搜索(没有标签与徽标)。详情、评论快照与媒体存在 `market/files/` 下,媒体经 `GET /api/extensions/market-file?path=a/…` 给页面,带 `immutable` 缓存头。`market.json` 的 `indexBase` 可把整个源换成镜像(站点根,下面是 `v2/`)。
 - **本机缓存**:下到的文件先核对内容哈希,对不上(镜像回了错误页、被截断)不存;写时先写临时文件再改名,进程中途被关也不会留下半个文件,缓存里读不出的 JSON 当作没有、重新下载。`market/files/` 里 30 天没用过的文件自动删(用到时刷新修改时间,读到新数据后清,一天最多一次),删掉的下次用到再下。
 - **下架与拉黑**:被拉黑的包与发布者不进 `list.json`;`rules.json` 仍带拉黑名单,控制台给已装的包标原因、安装前提醒;按发布者拉黑的包由 Action 换成包名一并列进 `blocked.packages`(客户端拿不到不在列表里的包的维护者)。npm 的 staged publishing 占位版本(带 `stub` 字段的 `0.0.0-stage` 之类)在扫描时滤掉。
 - **榜单口径**:统计文件的 `window` 是最近 14 天与再往前 14 天(UTC,含两端,截到昨天);每个包的 `downloads` 带 `total`(近一年)、`month`、`week`、`recent`、`previous`,排名由控制台按这两段算。`scan.mjs` 用 npm 的 `/downloads/range/` 一年日数据一次算齐,批量请求每 100 个一组,作用域包逐个请求并间隔 500 ms;某组失败时沿用上次的值。

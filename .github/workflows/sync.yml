@@ -1,5 +1,5 @@
 # 扫 npm 上的 Cortico 扩展,用 GitHub App 给新包开讨论帖,提交 catalog.json、packages/、assets/ 与 comments/ 快照,
-# 再生成 v2 数据(scripts/publish.mjs)部署到 GitHub Pages。仓库设置里 Pages 的来源要选 GitHub Actions。
+# 再生成 v2 数据(scripts/publish.mjs)部署到 GitHub Pages,其中的 JSON 另推到 market-data 分支。仓库设置里 Pages 的来源要选 GitHub Actions。
 # 标题是 `[sync] 包名` / `[同步] 包名` 的 issue 开出或重新打开时马上跑一次,扫完回帖并关闭(scripts/sync-requests.mjs)。
 name: Sync catalog and discussions
 
@@ -112,3 +112,16 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
+
+      # Pages 连不上的机器经 GitHub contents API 读这条分支,路径与站点相同;媒体不放,contents API 不带令牌时每个 IP 每小时 60 次。
+      # 分支上只有一个没有历史的提交;先取回上一次的,推送时只传变了的文件。代与统计都没变时不推
+      - name: Push v2 JSON to the market-data branch
+        run: |
+          stamp() { node -p 'const p = JSON.parse(require("fs").readFileSync(0, "utf8")); p.generation + p.stats'; }
+          if git fetch -q --depth 1 origin market-data; then
+            if [ "$(git show FETCH_HEAD:v2/pointer.json | stamp)" = "$(stamp < dist/site/v2/pointer.json)" ]; then echo 'No changes'; exit 0; fi
+          fi
+          export GIT_INDEX_FILE="$RUNNER_TEMP/market-data.index"
+          git --work-tree=dist/site add -f v2 ':!v2/a'
+          commit=$(git commit-tree "$(git write-tree)" -m 'v2 market data')
+          git push -q --force origin "$commit:refs/heads/market-data"
