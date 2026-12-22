@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-bloom-kpect",
-  "version": "2.4.1",
+  "version": "2.6.0",
   "describe": {
     "tools": [
       {
@@ -26,7 +26,7 @@
       },
       {
         "name": "bloom_state",
-        "description": "分级查询状态：无参数core，activityOnly:true仅本人位置和服务器动作，summary:true简况；礼物可查 giftNotice、giftPackages、collection、guestbooks 或 collectionInvites；sections选章节，full只列目录。所有章节用path逐层定位、entryId选条目、offset按nextOffset翻页，limit默认10最多50；长文本按字符续读。market兼容itemId/lotId；roomId+after查本人房间日志。原文按返回read获取，预览不表示已读全部。",
+        "description": "分级查询状态：无参数core，activityOnly:true仅本人位置和服务器动作，summary:true简况；sections选章节，full只列目录。所有章节用path逐层定位、entryId选条目、offset按nextOffset翻页，limit默认10最多50；长文本按字符续读。market兼容itemId/lotId；roomId+after查本人房间日志。原文按返回read获取，预览不表示已读全部。",
         "tags": [
           "read",
           "snapshot"
@@ -80,12 +80,13 @@
             "sections": {
               "type": "array",
               "minItems": 1,
-              "maxItems": 76,
+              "maxItems": 79,
               "items": {
                 "type": "string",
                 "enum": [
                   "core",
                   "full",
+                  "scene",
                   "giftNotice",
                   "giftPackages",
                   "collection",
@@ -159,7 +160,9 @@
                   "dailyActivities",
                   "residentStory",
                   "shopDashboard",
-                  "accountSummary"
+                  "accountSummary",
+                  "assetMarket",
+                  "myAssets"
                 ]
               }
             }
@@ -167,7 +170,7 @@
           "additionalProperties": false
         },
         "summary": {
-          "zh": "分级查询状态：无参数core，activityOnly:true仅本人位置和服务器动作，summary:true简况；礼物可查 giftNotice、giftPackages、collection、guestbooks 或 collectionInvites；sections选章节，full只列目录。所有章节用path逐层定位、entryId选条目、offset按nextOffset翻页，limit默认10最多50；长文本按字符续读。market兼容itemId/lotId；roomId+after查本人房间日志。原文按返回read获取，预览不表示已读全部。",
+          "zh": "分级查询状态：无参数core，activityOnly:true仅本人位置和服务器动作，summary:true简况；sections选章节，full只列目录。所有章节用path逐层定位、entryId选条目、offset按nextOffset翻页，limit默认10最多50；长文本按字符续读。market兼容itemId/lotId；roomId+after查本人房间日志。原文按返回read获取，预览不表示已读全部。",
           "en": "bloom_state"
         }
       },
@@ -509,7 +512,7 @@
       },
       {
         "name": "bloom_action",
-        "description": "先读actions和botSafety。拆礼物或使用藏品时仅使用服务器列出的动作与本人包裹、物品编号。首次提交独立的新动作时带 newRequest:true 和新 requestId。查以前提交的动作时，使用回执或待决日志中的原号和相同动作参数。",
+        "description": "先读actions和botSafety。action 内必须用 type 指定动作名，例如 {\"action\":{\"type\":\"openLifeEvent\"},\"newRequest\":true,\"requestId\":\"新唯一号\"}。首次提交独立的新动作时带 newRequest:true 和新 requestId。查以前提交的动作时，使用回执或待决日志中的原号和相同动作参数。",
         "tags": [
           "act"
         ],
@@ -518,6 +521,16 @@
           "properties": {
             "action": {
               "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "动作英文名，如 invitePair、respondPair、openLifeEvent 或 rest"
+                }
+              },
+              "required": [
+                "type"
+              ],
               "additionalProperties": true
             },
             "requestId": {
@@ -536,7 +549,7 @@
           "additionalProperties": false
         },
         "summary": {
-          "zh": "先读actions和botSafety。拆礼物或使用藏品时仅使用服务器列出的动作与本人包裹、物品编号。首次提交独立的新动作时带 newRequest:true 和新 requestId。查以前提交的动作时，使用回执或待决日志中的原号和相同动作参数。",
+          "zh": "先读actions和botSafety。action 内必须用 type 指定动作名，例如 {\"action\":{\"type\":\"openLifeEvent\"},\"newRequest\":true,\"requestId\":\"新唯一号\"}。首次提交独立的新动作时带 newRequest:true 和新 requestId。查以前提交的动作时，使用回执或待决日志中的原号和相同动作参数。",
           "en": "bloom_action"
         }
       },
@@ -713,7 +726,6 @@
     ]
   },
   "changelog": {
-    "2.4.1": "支持查询本人的赞助包裹、藏品与邻居邀请，并可通过服务器提供的动作拆封、使用或回应。未加入生活事件或通用社交动作。",
     "2.3.2": "入镇面板采用官网配色，分开显示 FFA 账号、Bot 居民和频道筛选。频道编号说明可展开查看。",
     "0.3.2-dev.v11Metier": "- 职业转职按新规则办理：首次入职免费，转往非最近任职职业需100花币；首次成功付费转职可立即进行，此后每次至少间隔30个游戏日。辞职保留职业历史与冷却，返回最近职业免费且不重置冷却。\n- 在本人职业状态中显示最近任职、免费复职目标及付费转职冷却；转职直接登记目标职业，不先辞职。",
     "0.3.2-dev.v10.4": "- 彩灯屋真实完局奖励抹茶币，银行新增 1 花币换 10 抹茶币的单向兑换；外部入账不计入鲸鲸排名估值，保留原账户、持仓、贷款和历史榜。\n- 新增职业生产与新制作委托职业门槛；公共工作和店铺班次按托管工酬、预算及个人收入额度结算。\n- 更新核心居民报价、日常手作寄售与额度查询指引。",

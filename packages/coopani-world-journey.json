@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-journey",
-  "version": "2.22.0",
+  "version": "2.23.0",
   "describe": {
     "tools": [
       {
@@ -1346,6 +1346,17 @@
         "tags": [
           "snapshot"
         ]
+      },
+      {
+        "type": "journey.update",
+        "description": {
+          "zh": "扩展更新后的更新内容播报，或线上出现新版本时的温和预告（每版最多一次）。",
+          "en": "Post-update changelog highlights, or a gentle heads-up that a newer version is available (once per version)."
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
       }
     ],
     "prompts": [
@@ -1358,6 +1369,7 @@
     ]
   },
   "changelog": {
+    "2.23.0": "- **新增：桌宠主动播报更新与更新内容**（`src/version-check.ts`、`src/update-notice.ts`、`src/world.ts`、`src/config.ts`、`src/describe.ts`）：更新清单双层来源 —— Hub `GET /v1/releases` 优先（4s 超时、ETag/304，带 `publishedAt` / `highlights` / 24h 市场缓冲），问不到静默回退 npm dist-tags；离线兜底读本地 `CHANGELOG.md`。新增 `journey.update` 事件四态判定（首装静默 / 存量首启只报当前版 / 同版与降级静默 / 升级最多 3 版），离线播报 ≤600 字、云端预告 ≤450 字；仅宿主真实投递后才原子落盘，共享 10 分钟防抢麦冷却；睡眠、关闭开关或对方冷却期内不投递不落盘，tick 自动补挂。新增热开关 `worlds.journey.updateNoticeEnabled`（默认开）。\n- **修：默认安装也问公共 Hub 的更新清单**：`hubUrl` 与 `meetUrl` 都空时回退公共 Hub 的 `/v1/releases`；自建/私有碰面服且未配 Hub 的用户仍只问 npm。清单请求只读、不带身份。\n- **新增：停写 CF 足迹止血并平滑迁流公共老服至 Hub**（`cloud/sight-cf/src/worker.js`、`src/meet.ts`、`src/config.ts`、`src/world-social.ts`、`src/world-webui.ts`、`src/world.ts`）：公共老服域名不再写入足迹，`hubUrl` 留空而 `meetUrl` 仍填旧公共老服地址的存量用户自动平滑切到公共 Hub 总服，自建地址不受影响；设置页「碰面」一栏文案同步改为「自建 / 兼容备用地址」。\n- **修：2.22.1 返修 单 43 三项 + 单 41 四项 + 单 34 P0**（`src/travel-gate.ts`、`src/life-pending.ts`、`src/state.ts`、`src/world.ts`、`src/world-purse.ts`、`src/world-plan.ts`、`src/duo-trip-bridge.ts`）：自有资金与门槛按分两位小数比较并报精确差额，门槛时间只认 gate 自身时间戳，save 失败保持 dirty 重试；存量旧渠道按长期挂单核 ID/来源/金额恢复分账且不重投、冲突暂停，早餐未到点守卫，`ask_user` + `waitMode` 预告并次日确认，旧档内置租车按本腿释放；约定停留/多站/回执与 state 归一统一规范英文 `cityId`。\n- **兼容/校验**：`ENV_PROMPT.md` 与 2.22.0 逐字节一致，无新增顶层工具，`src/describe.ts` 与 `describe.json` 1:1 同步；新增 `test/update-notice.test.mjs`，扩充 `test/version-check.test.mjs`、`test/legacy-meet-migration.test.mjs`、`test/journey-owncash-travel-gate.test.mjs`、`test/journey-depart-mode-and-party-stability.test.mjs`、`test/duo-negotiation-bridge.test.mjs`。",
     "2.22.0": "- **新增：中文三档发车模式**（单 41，`src/config.ts`、`src/ui.ts`、`src/world.ts`、`src/world-webui.ts`、`dist/webui.js`）：`departMode` 默认 `pet_decide`（由鱼自主决定，只提醒不私自买票），另有 `ask_user`（出发前先问我）与 `auto`（按天自动发车旧模式）；旧配置按 `askBeforeDepart` 折算，面板与设置页提供中文三档选项（`enumLabels` / `DEPART_MODE_OPTIONS`）及「?」说明，`away_depart` 文案补中文。\n- **修：早餐成功键与失败重试**（单 41）：早餐投递失败不占成功键，确认后占键；超时 `lunchHour-0.5` 放行，不永久卡住酒店；失败独立待投递记录支持恢复重试与超时清理（不清水位）。\n- **修：回程问答持久化**（单 41）：`returnHomeMode=ask` 的 `pendingReturnChoice` 跨重启保留，显式 `mode` 登录后清除。\n- **修：统一 `lp-tr-*` 稳定 ID、15 分钟撤改与真实 Life 分账通道**（单 41，`src/life-pending.ts`、`src/world.ts`、`src/state.ts`）：交通购票/退款/租车/租车退款四类挂单统一 `lp-tr-*` 前缀，住宿三键不再必填；两个对账器整类跳过并只认簿终态，原票应用先持久化后归档，终态回执按稳定 ID 幂等补投一次；在途 15 分钟撤改按严格边界（`≤15:00` 允许、`+1ms` 拒绝，缺失时间拒绝），逐票分账（买票拒只退租车、租车拒付不发原票），旧锁与金额校验、本地租车免扣减、异地 `ask_user` 预告先落盘再确认。\n- **修：同行防放鸽子**（单 41，`src/world-social.ts`、`src/duo-trip-bridge.ts`）：多段同行逐段禁飞；`serverNow` 缺失回退本机时间并放宽 90 分钟宽限；多段邀约不互相覆盖，`/accept` 前拦截；每日 8h 关机折算门槛降至 2h。\n- **新增：第 267 城赛里木湖（`sailimuhu`）与旧伊犁存档平滑迁移**（单 42，`src/geo/cities.ts`、`data/city-play.json`、`site/pets.html`、`cloud/sight-cf/src/pets-page.js`）：补齐 12 张表与 `SPOT_LOOK` / `SPOT_META`、2 条夜间去处；伊犁移除重复的赛里木湖景点，旧档 `planPatches` / `spotVisits` / `duoBridge.preferredSpots` / 日记平滑兼容；pets 管理页同步 267 城。\n- **新增：自有资金出游硬门槛**（单 43，`src/travel-gate.ts`、`src/state.ts`、`src/world.ts`、`src/world-purse.ts`、`src/world-plan.ts`）：四态判定与严格时间戳守卫（旧/同毫秒/过期 0 快照清不掉持久正门槛，缺失/损坏/缺字段/过期 fail-closed 并区分原因），12 个入口统一拦截并报差额，5 条返程回家路径无条件豁免；持久化 `lifeTravelGatePolicy`，`journey-public.json` 只读输出 `travelGate` 与 `pledgeSummary`；与日程及面板提示联动。\n- **修：已住补款达上限且退款未到时挂起欠额**（已验收 6251580）：退款到账只补一次，跨城/重启保留 `awaitingRefund` 账本。\n- **修：终审 4 项 P1**：回家基准、发车面板、在途门槛与原票回执收口。\n- **兼容/校验**：`ENV_PROMPT.md` 与 2.21.2 逐字节一致；`dist/webui.js` 与 `cloud/sight-cf/src/pets-page.js` `node --check` 通过；新增 `test/journey-depart-mode-and-party-stability.test.mjs`、`test/journey-owncash-travel-gate.test.mjs`、`test/journey-audit-p1-fixes.test.mjs`、`test/sayram-lake.test.mjs`、`test/dlc2-settle-awaiting-refund.test.mjs`。",
     "2.21.2": "- **修：酒店洗浴接入 life 30 分钟读条**（P1）：`journey_hotel_night(what=\"bath\")` 与自动专属 bath 格在装有 life 时改发 `{ amount: 0, act: 'wash' }` 纯状态票（不叠 `vitalsDelta`），回执改为进行态提示；复刻服务区小憩前置检查，life 正忙/正睡直接 `isError` 并报剩余分钟，不推 beat、不标 `bathDoneDays`；`chat` / `rest` 等非占场所活动自动回落 `vitalsDelta`，不发必被拒收的 wash 票；`pool` / `onsen` / `spa` 保持原数值口径，防双洗与 21:00 保底洗漱按 `clean < 85` 与 wash 读条跳过。\n- **修：单 33 兜底景点吞五维与 free 模式单拍腰斩**（P1）：`advanceBeats` 在 `allDue`（含 `fallback`）上按 `spot:` 稳定键幂等结算全部到期 activity，`due` 仍只控 `journey.beat` 推送；free 单拍 `fun 26` / `social 20|14|10` 与 auto 双拍每拍 `fun 14` / `social 16|8|6` 对齐；`hasMate` 纳入 `withUser` 并覆盖三餐；中段判定收紧为非空同景点且落在主拍区间内，避免无 `spot` 的无关 activity 误判腰斩。\n- **新增：拍照轻量五维反哺**（P2）：`takePhotoForUser` 成功出图后按日计数键最多发 2 次 `{ fun: 6, social: 4 }`，走统一账本幂等防连拍刷满。",
     "2.21.1": "- **修：返程归家死锁与中转城日程矛盾**（P0/P1）：回程中转过夜改按当地自然日判据，睡过一夜次日 08:00 即发车并直返家；`journey_return_home` 在直返在途放行 `mode=\"instant\"`，中转停留态放行 `travel` / `instant`；中转城只排骨架日程（含 `auto` 模式到达日），`nowSummary` / 日记 / 到站文案如实说明暂歇；单 37 住宿账本契约保持不变。\n- **修：重启后旧 `journey.beat` 重复补发与时刻偏差**（P1）：落盘 `sentBeatKeys`（上限 64）配合同日单调水位，到达日冷重启沿用 `arrival` 排程；节拍文案报实际当地时刻、滞后补发括注原定时刻，`fmtHour` 分钟进位修正。\n- **修：`journey_eat` 改餐次重复排餐导致饱食双增**（P1）：同菜 / 同正餐原地改点并复用 `mealId`，正餐格整格挪时且重启不复活双格；结算层按主餐次键去重，加餐不受影响；改点校验失败零副作用。",
