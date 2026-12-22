@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-provider-coo",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "describe": {
     "provider": {
       "protocols": [
@@ -11,15 +11,18 @@
         "gemini"
       ],
       "auth": [
-        "api-key"
+        "api-key",
+        "oauth"
       ],
       "local": false,
       "input": [
         "text",
-        "image"
+        "image",
+        "audio",
+        "video"
       ],
       "title": "Coo Pet Provider",
-      "description": "DeepSeek, Qwen, Kimi, GLM, Doubao, MiniMax, StepFun, Baidu Qianfan, OpenRouter, OpenAI, Anthropic, Gemini and xAI.",
+      "description": "DeepSeek, Qwen, Kimi, GLM, Doubao, MiniMax, StepFun, Baidu Qianfan, OpenRouter, OpenAI, Anthropic, Gemini and xAI by API key; a ChatGPT plan by signing in.",
       "reasoningTiers": [
         {
           "id": "off",
@@ -48,6 +51,7 @@
     }
   },
   "changelog": {
+    "0.4.0": "- The Anthropic SDK is loaded by the first request that uses it, not with the package.\n- The `chatgpt` module is gone: a ChatGPT plan's endpoint is a `coo` endpoint (`kind: \"coo\"`) whose `baseUrl` is `https://chatgpt-plan.invalid`, an address that cannot exist and only names the plan, and the package has the one module its default export gives. Requests still go to `https://api.openai.com/v1` with the account's tokens. The sign-in panel `chatgpt` moved from page `llm:chatgpt` to `llm:coo`. `describe.auth` lists `oauth` beside `api-key`.\n- Package-root exports: `CHATGPT_PROVIDER` and `chatgptModule` are replaced by `cooModule` and `chatgptPlan` (`cooModule(chatgptPlan(service, stateRoot, fetchImpl))` builds the module against other services). `CHATGPT_MODULE` and `connectionVendor` left `src/vendors.ts`: use `isChatGPT(kind, baseUrl)` and `locate(baseUrl)`.\n- An endpoint saved as `kind: \"chatgpt\"` needs `kind: \"coo\"` and that `baseUrl` before the module can load it; its tokens are kept. Coopanion rewrites such endpoints at startup (`core/seed.ts`).\n- A ChatGPT plan's tokens are stored in the endpoint directory's `account.env`. Cortico's revision of an endpoint covers `.env`, so a sign-in, a sign-out or an hourly refresh no longer refuses the settings page's next save. `CHATGPT_*` lines in `.env` move there the first time the account is read, or for every endpoint at once with `moveChatGPTAccounts(root)`. A version before this one reads only `.env` and needs a new sign-in.\n- The module lays out Cortico's endpoint editor (`layout`): the protocol beside the address, with the one the address picks as its default; sampling, the retry wait and the key's variable under advanced settings. Under a Cortico without layouts the editor stays as it was.\n- The sign-in panel ships its browser side (`cortico.webUiClient`, built by `pnpm run build`): the account's name and picture, signing in from an endpoint not saved yet, and signing out. Signing in gives an endpoint whose model the…",
     "0.3.1": "- StepFun Step Plan: a new service `stepfun-plan` on the plan's endpoint `/step_plan/v1`, over Chat, starting on `step-5-preview`; its key is kept apart from the pay-as-you-go StepFun endpoint.\n- ChatGPT plan: function tools without `strict` are sent with `strict: false`, so the route does not turn optional parameters into required ones.\n- The package carries an icon for the extension market.",
     "0.3.0": "- Needs Cortico 0.2.0 (provider contract 6): the module's panels are declared by `webUi()`, and the sign-in methods of the `chatgpt` module are reached under `/api/webui/`.\n- Self-description: `describe` on the `coo` and `chatgpt` modules, written out to `describe.json`.\n- Whether a service gets placeholder reasoning before a tool call is set per service: DeepSeek gets it, OpenRouter does not.\n- ChatGPT plan: a final response with an empty `output` takes the items of its `output_item.done` events."
   }

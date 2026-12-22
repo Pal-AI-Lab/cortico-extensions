@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-minecraft",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "describe": {
     "tools": [
       {
@@ -728,7 +728,7 @@
                   "type": "array",
                   "minItems": 1,
                   "maxItems": 12,
-                  "description": "按执行顺序列里程碑。每步恰好给 verify 或 judgment；verify 数组按 AND 求值。",
+                  "description": "按执行顺序列里程碑。每步恰好给 verify 或 judgment。",
                   "items": {
                     "type": "object",
                     "properties": {
@@ -737,105 +737,8 @@
                         "description": "这一步要实施什么。"
                       },
                       "verify": {
-                        "type": [
-                          "object",
-                          "array"
-                        ],
-                        "description": "一个机械旁证，或最多 8 个旁证组成的 AND 数组。",
-                        "properties": {
-                          "source": {
-                            "type": "string",
-                            "enum": [
-                              "block",
-                              "inventory",
-                              "blueprint",
-                              "position",
-                              "entity",
-                              "item",
-                              "status"
-                            ]
-                          },
-                          "at": {
-                            "type": "array",
-                            "minItems": 3,
-                            "maxItems": 3,
-                            "items": {
-                              "type": "integer"
-                            }
-                          },
-                          "is": {
-                            "type": "string",
-                            "description": "block 的精确方块 id。"
-                          },
-                          "item": {
-                            "type": "string",
-                            "description": "inventory/item 的精确物品 id。"
-                          },
-                          "type": {
-                            "type": "string",
-                            "description": "entity 的精确实体 id。"
-                          },
-                          "count": {
-                            "type": [
-                              "number",
-                              "string"
-                            ],
-                            "description": "非负数表示恰好；也可写 \">=8\" / \"<=2\"。"
-                          },
-                          "key": {
-                            "type": "string",
-                            "description": "blueprint 的蓝图键。"
-                          },
-                          "loaded": {
-                            "type": "boolean",
-                            "description": "blueprint 是否已装载。"
-                          },
-                          "matched": {
-                            "type": [
-                              "number",
-                              "string"
-                            ],
-                            "description": "非负数表示恰好；也可写 \">=8\" / \"<=2\"。"
-                          },
-                          "region": {
-                            "type": "array",
-                            "minItems": 2,
-                            "maxItems": 2,
-                            "items": {
-                              "type": "array",
-                              "minItems": 3,
-                              "maxItems": 3,
-                              "items": {
-                                "type": "integer"
-                              }
-                            },
-                            "description": "两个角 [[x1,y1,z1],[x2,y2,z2]]；必须同时给 dimension。"
-                          },
-                          "dimension": {
-                            "type": "string",
-                            "description": "region 所在维度，如 minecraft:overworld。"
-                          },
-                          "field": {
-                            "type": "string",
-                            "enum": [
-                              "health",
-                              "food",
-                              "oxygen",
-                              "burning"
-                            ]
-                          },
-                          "equals": {
-                            "type": [
-                              "number",
-                              "string",
-                              "boolean"
-                            ],
-                            "description": "status 的目标值；数值状态也可写 \">=8\" / \"<=2\"。"
-                          }
-                        },
-                        "required": [
-                          "source"
-                        ],
+                        "type": "array",
+                        "description": "单个旁证也放入数组。所有旁证都成立才通过。",
                         "items": {
                           "type": "object",
                           "description": "机械旁证。source 决定字段：block(at,is)；inventory(item,count)；blueprint(key,loaded?/matched?)；position(region,dimension)；entity(type,region,dimension,count)；item(item,region,dimension,count)；status(field,equals)。",
