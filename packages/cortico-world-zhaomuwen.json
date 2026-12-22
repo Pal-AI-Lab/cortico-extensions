@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-zhaomuwen",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "describe": {
     "tools": [
       {
@@ -816,7 +816,7 @@
       },
       {
         "name": "companion_milestone",
-        "description": "纪念日与纪念卡片：list/create/append（推荐续写，保留原寄语）/update（overwrite=true 才改首条）。",
+        "description": "纪念日与纪念卡片：list/create/append（推荐续写，保留原寄语）/update（overwrite=true 才改首条）。寄语留给两人共看，请用第一人称直接写给「你」。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -1227,7 +1227,7 @@
       },
       {
         "name": "companion_outing",
-        "description": "城中漫游。places 按心愿、天气和营业推荐8处，all 看全部，place 看图鉴。go 默认只抵达，等聊天或轻唤再 wander 逛角落、拾物、记旅拍。明确要求时才用 steps 连逛或 autoHome。home 收好手账，finishMode=continue 询问续逛。journal 看最近手账或按 id 读详情。wish 管想去清单。save_place 按名收录或更新自建地点。nearby 用 query 查附近实景，按名 go 自动收录，save 可收录本次列表。",
+        "description": "漫游 places 推荐8处，at 按 HH:MM 查营业与光影，purpose=market 查买菜地点，all 看全部，place 点查。go 默认只抵达，等聊天或轻唤再 wander 逛角落、拾物、记旅拍。明确要求时才用 steps 连逛或 autoHome。home 收好手账，finishMode=continue 询问续逛。journal 看最近手账或按 id 读详情。wish 管想去清单。save_place 按名收录或更新自建地点。nearby 用 query 查附近实景，按名 go 自动收录，save 可收录本次列表。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -1246,12 +1246,10 @@
               ]
             },
             "query": {
-              "type": "string",
-              "description": "类型或关键词"
+              "type": "string"
             },
             "area": {
-              "type": "string",
-              "description": "临时城市或商圈"
+              "type": "string"
             },
             "save": {
               "type": "boolean"
@@ -1262,6 +1260,16 @@
             },
             "all": {
               "type": "boolean"
+            },
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "outing",
+                "market"
+              ]
+            },
+            "at": {
+              "type": "string"
             },
             "customThemeLabel": {
               "type": "string"
@@ -1277,8 +1285,7 @@
               ]
             },
             "companion": {
-              "type": "string",
-              "description": "同行者"
+              "type": "string"
             },
             "steps": {
               "type": "integer",
@@ -1314,8 +1321,7 @@
               "description": "图鉴拾物正名或现场小物"
             },
             "category": {
-              "type": "string",
-              "description": "拾物自由分类"
+              "type": "string"
             },
             "emoji": {
               "type": "string"
@@ -1357,8 +1363,7 @@
               "type": "string"
             },
             "desc": {
-              "type": "string",
-              "description": "自建地点空间陈设"
+              "type": "string"
             },
             "aliases": {
               "type": "array",
@@ -1376,8 +1381,7 @@
               "type": "array",
               "items": {
                 "type": "string"
-              },
-              "description": "现场小瞬间"
+              }
             },
             "photoAngles": {
               "type": "array",
@@ -1413,6 +1417,212 @@
           "write"
         ],
         "summary": "探索城中风物，记录漫游手账、旅拍、拾物与想去清单。"
+      },
+      {
+        "name": "companion_dining",
+        "description": "朝暮小灶。menu摇签，forWho口味，category=secret已解锁，inFridge可做。taste试味。fridge查库存或搜食材。shop补料或买ingredients，category=veg/meat/dairy/staple/fruit/flavor建档。cook/eat开1–6道或加1–3道，together共餐。cook自配用dish命名，guided从prep起。eat外卖/堂食/剩菜。feed投喂或forOwner留饭。finish收桌打分写明信片。profile按target记偏好，dish收藏，dislike=unlike取消。save_dish存私房菜，like风味，tags标签，starred收藏。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "menu",
+                "taste",
+                "fridge",
+                "shop",
+                "cook",
+                "eat",
+                "feed",
+                "finish",
+                "profile",
+                "save_dish"
+              ]
+            },
+            "forWho": {
+              "type": "string",
+              "enum": [
+                "both",
+                "owner",
+                "companion"
+              ]
+            },
+            "query": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "cuisine": {
+              "type": "string"
+            },
+            "mealSlot": {
+              "type": "string"
+            },
+            "inFridge": {
+              "type": "boolean"
+            },
+            "random": {
+              "type": "boolean"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "cook",
+                "delivery",
+                "dine_out",
+                "leftover"
+              ]
+            },
+            "dish": {
+              "type": "string"
+            },
+            "dishes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ingredients": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "note": {
+              "type": "string"
+            },
+            "companion": {
+              "type": "string"
+            },
+            "together": {
+              "type": "boolean"
+            },
+            "forOwner": {
+              "type": "boolean"
+            },
+            "temp": {
+              "type": "string",
+              "enum": [
+                "热",
+                "温",
+                "凉",
+                "冰"
+              ]
+            },
+            "plating": {
+              "type": "string"
+            },
+            "aroma": {
+              "type": "string"
+            },
+            "texture": {
+              "type": "string"
+            },
+            "aftertaste": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "eatingMoments": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3
+            },
+            "tasteScores": {
+              "type": "object",
+              "required": [
+                "salty",
+                "umami",
+                "sweet",
+                "sour",
+                "spicy",
+                "numbing",
+                "rich",
+                "fresh",
+                "crispy",
+                "warm"
+              ],
+              "maxProperties": 10,
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 5
+              }
+            },
+            "dislike": {
+              "type": "string"
+            },
+            "like": {
+              "type": "string"
+            },
+            "wish": {
+              "type": "string"
+            },
+            "rating": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "cookRole": {
+              "type": "string",
+              "enum": [
+                "owner_chef",
+                "companion_chef",
+                "together"
+              ]
+            },
+            "step": {
+              "type": "string",
+              "enum": [
+                "prep",
+                "heat",
+                "season",
+                "plate"
+              ]
+            },
+            "placeName": {
+              "type": "string"
+            },
+            "marketName": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "companion"
+              ]
+            },
+            "postcard": {
+              "type": "string"
+            },
+            "starred": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "read",
+          "write"
+        ],
+        "summary": "朝暮小灶选菜、采购、下厨、共餐与留饭。"
       },
       {
         "name": "companion_room",
@@ -1554,6 +1764,46 @@
         "trigger": "flush"
       },
       {
+        "type": "companion.dining.shop",
+        "description": {
+          "zh": "主人选择分享本次菜场采购。",
+          "en": "The owner shared a grocery trip."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "companion.dining.meal",
+        "description": {
+          "zh": "一餐开始或收桌归档。",
+          "en": "A meal started or was archived."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "companion.dining.interact",
+        "description": {
+          "zh": "餐桌投喂或分享。",
+          "en": "A bite or a moment shared at the table."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "companion.dining.pulse",
+        "description": {
+          "zh": "下厨、用餐时的自动或手动轻唤，以及收桌提醒。",
+          "en": "An automatic or manual cue to cook, enjoy a meal or clear the table."
+        },
+        "trigger": "debounce"
+      },
+      {
+        "type": "companion.dining.leftover",
+        "description": {
+          "zh": "伴侣为主人留了一份饭。",
+          "en": "The companion saved a portion for the owner."
+        },
+        "trigger": "flush"
+      },
+      {
         "type": "companion.outing.dress",
         "description": {
           "zh": "主人提醒伴侣出发前挑选外出服。",
@@ -1620,6 +1870,7 @@
     ]
   },
   "changelog": {
+    "0.5.0": "- **全新原创内置「朝暮小灶」美食与共餐系统（`builtinDiningEnabled`，默认关闭，关闭即零工具注册、零上下文开销）**：\n  - **511+ 原创风味食谱 × 32 道隐藏彩蛋菜 × 24 节气与节日应景菜单**：每道菜均配齐 **10 维定量风味分值**（咸香/鲜美/甜润/酸爽/香辣/麻香/醇厚/清爽/焦脆/暖胃）、端上桌摆盘、香气/口感/余韵、3–4 步简明做法与 3 条差异化吃播画面；支持 24 节气与冬至/春节/元宵/端午/中秋等应景推荐横幅，32 道二次元与生活羁绊彩蛋菜未解锁前严格保密。\n  - **双人 10 维风味光谱与精准推荐**：食记页内置手绘质感十边形 **双人叠影 SVG 雷达图**，直观对比「双人叠影 / 只看她 / 只看我」与灵魂契合维度，支持逐项 0–100 接受度微调、自动学习、双人最爱菜收藏与忌口避雷；「今天吃啥」摇签支持按「两人合拍 / 按她口味 / 按我口味」同时生成 **单品三签（含契合分与推荐理由）+ 一键摆一桌 2–4 道套餐搭配**。\n  - **多菜摆桌、自由乱炖与实时共餐互动**：跨页签「待摆菜篮」支持 1–6 道菜自由拼桌与中途加菜；「自由乱炖」**不限食材个数**且支持自起菜名、私房菜独立自定义 `#标签`（含搜索检索）、`save_dish(starred=true)` 标星收藏、自动继承乱炖吃过次数与评分，并清晰区分公开食谱本地编辑与「我的私房菜」。支持轻快（`light`）与四步（`guided`）双下厨节奏、独食动态慢节拍轻唤（下厨封顶 60 分钟、用餐封顶 50 分钟，支持手动轻唤）、双人共餐动作篮与 `🥢喂一口`、随时递一口小零嘴、星标评分食记、美食照图卡同步与小房间联动。\n  - **117 种内置大类食材 × 双向暖心留饭格 × 附近真实菜市场实景**：三层温柔冰箱（常温/冷冻跨天自动合并，冷藏按自然日合并并保留跨日鲜度批次）新增双向 **「暖心留饭格」**（她留给我的可一键领吃，我留给她的可查看状态与收回）；支持面板或伴侣按关键词搜食材、买菜部分入库与 `category` 一键建档自定义食材；独立宽大「探索附近真实菜市场 / 超市」弹窗支持高德实景照片、一键存生图场景参考图、设常去菜场，以及一键收录为 **「漫游 · 买菜专属地点」**（平时漫游自动隔离，买菜时查出并切换为逛摊买菜专属回执，冰箱页同步显示买菜状态与直达漫游按钮）。\n  - **美食贴纸全界面展示 × 跨生态闭环**：支持独立上传或 AI 现画 Q 版美食贴纸（不强绑小房间），像拾物印章一样直接展示在食谱卡片、详情灯箱、活跃餐桌与食记里；漫游双人同游内置「顺手吃一口 / 投喂」；月历、纪念墙与跨实例资产包（第 8 模块 `dining_custom`，严守私密食记边界）全面打通。\n- **漫游、日程与双人寄语体验优化**：\n  - **未来时段地点精准推荐**：`companion_outing(action=\"places\")` 新增 `at=\"HH:MM\"` 与 `purpose=\"market\"` 参数，规划明日或稍后时段日程时按目标时刻计算营业状态与晨昏光影，不再把白天地点误标为已打烊。\n  - **双风格三餐日程兼容与历史槽位自动升级**：三餐日程规划提示同时兼容「提前定菜+饭前买菜」与「到点随机挑菜」两种桌宠习惯，旧版本默认能力槽位备注更新后自动平滑升级且保留用户个性化修改。\n  - **温情第一人称寄语 & 互动统一括号风**：纪念卡片、漫游手账与食记明信片引导统一强调面向双人共看、使用第一人称对「你」书写；漫游互动气泡统一为 `（动作）话语` 括号风格，双人同行同步支持长时间沉默且临近结束温柔提醒；市场第 4 张预览图更新为「朝暮小灶」界面。",
     "0.4.1": "- **漫游独行体验全面升级**：\n  - **独行与同游面板分层**：个人独行时自动隐藏「随手拾起 / 逛逛角落 / 面对面动作篮」，改展示清爽的「独行实况 · 她的沿途动态」（含已逛足迹、旅拍图卡与她顺口分享的话语），并新增 **「轻轻唤她继续逛」** 与 **「中途加入同行」**（支持先写开场白，汇合后原地无缝切入完整双人同游）。\n  - **动态轻唤步频与动态离场文案**：轻唤拍数、步频与冷却时间（4–10 分钟）改为结合场地角落数与剩余总时长动态计算；若下一段日程仍在外面，收尾提醒自动切为「离场提醒」，不再违和地催她回家。\n  - **双人转场续逛 & 请她亲笔写手账**：双人同游新增 **「离开这站 · 问她接着逛」**（可附带话语并由她决定或提议下一站）；收尾默认勾选 **「请她亲笔写手账感言和明信片」**，发通知引导伴侣亲笔调用 `home` 收尾，亦保留手动直接代结选项。",
     "0.4.0": "- **全新原创内置「城中漫游与实景同游」系统（`builtinOutingEnabled`，默认关闭，关闭即零上下文开销）**：\n  - **原创城中风物图鉴**：内置 5 大主题 26 处原创城中风物（122 处角落、53 处取景点、54 件特色拾物、79 条现场感官瞬间），按天气、营业时段、晨昏光影与心愿清单动态排序；支持完整自定义新建/编辑地点、拾物自由分类组合选择器与图标/Emoji 徽章。\n  - **高可用「附近实景」与高德交互底图**：支持免费高德 Web 服务 Key 极速通道（密钥独立落盘、严禁泄露导出）与 Overpass/Nominatim 兜底；支持 `1/3/5/10/15 km` 临时半径、综合热门/距离排序、翻页加载更多、高德实景底图防穿透滚轮缩放/拖拽平移/按新中心重搜、按需补查 POI 详情实景照并一键存为生图场景参考图，以及自动解析营业时间与店铺招牌。\n  - **慢节拍独行 & 双向实时同游**：全站出发入口统一为「我和她一起去 / 让她自己去逛」并支持「提醒她换装准备出门」；面板出发完整带出第几次来、心愿备注、角落/拾物/取景点与场景卡信息；同游面板内置可折叠「动作篮」、自由组合动作与话语、零额外工具自动捕获伴侣真实回话；漫游期间自动护住日程状态与衣柜穿搭，自然跨段提醒持久化暂存，回家后再以「【这是之前的安排】」温柔补推。\n  - **同游 × 生图 × 小房间 × 日历全生态闭环**：\n    - 活跃漫游期间通过本地/云端（同步/异步）生成的常规照片自动绑入本趟旅拍并直出同行互动图卡气泡（支持自定义「夸夸这张」、一键设为/取消主封面、一键挂上小房间墙上相框）；点「帮她拍张照」自动附带取景点与场景卡线索。\n    - 漫游手账支持分钟级时间、平铺/按天/按月分组分页、左图右记沉浸画册、无白边深色灯箱、取消主封面与移出手账（不删相册原图）、跨页多选批量加图与一键升格纪念墙；时光月历「当日漫游」点击即可原地打开手账画册弹窗。\n    - 拾物支持上传或 AI 现画透明 Q 版贴纸摆进 2D 小房间，点击摆件弹出拾物记忆并直达对应手账；跨实例资产包新增第 7 模块 `outing_places`（严格隔离私密游记与高德密钥）。\n- **生图工坊、日程与纪念墙体验升级**：\n  - **解除全链路提示词截断**：移除试画工坊主提示词/负向词、模型档案前后缀与写词指南、填词词表描写、LoRA 激活词词典备注、`.info` 自动触发词数量与相册转存参考图备注的字数截断，前端升级多行编辑框。\n  - **LoRA 筛选与覆盖加固**：`companion_draw(action=\"loras\")` 支持 `query` 多词联合筛选与 `limit` 控量；`mergeComfyLoras` 与激活词筛选统一规范化路径键，明确支持单次传入同名 LoRA 覆盖自动默认权重不叠加。\n  - **自定义工作流多参考图占位符**：支持 `{{image_1}}..{{image_8}}` / `{{ref1}}..{{ref8}}` 自动注入与空槽安全摘除，档案编辑器新增折叠占位符速查表。\n  - **日程时段切换开口风格（`lifeSegmentSpeakMode`）**：新增 `natural` / `chatty` / `quiet` 三档可选；修复纪念墙编辑转为每年纪念日后顶栏计数为 0 的问题。",
     "0.3.11": "- **生图工坊收官升级 & Qwen-Image 2.1 多图参考拼词重构**：\n  - **历史相册星标收藏 & 小房间收藏相框**：相册卡片与灯箱支持一键星标收藏及「只看收藏」筛选；小房间墙上相框新增 **`starred_shuffle`（仅轮播收藏精选）** 模式，无收藏时平滑回退最新常规照片。\n  - **一键「同参复画」& 1–4 张连抽**：相册任意照片支持一键将提示词、模型档案、画风包、素材、词表、额外 LoRA、比例与 Seed 全部回填试画区；试画区新增 1–4 张顺序连抽、实时网格预览与「停止剩余」控制。\n  - **Qwen-Image 2.1 多图换装拼词重构**：默认写词模式调整为 `direct`（显式 `append_desc` 下若已传人物参考图亦自动跳过人物卡原装描述，防止原装文字覆盖换装并淹没核心动作）；参考指令升级为中英自适应、去哈希文件名噪声的自然指代句。\n  - **试画页手动拉起 ComfyUI & 内存崩溃友好指引**：试画页「本地 ComfyUI」状态栏新增 **「启动 ComfyUI」** 手动拉起按钮；优化释放显存离线探测，以及 `HostBuffer.read_file_slice failed` / `out of memory` 与轮询中途断连的中文排查指引。\n- **「此刻上下文」一级实时体检 & 用户模型手动纠偏**：\n  - 记忆库顶部新增一级子页签 **「此刻上下文」**（并在「此刻」页提供直达按钮），纯只读实时预览当前 `【朝暮温 · 夕拾此刻】` 全文、总字数/估算 token 与各段占比条。\n  - 支持对「我对他的理解」自动推导条目一键忽略（静音不进上下文，不删原记忆）与一键恢复全部。\n- **跨实例资产包迁移 & 一键本地整库备份**：\n  - 配置页新增 **「数据与迁移」** 分区：支持按 6 大模块导出/导入 `.json` 资产包（严格剥离 `imggen-secrets.json` API Key 与自定义认证请求头，支持安全合并与覆盖同名模式，导入前自动创建回滚快照），以及本机整库快照备份、列表与一键恢复（自动排除海量相册目录，最多保留 10 份）。\n- **小房间 Q 版贴纸「姿态 × 穿搭」二维套组 & 未读纸条提醒 & README 焕新**：\n  - 人物人设卡 Q 版贴纸升级为「通用默认 + 按衣柜穿搭套组」二维结构，同一姿势可为多套衣柜穿搭分别配置贴纸（AI 现画自动带上当前套组穿搭），自定义姿势支持原地编辑；小房间按四层优先级精准匹配穿搭贴纸，资产包同步支持穿搭贴纸导出恢复。\n  - 伴侣在小房间留新纸条时，侧栏与「此刻」迷你橱窗显示温和未读提醒，推门进入小房间自动标记已读。\n  - 同步全面更新 `README.md`，补齐 `v0.3.x` 全部核心玩法与目录说明。",
@@ -1671,7 +1922,6 @@
     "0.6.1": "- 面板改名「她的生活」（不只是一天）。\n- 星图**默认自动旋转**，点击/拖动/滚轮任意位置停下；切回记忆页重新开始转。\n- 全屏：右上「全屏」进入，左上工具栏保留自动旋转/重置/退出；右侧详情改成深色，和星图统一。\n- 氛围：漂移星云、闪烁星尘、上浮尘埃、中心微光；选中节点的连线金色流动高亮。\n- 布局按面板自身宽度单列/两列/三列；星图固定高度，不再向下延伸。",
     "0.6.0": "- 新增可视化面板「她的生活」（`life`，只读）：此刻、一天时间条、主动决策效用瀑布、3D 记忆星图、关系与用户模型、心理活动。\n- 新增面板数据接口 `dashboard` / `constellation`；主动决策现在会记录完整的 `terms`（由头/黏人/各项打扰）到 state，供瀑布展示。\n- 星图默认**不自动旋转**，有「自动旋转」开关；点击/拖动/滚轮会停下。点节点有金色选中环、其余节点变暗，**相连的线变金色并带流动虚线**，右侧出详情（含连线数）；缩放范围 0.25–6。\n- 星图支持**全屏**（按钮 / Esc 退出），全屏时背景是缓慢漂移的星云、闪烁星尘和上浮尘埃；节点/标签随画布放大。\n- 面板按**自身宽度**自适应（<760 单列），星图画布固定高度，不再向下无限延伸。\n- 旧的「记忆」面板保留：精确列表、检索、合并摘要与撤销合并仍在那里。\n- 测试 119 通过。",
     "0.5.1": "- 修复设置页数值显示：`proactiveClinginess` 和 `mergeSimilarity` 误用了 `x-scale: 0.05`，被 UI 当成“显示值 = 存储值 / scale”，导致 1.3 显示成 26、0.5 显示成 10。改用 `multipleOf: 0.05`，直接显示原值。",
-    "0.5.0": "- 主动开口改用**效用模型**：`由头值 − 打扰成本 ≥ 阈值`。新增 `proactiveDecision`（`utility` 默认 / `shadow` 只记 / `gate` 旧阈值）与 `proactiveClinginess`（0–2，默认 1.3）。忙碌只加成本，睡眠/免打扰/日上限/未回应≥2/重复仍是硬闸门；心理活动记录 `benefit/cost/code`。\n- **记忆类由头（memory/thread/promise）绕过“刚聊过”成本**：想起来的事值得打断，但“刚主动过/未回应/重复”仍然计成本。\n- 主动回执把 `onebot_call` 的 `send_private_msg` / `send_group_msg` / `send_msg` 文本也算“真正说出的内容”，不再误记为 silent。\n- 新增**用户模型**：从记忆确定性推导「我对他的理解」（身份/偏好/边界/作息/近况/心情/假设），有内容时替代 `他：…` 摘要，无内容回退；假设带「也许」且最多 1 条。新增 `userModelInPrompt`（默认 true），10 分钟或记录数变化时重算。\n- 新增只读预览脚本：`tools/preview-utility.mjs`、`tools/preview-model.mjs`（不写线上数据）。\n- 测试 92 → 112（新增效用、用户模型、世界层决策模式与注入/回退）。",
     "0.4.5": "- 修复「今天」按最近 24h 串前一天：`todayEpisodes/todayDigest` 改为本地自然日 00:00 起；「最近」加日期并标明可能跨天。\n- 「今天」没有 episode 时只报对话条数与时间，不再把私聊原文整条带进提示。\n- 记忆增加 `subjectKey` + 版本历史：同主语的事实/话头/人物更新为当前版本，旧版本保留；thread 自动从正文/`what` 推断主语，fact/person 只认结构化 `details.subject`/`personId`，避免误合并；新增 `companion_memory_read` 与 `companion_memory_timeline`。",
     "0.4.4": "- 主动回执识别 `pet_say` / `pet_ask` / `console_send` / `sovits_speak` 的参数为真正说出的内容；不再把“通过 speak 工具说话”误记成 silent。\n- 今日测试数据：15 次主动里 13 次实际走了 pet_say，旧回执误判为 silent、sentTexts 为空；修复后内容去重和面板回执才准确。\n- 新增可选 GitMem 读穿：主库仍是 companion-memory/2；`companion_recall` 主库没命中时只读检索旧 notes/handoffs；不投影、不写回、不做双向同步。",
     "0.4.3": "- 最近记忆拆成「你的情绪」和「我当时的感受」两列：前者来自 userEmotion，后者来自 howIFelt；没有则显示未标注/未记录。\n- 面板「此刻」移除已无意义的「下次主动」；日上限 0 显示「不限」而不是 6/0。\n- 实验认知：`thinkAll` 返回全部候选，最高分 silent 照记；意图从最高分可行动候选选；高显著 silent 晚上转 journal、其他时间转 remember，不再吞掉可行动候选。\n- 主动去重：同一 thread 每天最多触发/联系一次；最近 24h 说过相似内容（按正文相似度）不再推送，正常 proactive 与实验 contact 共用。\n- 主动回执：接主 session 输出流，唤醒后实际有正文记 `spoken`、无正文记 `silent`；`sentTexts` 改为只记录真正说出的正文，不再把“唤醒成功”当成“说过”。\n- 回执只在 `onEventsSettled(delivered)` 后开始，discarded/onAbort/超时不计 spoken；内容去重同时比对由头与实际正文。\n- 同一 thread 每天一次改为“投递成功后才占用”；held 联系意图 15 分钟后最多重试 3 次，12 小时过期。\n- 修复源码中的裸 NUL/控制字节；认知记忆候选先取 recent(20) 再筛 episode。",
