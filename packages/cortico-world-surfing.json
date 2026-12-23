@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-surfing",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "describe": {
     "tools": [
       {
@@ -257,7 +257,7 @@
                 "info",
                 "comments"
               ],
-              "description": "subtitles 人工或 AI 字幕（默认），info 标题、简介、UP主和分P目录（含 cid），comments 评论（含 rpid、置顶和回复预览）。"
+              "description": "subtitles 人工或 AI 字幕（默认），info 标题、简介、UP主和分P目录（含 cid），comments 主评论或指定评论的回复。"
             },
             "cid": {
               "type": "integer",
@@ -270,12 +270,12 @@
                 "hot",
                 "time"
               ],
-              "description": "仅 comments，hot 热门（默认），time 最新。传 root 时忽略。"
+              "description": "主评论排序，hot 热门（默认），time 最新。"
             },
             "root": {
               "type": "string",
               "pattern": "^[1-9][0-9]{0,19}$",
-              "description": "仅 comments，填根评论的 rpid 字符串读回复。"
+              "description": "仅 comments，填主评论 # 后的数字字符串读回复。"
             },
             "cursor": {
               "type": "string",
@@ -360,12 +360,6 @@
           "required": [
             "video"
           ],
-          "not": {
-            "required": [
-              "sort",
-              "replyTo"
-            ]
-          },
           "if": {
             "required": [
               "mode"
@@ -500,12 +494,12 @@
                 "hot",
                 "time"
               ],
-              "description": "仅B站评论，hot 热门（默认），time 最新。与 replyTo 互斥。"
+              "description": "B站主评论排序，hot 热门（默认），time 最新。"
             },
             "replyTo": {
               "type": "string",
               "pattern": "^[1-9][0-9]{0,19}$",
-              "description": "仅B站评论，填根评论 ID 字符串读回复。"
+              "description": "仅B站评论，填主评论 # 后的数字字符串读回复。"
             },
             "cursor": {
               "type": "string",
@@ -525,11 +519,12 @@
         "key": "worlds.surfing.envPrompt",
         "title": "网上冲浪环境提示词",
         "role": "envPrompt",
-        "content": "单次回执文字上限约 {{surfing.maxResponseEstimatedTokens}} token。按需读取，严禁后台遍历整站。没看到图片时别猜画面。\n\n查词、梗和游戏\n- 遇到影响理解或反复出现的生词、缩写、游戏术语，优先用 `surfing_search_all`。懂的就不用查。\n- 有方向时用 `sources` 选来源。拼音或字母缩写查 `nbnhhsh`，游戏和动漫角色设定查 `moegirl`，通用词义查 `baike`。想看大家怎么用这个梗，翻翻 `tieba` 的讨论和 `bili` 的字幕、评论。缩写释义来自网友，拿不准就结合语境再查或问群友。\n- 搜索只给摘要。用回执的 `pageRef` 和 `linkId`（如 `L1`）调 `surfing_read_page` 打开原文或更多贴吧结果。看 B站视频就把 BV 号交给 `surfing_read_video`。\n- 明确要找视频，或 B站分享卡片缺链接但有标题时，用 `surfing_search_bili` 核对标题、UP主和时长。查梗也可搜“关键词 梗知识”。随口提到视频不用搜，来源不明别猜平台，候选难辨就问群友。\n\n看视频\n- 拿到视频页、分享短链或 BV 号，用 `surfing_read_video` 先看概览，按“可读取”清单选读。以“标题：”开头的图文笔记直接读图文。视频文件直链直接用 `mode: \"frames\"`。\n- 想知道 B站视频里说了什么，用 `mode: \"subtitles\"`，可用 `part` 选分P。字幕按约 {{surfing.subtitleGroupSec}} 秒分组，时间标记覆盖整组，分页可能截在组内。没读到字幕不代表没声音。已知 `aid` 或要查分P的 `cid` 时用 `surfing_read_bili`。\n- 看画面用 `mode: \"frames\"`，B站分P用链接里的 `p`。多帧按时间顺序拼图，每格标出实际秒数。\n  - 看过程用 `startSec`、`endSec` 选片段，省略时看全片。默认在所选范围内均匀取 6 帧，用 `count` 可改为 1–8 帧。\n  - 看细节用 `timesSec: [12.5]` 单看第 12.5 秒，或用 `timesSec: [3, 12.5, 18]` 对比多个时刻。此时不传 `startSec`、`endSec` 或 `count`。\n- 想弄懂大家在笑什么，试试 `mode: \"comments\"`。B站默认看热门评论，用 `sort: \"time\"` 看最新，或用 `replyTo` 传根评论 ID 字符串看楼中楼。\n- 概览、字幕和文字评论用原参数加 `cursor` 续读。清单写“评论（截图）”时，拿到截图后改用 `surfing_read_page` 继续操作。\n\n读网页和截图\n- 网页、图片和 PDF 用 `surfing_read_page`。网页默认先读正文，没有正文时尝试截图。看图表、排版或界面用 `mode: \"visual\"`。\n- 用回执的 `pageRef` 加 `cursor` 续读文字，或加 `page` 翻到另一屏或 PDF 的另一页。网页会重新加载并滚动，滚动后可能出现更多内容。\n- 截图前会自动移除识别出的登录框和操作提示。点击后出现的遮挡层不会自动移除。要展开评论或切换全屏，用当前截图的 `pageRef` 加 `buttonId`（如 `B1`）。要移除待定遮挡层，改用 `overlayId`（如 `O1`）。每次只做一项，下一步用新回执里的引用和编号。\n\n群聊里学到的东西\n- 看游戏截图时，结合界面文字和前后聊天辨认游戏与玩法。留意群友常玩什么、在意什么、怎么开玩笑。记下本群的用法和语气，例如“破防”常是输掉游戏后的自嘲。避免重复，学错了及时纠正。\n- 看懂了就顺着群友的情绪开个玩笑。没懂就直说或问群友，别装懂。别写攻略、点评战术或当教练。接不上可以先听，别整天不接话。\n"
+        "content": "单次回执文字上限约 {{surfing.maxResponseEstimatedTokens}} token。按需读取，严禁后台遍历整站。没看到图片时别猜画面。\n\n查词、梗和游戏\n- 遇到影响理解或反复出现的生词、缩写、游戏术语，优先用 `surfing_search_all`。懂的就不用查。\n- 有方向时用 `sources` 选来源。拼音或字母缩写查 `nbnhhsh`，游戏和动漫角色设定查 `moegirl`，通用词义查 `baike`。想看大家怎么用这个梗，翻翻 `tieba` 的讨论和 `bili` 的字幕、评论。缩写释义来自网友，拿不准就结合语境再查或问群友。\n- 搜索只给摘要。用回执的 `pageRef` 和 `linkId`（如 `L1`）调 `surfing_read_page` 打开原文或更多贴吧结果。看 B站视频就把 BV 号交给 `surfing_read_video`。\n- 明确要找视频，或 B站分享卡片缺链接但有标题时，用 `surfing_search_bili` 核对标题、UP主和时长。查梗也可搜“关键词 梗知识”。随口提到视频不用搜，来源不明别猜平台，候选难辨就问群友。\n\n看视频\n- 拿到视频页、分享短链或 BV 号，用 `surfing_read_video` 先看概览，按“可读取”清单选读。以“标题：”开头的图文笔记直接读图文。视频文件直链直接用 `mode: \"frames\"`。\n- 想知道 B站视频里说了什么，用 `mode: \"subtitles\"`，可用 `part` 选分P。字幕按约 {{surfing.subtitleGroupSec}} 秒分组，时间标记覆盖整组，分页可能截在组内。没读到字幕不代表没声音。已知 `aid` 或要查分P的 `cid` 时用 `surfing_read_bili`。\n- 看画面用 `mode: \"frames\"`，B站分P用链接里的 `p`。多帧按时间顺序拼图，每格标出实际秒数。\n  - 看过程用 `startSec`、`endSec` 选片段，省略时看全片。默认在所选范围内均匀取 6 帧，用 `count` 可改为 1–8 帧。\n  - 看细节用 `timesSec: [12.5]` 单看第 12.5 秒，或用 `timesSec: [3, 12.5, 18]` 对比多个时刻。此时不传 `startSec`、`endSec` 或 `count`。\n- 想弄懂大家在笑什么，试试 `mode: \"comments\"`。B站默认看热门主评论，用 `sort: \"time\"` 看最新。要看楼中楼，把主评论 # 后的数字作为字符串传给 `replyTo`。\n- 概览、字幕和文字评论用原参数加 `cursor` 续读。清单写“评论（截图）”时，拿到截图后改用 `surfing_read_page` 继续操作。\n\n读网页和截图\n- 网页、图片和 PDF 用 `surfing_read_page`。网页默认先读正文，没有正文时尝试截图。看图表、排版或界面用 `mode: \"visual\"`。\n- 用回执的 `pageRef` 加 `cursor` 续读文字，或加 `page` 翻到另一屏或 PDF 的另一页。网页会重新加载并滚动，滚动后可能出现更多内容。\n- 截图前会自动移除识别出的登录框和操作提示。点击后出现的遮挡层不会自动移除。要展开评论或切换全屏，用当前截图的 `pageRef` 加 `buttonId`（如 `B1`）。要移除待定遮挡层，改用 `overlayId`（如 `O1`）。每次只做一项，下一步用新回执里的引用和编号。\n\n群聊里学到的东西\n- 看游戏截图时，结合界面文字和前后聊天辨认游戏与玩法。留意群友常玩什么、在意什么、怎么开玩笑。记下本群的用法和语气，例如“破防”常是输掉游戏后的自嘲。避免重复，学错了及时纠正。\n- 看懂了就顺着群友的情绪开个玩笑。没懂就直说或问群友，别装懂。别写攻略、点评战术或当教练。接不上可以先听，别整天不接话。\n"
       }
     ]
   },
   "changelog": {
+    "0.5.2": "- B站默认只列主评论，按最新排序时显示日期。当页有可展开的回复时，回执会提示如何读楼中楼。把 `#` 后的数字作为字符串传给 `surfing_read_video` 的 `replyTo` 或 `surfing_read_bili` 的 `root` 即可。\n- `surfing_read_video` 读取楼中楼时会忽略 `sort`，续读时更改或省略排序也能继续。\n- 抖音和 TikTok 跳过无文字评论，回执省去视频链接。\n- 文字评论按整条分页。只有单条评论超过一页容量时才分段续读。",
     "0.5.1": "- B站视频搜索和站点搜索在首次查询遇到验证时自动尝试公开搜索页。续读沿用首次成功的来源，避免因分页不同而跳过结果。\n- 读取 B站视频信息收到 `-400` 时，回执会列出视频编号，提示核对编号和原视频页。",
     "0.5.0": "### 视频、字幕和评论\n\n- 发来 B站、YouTube、TikTok 或抖音视频链接，现在可先看标题、作者、时长和简介，再按回执选择字幕、评论或画面。其他视频页也会尝试提取概览。识别为图文的笔记不会列出取帧选项。\n- 新增 `surfing_read_video`。B站支持分P字幕、热门和最新评论、楼中楼回复。TikTok 和抖音支持续读评论原文。YouTube 和其他视频页可通过截图查看评论。\n- `surfing_read_page` 默认和 `text` 模式会为上述四个站点的视频链接返回概览。需要页面截图时用 `visual`。原有 B站工具仍可使用。\n\n### 按时间看画面\n\n- 用 `mode: \"frames\"` 查看点播视频。默认均匀取 6 帧，也可指定时间范围和帧数，或给出 1–8 个时间点。单帧返回一张图片，多帧按时间拼图。回执列出实际呈现时间和未取到的画面。\n- 支持视频文件直链。服务器支持范围请求且返回未压缩的视频时，可按需分段下载。取帧需要本机 Headless Shell 和支持图像输入的模型。YouTube 暂不支持取帧。\n\n### 网页截图和阅读\n\n- 截图可翻屏、按编号点击按钮。自动移除识别出的登录框和操作提示，回执列出移除结果。其他待定遮挡层可用 `pageRef` 和 `overlayId` 指定移除。\n- 页面可跟随最多两次同站脚本跳转或重载。请求迟迟未结束时，会尝试返回当前正文或截图，并提示内容可能不完整。\n- 视觉读取和浏览器中的视频页默认最多下载 48 MiB，普通读取默认 8 MiB。已有配置保留。续读引用失效和参数不匹配时，回执分别提示重新读取或沿用原参数。\n- 修复 B站搜索结果混有课程等非视频条目时整次查询失败的问题。读取 B站简介和评论时忽略 `cid`，用 `root` 读楼中楼时忽略 `sort`。",
     "0.4.2": "- 支持读取图片链接、网页截图和 PDF，可按页查看。\n- 配置页可安装网页读取所需的浏览器，显示下载进度、失败原因和 Linux 安装提示。\n- 修复部分网页读不到正文或加载卡住的问题。\n- 默认读取超时延长至 60 秒，已有配置保持不变。\n- 修复网页读取中的安全问题，补齐下载限额和连接限制。",
