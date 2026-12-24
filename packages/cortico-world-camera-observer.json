@@ -1,12 +1,32 @@
 {
   "schema": 1,
   "name": "cortico-world-camera-observer",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "describe": {
     "tools": [
       {
         "name": "camera_observer_look",
-        "description": "采集本机摄像头当前一帧静态画面，画面作为图片附件供当前会话模型识别，并回文字回执；不录像、不外发原图到聊天消息。",
+        "description": "采集本机摄像头当前一帧静态画面，画面作为图片附件供当前会话模型识别，并回文字回执；不录像、不外发原图到聊天消息。多个摄像头时可先用 camera_observer_list 查询，再用 camera 参数指定。",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "camera": {
+              "type": "string",
+              "description": "可选。本次临时使用的摄像头设备名/索引；留空用默认摄像头。"
+            }
+          }
+        },
+        "summary": {
+          "zh": "按需采集本机摄像头一帧，交模型识别后只回文字描述、不外发原图。",
+          "en": "Capture a single local camera frame on demand; feed it to the model and reply with text only; never sends the original image to chat."
+        }
+      },
+      {
+        "name": "camera_observer_list",
+        "description": "列出本机当前可用的视频采集设备（摄像头名称/索引），不打开设备、不采集画面；结果可作为 camera_observer_look 的 camera 参数或默认摄像头。",
         "tags": [
           "read"
         ],
@@ -15,8 +35,8 @@
           "properties": {}
         },
         "summary": {
-          "zh": "按需采集本机摄像头一帧，交模型识别后只回文字描述、不外发原图。",
-          "en": "Capture a single local camera frame on demand; feed it to the model and reply with text only; never sends the original image to chat."
+          "zh": "列出本机可用摄像头设备。",
+          "en": "List available local camera devices."
         }
       },
       {
