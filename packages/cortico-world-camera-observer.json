@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-camera-observer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "describe": {
     "tools": [
       {
         "name": "camera_observer_look",
-        "description": "采集本机摄像头当前一帧静态画面，仅回文字回执与本机帧路径；不录像、不外发原图。",
+        "description": "采集本机摄像头当前一帧静态画面，画面作为图片附件供当前会话模型识别，并回文字回执；不录像、不外发原图到聊天消息。",
         "tags": [
           "read"
         ],
@@ -15,8 +15,23 @@
           "properties": {}
         },
         "summary": {
-          "zh": "按需采集本机摄像头一帧，只回描述、不外发原图。",
-          "en": "Capture a single local camera frame on demand; text-only, never sends the original image."
+          "zh": "按需采集本机摄像头一帧，交模型识别后只回文字描述、不外发原图。",
+          "en": "Capture a single local camera frame on demand; feed it to the model and reply with text only; never sends the original image to chat."
+        }
+      },
+      {
+        "name": "camera_observer_clear",
+        "description": "手动删除本机所有已保留的摄像头帧文件及其临时目录，不影响会话记录中已交给模型的图片。",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        },
+        "summary": {
+          "zh": "一键清理本机所有保留帧。",
+          "en": "Clear all locally kept camera frames on demand."
         }
       }
     ],
