@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "name": "cortico-world-whale-skin-showcase",
+  "version": "0.1.5",
+  "describe": {
+    "tools": [
+      {
+        "name": "whale_showcase_info",
+        "description": "读「大肥鱼形象展台」的内容清单:形象名字/版本/说明、19 个表情和 18 个动作词的名称(中英),以及展台里带了哪些预览图。只读。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "section": {
+              "type": "string",
+              "enum": [
+                "all",
+                "faces",
+                "motions",
+                "anims"
+              ],
+              "description": "要看哪一部分,默认 all。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "读形象展台的内容清单(形象信息、表情、动作词表、预览帧)。",
+          "en": "Reads the showcase inventory: figure info, expressions, motion vocab, preview frames."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": []
+  },
+  "changelog": {
+    "0.1.5": "Housekeeping — same feature set as 0.1.4.\n\n- 去掉误带进包的备份文件 `assets/poses/stand.webp.bak-20261224-oldbody`,功能同 0.1.4。\n- Dropped the stray backup `assets/poses/stand.webp.bak-20261224-oldbody` from the bundle.",
+    "0.1.4": "Polish on the bundle — same feature set as 0.1.3.\n\n- Walk preview: two frames cleaned up (`assets/walk/w08.webp`, `w12.webp`) — specks and a\n  pale wedge near the face are gone.\n- Jump preview is airborne on screen: the player now lifts the sprite by the height of the\n  source clip (`JUMP_LIFT`, peak ≈ 30 % of body height) and scales down to 76 % while\n  jumping, so the head has room. Before this the sprite stayed grounded.\n- Stand pose regenerated: `assets/poses/stand.webp` is now cut from `faces/neutral.png`\n  (420×528); the old body-based crop had its right edge cut off.",
+    "0.1.3": "Jump animation swapped to the 24-frame high-definition set (figure pack 0.9.32).\n\n- Jump preview frames replaced: old 5-frame set (`j1`–`j5`) → 24 frames `j01`–`j24`\n  (crouch 4 / airborne 14 / landing 6, 1400×1760 PNG sources, 420-px-wide WebP thumbnails).\n- Panel playback: the 24 frames are timed to the source clip (40 ms crouch, 60 ms airborne,\n  67 ms landing ≈ 1.4 s per jump) instead of the old per-phase stops.\n- Bundle regenerated from figure pack `jpwhale-front` 0.9.32 (was 0.9.31 — walk 16 HD frames\n  and the 33-frame idle breath are unchanged); wording updated in zh/en and both READMEs.\n- Check script: jump frame count assertion 5 → 24.",
+    "0.1.2": "New \"idle breath\" animation on the Motions tab.\n\n- Added 33 breath preview frames `assets/breath/b01`–`b33.webp` (420×560 RGBA WebP,\n  quality 92) from the LibTV matte frames `f028`–`f060`; about 1.44 MB in total.\n- Ping-pong is done by the player, not by duplicated images: `webui/client.js` keeps a\n  `PINGPONG` list (currently only `breath`), and `startFrames` builds the play sequence\n  as `0..len-1` then `len-2..1` — 33 + 31 = 64 steps, 60 ms each ≈ 3.8 s per cycle.\n  Half the images and half the memory of a baked 64-frame set.\n- Manifest: `anims.breath` (33 entries) added; `vocab` and everything else untouched.\n- Panel: new \"待机呼吸 / Idle breath\" button (first in the row); hint text, Specs row\n  (breath / walk / jump / pickup frames) and a Features card (\"mouth closed, no blinking,\n  only a very light rise and fall of the chest\") added in zh and en.\n- `src/index.js`: the asset name whitelist now also allows the `breath/` directory.\n- Check script: asserts 33 breath frames (`b01`–`b33`) and that `invoke('asset')` serves\n  `breath/b33.webp`.",
+    "0.1.1": "Walk animation swapped to the high-definition 16-frame loop.\n\n- Walk preview frames replaced: old 7-frame set (`w1`–`w4`, `w6`–`w8`) → 16 HD frames\n  `w01`–`w16` (extracted from Doubao video, 1400×1760 PNG sources, 420-px-wide WebP thumbnails).\n- Panel: walk playback is 55 ms per frame (16 frames ≈ 0.88 s per loop, matching the figure's\n  real 0.86 s walk cycle). Wording updated in zh/en (walk 16 frames, HD).\n- Bundle regenerated from figure pack `jpwhale-front` 0.9.31 (was 0.9.29); preview screenshot\n  `assets/previews/showcase-walk.jpg` redrawn as a 4×4 grid of the new 16 frames.\n- Check script: walk frame count assertion 7 → 16.",
+    "0.1.0": "First public release.\n\n- Four-tab panel (Expressions / Motions / Features / Specs) for the `jpwhale-front` figure pack:\n  19 expression faces, walk (7 frames), jump (5 frames), pickup (7 frames), three poses\n  (stand / sit / sleep), and the 37-entry vocabulary (19 expression words + 18 motion words).\n- Bundled preview thumbnails (420-px-wide WebP, quality 82) under `assets/`, generated from\n  the figure pack; the originals are untouched.\n- Images are served through the World's `invoke('asset')` method and loaded in the panel with\n  `ctx.invokeBinary`, so the package does not rely on the host serving files from `assets/`.\n- Tool: `whale_showcase_info` — read-only inventory of the showcase (figure info, words,\n  preview frame counts).\n- Read-only by design: never edits the figure pack, settings or any files on disk."
+  }
+}

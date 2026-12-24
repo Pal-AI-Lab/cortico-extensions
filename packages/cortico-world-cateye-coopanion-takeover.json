@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "cortico-world-cateye-coopanion-takeover",
+  "version": "0.3.0",
+  "describe": {
+    "tools": [],
+    "events": [
+      {
+        "type": "coopanion.takeover.record",
+        "description": {
+          "zh": "同步 MaiBot 会话记录（仅存储，不触发本机模型）。",
+          "en": "Mirrors MaiBot conversation records without triggering the local model."
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.cateye-coopanion-takeover.envPrompt",
+        "title": "接管规则",
+        "role": "envPrompt",
+        "content": "【Coopanion 接管】\r\n{{coopanion.takeover.mode}}\r\n远端流水和工具结果是同步记录。只呈现 MaiBot 已作出的交互决定，回放记录时不重复执行。\r\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.3.0": "- 首次 npm 发行：MaiBot 接管、会话同步、原生桌面壳与桌面活动感知。\n- 补齐 World 市场描述、标签、Windows 平台声明及安装说明。\n- 默认锁定桌面壳 SHA-256，校验失败不启动下载的程序。"
+  }
+}

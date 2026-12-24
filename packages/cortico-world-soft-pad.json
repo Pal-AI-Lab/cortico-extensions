@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "name": "cortico-world-soft-pad",
+  "version": "2.5.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "soft_pad_status",
+        "description": "查看桌宠软垫的当前配置（开关、位置、尺寸、颜色、透明度）以及目标文件标记块补丁是否齐全。",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看软垫状态",
+          "en": "Check soft pad status"
+        }
+      },
+      {
+        "name": "soft_pad_set",
+        "description": "调整桌宠软垫开关、位置、尺寸、颜色、透明度，或是否软着陆时通知桌宠。写入 pad.json 后约 150ms 自动同步到桌宠画面。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean",
+              "description": "是否显示并启用软垫"
+            },
+            "widthPx": {
+              "type": "number",
+              "description": "固定像素宽度（80–1200，横屏竖屏大小完全一致）"
+            },
+            "heightPx": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "固定像素高度（24–600），null 自动按 widthPx × 0.37"
+            },
+            "screenX": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "虚拟桌面全局中心 X（DIP，可为负）"
+            },
+            "screenY": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "虚拟桌面全局顶面 Y（DIP，可为负）"
+            },
+            "locked": {
+              "type": "boolean",
+              "description": "是否锁定位置防误拖"
+            },
+            "pinBar": {
+              "type": "boolean",
+              "description": "是否常驻显示软垫悬浮侧栏"
+            },
+            "x": {
+              "type": "number",
+              "description": "兼容横向比例（0–1，0.5 为居中）"
+            },
+            "y": {
+              "type": "number",
+              "description": "兼容顶面纵向比例（0–1，0.91 约在任务栏上方脚下）"
+            },
+            "w": {
+              "type": "number",
+              "description": "兼容宽度占舞台宽比例（0.04–0.95）"
+            },
+            "h": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "兼容高度占舞台高比例（0.02–0.6），传 null 自动保持比例"
+            },
+            "color": {
+              "type": "string",
+              "description": "十六进制颜色，例如 #8fd3ff、#ffb3c6"
+            },
+            "opacity": {
+              "type": "number",
+              "description": "不透明度（0.1–1）"
+            },
+            "image": {
+              "type": "string",
+              "description": "软垫款式文件名：pad-starry.png（星空丝绒）、pad-strawberry.png（草莓奶霜）、pad-gingham.png（奶咖格子）、pad-knit.png（抹茶针织）、pad-cloud.png（晴空云朵）、softpad.png（纯色绒面可调色），或 none（渐变款）"
+            },
+            "notifyCoo": {
+              "type": "boolean",
+              "description": "丢到软垫软着陆时是否发一条 touch 事件给 Coo"
+            },
+            "bounce": {
+              "type": "boolean",
+              "description": "弹力床模式：越高越弹，像落在软床上"
+            },
+            "bounceStrength": {
+              "type": "number",
+              "description": "弹力系数（0.35–0.85，默认 0.62）"
+            },
+            "autoPlay": {
+              "type": "boolean",
+              "description": "桌宠闲逛时是否偶尔主动蹦上软垫玩"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "设置软垫参数",
+          "en": "Update soft pad settings"
+        }
+      },
+      {
+        "name": "soft_pad_apply",
+        "description": "使用注释标记块将软垫功能注入桌宠（幂等，不整文件覆盖，兼容 pet-moves）。改动 host/electron-main.cjs 或 host/preload.cjs 后需重启 Coo 生效。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "force": {
+              "type": "boolean",
+              "description": "版本不匹配时也强制尝试注入"
+            }
+          }
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "安装/补回软垫补丁",
+          "en": "Apply soft pad marker blocks"
+        }
+      },
+      {
+        "name": "soft_pad_restore",
+        "description": "仅摘除桌宠文件里的 soft-pad 标记块并移除 softpad.png，不影响 pet-moves 等其他插件的改动。",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "摘除软垫补丁",
+          "en": "Remove soft pad marker blocks"
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.soft-pad.envPrompt",
+        "title": "桌宠软垫 环境提示词",
+        "role": "envPrompt",
+        "content": "桌宠脚下可以放一块「软垫」（由「桌宠软垫」world 提供）。把你拎起来丢在软垫上时你会软着陆（压扁回弹、开心一笑、不摔晕），丢在垫子外照常。主人想开/关软垫、移动位置、调整大小或换颜色时，可调用 soft_pad_set；想看状态或补丁是否齐全时，调用 soft_pad_status。不要主动提这个插件，除非主人问起或聊到软垫。"
+      }
+    ]
+  },
+  "changelog": {
+    "2.5.0": "- 移除面板「位置示意」预览框与「保存」按钮：开关/选款/色点/预设立即同步，滑杆与取色器 `90ms` 防抖实时写入并双向回同步（桌面侧栏改动也会反映回面板）。",
+    "2.4.0": "- 精简 WebUI 设置面板：常用设置一屏直达（款式/大小/透明度/弹力床预设/自己玩），纯色色盘仅在「纯色绒面」时展开；低频选项收入「更多设置」折叠区。\n- 精简「安装状态」卡片：默认单行状态徽章 + 按钮，18 行文件明细收入默认折叠的「查看文件明细」（缺失时自动展开）。",
+    "2.3.3": "- 移除弹起时的飘字、星芒/爱心粒子与闪光波纹，保留干净的软垫 Q 弹压扁回弹动画。",
+    "2.3.2": "- 修复桌宠走到软垫边缘时 `softPadGround` 与 `softPadProbe` 反复回吸导致无限喷爱心卡死的死循环 Bug（引入 `airKind = 'stepoff'`、`0.14s` `padHitAt` 冷却与粒子上限）。",
+    "2.3.1": "- 强化落垫互动反馈（星星眼/爱心眼、挥动动作、扩散爱心、更柔和的接住范围，绝不摔晕）。",
+    "2.3.0": "- 新增**弹力床模式**（`bounce` 开关 + `bounceStrength` `0.35–0.85` 强度预设：轻弹/床感/蹦床），越高处落下弹得越高，绝不摔晕；默认开启 `notifyCoo`。\n- 新增**自己蹦上去玩**（`autoPlay` 开关），桌宠闲逛时偶尔会主动走近并跳到软垫上玩耍。\n- 根治 Windows 150% DPI 拖动越拖越大的 Bug（改用 `koffi` 直调 Win32 `SetWindowPos` 锁死物理像素，子窗口启用 `resizable: true, thickFrame: false, minWidth: 1, minHeight: 1`）。",
+    "2.2.1": "- 修复侧栏「款式与配色」抽屉在打开系统取色器时被状态回推重建导致弹窗关闭的问题（改为原地同步高亮与值）。\n- 修复 `softpad-win.js` 加载失败时未清理 `texLoadedSrc` 的边缘问题；`softpad-bar.js` 正确显示 `image: \"none\"` 为「渐变款」并同步外部 `pinBar` 变更。\n- `soft_pad_set` 工具 schema 补齐 `image` 参数，支持让桌宠直接切换 5 款图案皮肤与纯色绒面款。\n- 统一默认不透明度为 `1`（完全不透明），同步浏览器预览侧栏停留时间（`260ms`），更新过期文档说明（`src/world.ts` → `host/electron-main.cjs` / `host/preload.cjs`）。",
+    "2.2.0": "- 新增 5 款精绘图案拼色皮肤：`pad-starry.png`（星空丝绒）、`pad-strawberry.png`（草莓奶霜）、`pad-gingham.png`（奶咖格子）、`pad-knit.png`（抹茶针织）、`pad-cloud.png`（晴空云朵），基于四扣手绘轮廓分材质区贴图与刺绣绘制，零轮廓错位。\n- 侧栏「款式与配色」抽屉升级为 6 枚真实缩略图 + 10 色盘 + 「换一款」+ 钉住开关，面板同步增加款式按钮。\n- 修复切换新皮肤时偶发缓存旧白底图像的竞态 Bug（新增 `texLoadedSrc` 校验与纹理 `Map` 缓存）。",
+    "2.1.0": "- 拖动流畅度优化：移除实时 CSS `filter: drop-shadow`（改由离屏缓存烘焙双层接地阴影），增加 `8ms` 独立拖动采样、`WeakMap` + `setPosition` 缓存、拖动期间自动收起侧栏、`32ms` 节流物理同步。\n- 重做高质量四扣绒面灰阶底图（`768×287`，原生 `0.37` 高宽比，`PAD_SURFACE_FRAC = 0.34`），升级协调色描边 + 暗部加深 + 暖奶高光 + 细腻绒毛微肌理着色。",
+    "2.0.0": "- 适配 Coopanion 0.2.22+ 冻结 `src/*.ts` 架构：移除对 `src/server.ts`、`src/world.ts` 的注入，`pad.json` 读写与 `150ms` 轮询全部内置到 `host/electron-main.cjs`，双锚点兼容原版桌宠与 `pet-moves`。\n- 仿桌宠原生 `2×3` 磨砂玻璃圆形悬停侧栏（弹簧交错弹入、`260ms` 停留、`130ms` 收回、无死角桥接、深浅主题自动同步、智能避让不遮挡软垫）。\n- 新增托盘菜单（显示/隐藏、唤到桌宠脚下闪烁定位）、双击回弹、右键钉住、`Alt + 滚轮` 缩放。",
+    "1.2.0": "- 彻底弃用 CSS `mask-image` / `mix-blend-mode`，改用独立透明软垫窗口 + 独立侧栏窗口 + 纯 `<canvas>` 离屏逐像素渲染，根除蓝方块问题，支持真正跨屏自由拖动与 `10%–100%` 透明度调节。",
+    "1.1.0": "- 支持直接拖动软垫、悬浮小侧栏、固定 DIP 尺寸（横竖屏等大）与虚拟桌面全局坐标防瞬移。",
+    "1.0.0": "- 初始版本：注释标记块注入引擎、软着陆物理、WebUI 面板与模型工具。"
+  }
+}
