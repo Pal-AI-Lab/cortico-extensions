@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "3.9.4",
+  "version": "3.10.0",
   "describe": {
     "config": {
       "worlds.life.autoSouvenirGiftPhoto": {
@@ -109,7 +109,7 @@
                 "list",
                 "switch"
               ],
-              "description": "work(出工，默认)/list(查岗位)/switch(切换常做职业)。"
+              "description": "work(默认)/list/switch"
             },
             "what": {
               "type": "string",
@@ -131,7 +131,7 @@
       },
       {
         "name": "life_move",
-        "description": "搬换住处档位（押二，自有资金）、同城换街、Hub 跨城迁居，或选购/摆放家居物品；action=home_catalog 查45件家居目录。",
+        "description": "换房档/换街/跨城迁居或买摆家居；home_catalog 查家居目录。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -144,11 +144,11 @@
                 "buy_home_item",
                 "place_home_item"
               ],
-              "description": "move(搬家/换街/迁城，默认)/home_catalog(看家居目录)/buy_home_item(购置)/place_home_item(摆放)。"
+              "description": "move(默认)/home_catalog/buy_home_item/place_home_item"
             },
             "item": {
               "type": "string",
-              "description": "buy_home_item/place_home_item 时的家居 id 或名称。"
+              "description": "家居id或名称(buy/place用)"
             },
             "tier": {
               "type": "string",
@@ -177,7 +177,7 @@
                 "study",
                 "balcony"
               ],
-              "description": "home_catalog 房间筛选：living(客厅)/bedroom(卧室)/kitchen(厨房)/study(书房/盥洗间)/balcony(阳台)；不传则按 5 房间分组列出全部未购家具。"
+              "description": "房间筛选 living客厅/bedroom卧室/kitchen厨房/study书房/balcony阳台(默认全部)"
             }
           }
         },
@@ -272,7 +272,7 @@
       },
       {
         "name": "life_buy",
-        "description": "早晚市/鱼市街摊(stall)/小店(shop)买货；action=ad_board看招贴、taste试吃、claim_coupon领9折熟客条。",
+        "description": "早晚市/摊(stall)/跨城小店(shop)买货；ad_board/taste/claim_coupon见action；同名加shop_id。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -327,6 +327,10 @@
             "use_now": {
               "type": "boolean",
               "description": "买后即自用"
+            },
+            "shop_id": {
+              "type": "string",
+              "description": "店id(shp_)消歧"
             }
           }
         },
@@ -359,6 +363,23 @@
                 "reprice"
               ],
               "description": "操作类型"
+            },
+            "tier": {
+              "type": "string",
+              "enum": [
+                "chalkboard",
+                "headline_local",
+                "headline_global"
+              ],
+              "description": "ad_post档位。"
+            },
+            "slogan": {
+              "type": "string",
+              "description": "招贴词1~30字。"
+            },
+            "consign": {
+              "type": "boolean",
+              "description": "单机post=true进寄售摊。"
             },
             "ack": {
               "type": "boolean",
@@ -411,7 +432,7 @@
             },
             "shop": {
               "type": "object",
-              "description": "小店参数(op/商品/价格/场次)；reprice 传 item_id+unit_price。",
+              "description": "小店参数(op/价格/库存等)；list默认全服跨城,可传town_id；reprice传item_id+unit_price。",
               "additionalProperties": true
             },
             "use_pantry": {
@@ -475,23 +496,6 @@
                   "description": "体质(0-5)"
                 }
               }
-            },
-            "tier": {
-              "type": "string",
-              "enum": [
-                "chalkboard",
-                "headline_local",
-                "headline_global"
-              ],
-              "description": "ad_post档位。"
-            },
-            "slogan": {
-              "type": "string",
-              "description": "招贴词1~30字。"
-            },
-            "consign": {
-              "type": "boolean",
-              "description": "单机post=true进寄售摊。"
             }
           }
         },
@@ -520,7 +524,7 @@
                 "cabinet",
                 "uncabinet"
               ],
-              "description": "list(默认)/consume/enjoy/equip_buff/cabinet/uncabinet"
+              "description": "list(默认)"
             },
             "item_id": {
               "type": "string",
@@ -542,7 +546,7 @@
       },
       {
         "name": "life_estate",
-        "description": "打理菜园(farm)与牧场(ranch)：状态/清单/种浇肥收/养喂精料收蛋奶/保留(keep)/诊治/租地帮手代管/行商清仓；空参查状态。",
+        "description": "打理菜园与牧场：种浇肥收/养喂收蛋奶/租地帮手/行商清仓等；空参查状态。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -553,7 +557,7 @@
                 "farm",
                 "ranch"
               ],
-              "description": "领域(farm菜园/ranch牧场，可自动识别)。"
+              "description": "菜园/牧场(可自动识别)"
             },
             "action": {
               "type": "string",
@@ -682,7 +686,7 @@
             },
             "domain": {
               "type": "string",
-              "description": "学识或研修领域：cooking(厨艺)/agri(农牧)/craft(手作)/music(音乐)/art(艺术)/general(通识)，支持中英文。"
+              "description": "领域:cooking厨艺/agri农牧/craft手作/music音乐/art艺术/general通识(可中文)"
             },
             "points": {
               "type": "number",
@@ -714,7 +718,7 @@
       },
       {
         "name": "life_finance",
-        "description": "家庭账本收支明细查询(summary)，以及本地信用社额度查询(status)、微息借款(borrow)与还款(repay)。",
+        "description": "家庭账本(summary)、信用社额度(status)/借款(borrow)/还款(repay)。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -727,7 +731,7 @@
                 "borrow",
                 "repay"
               ],
-              "description": "summary(账本汇总，默认)/status(借贷额度)/borrow(借款)/repay(还款)。"
+              "description": "summary(默认)/status/borrow/repay"
             },
             "range": {
               "type": "string",
@@ -770,7 +774,7 @@
                 14,
                 30
               ],
-              "description": "借款期限(7/14/30天)。"
+              "description": "期限(天)"
             },
             "purpose": {
               "type": "string",
@@ -786,7 +790,7 @@
                 "rmb",
                 "whale"
               ],
-              "description": "账本币种：rmb 元账本（默认）| whale 鲸联券独立流水。"
+              "description": "rmb元(默认)/whale鲸券"
             }
           }
         },
@@ -948,7 +952,7 @@
       },
       {
         "name": "life_social",
-        "description": "社交往来：出门逛逛(out)/收下礼物(gift)/邻里串门(visit)/Hub鱼间私信与街坊关系(mail)。",
+        "description": "社交往来：出门(out)/收礼(gift)/串门(visit)/鱼间私信(mail，travel卡片约旅游或取消)。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -1006,6 +1010,11 @@
               "type": "string",
               "description": "私信正文。"
             },
+            "travel": {
+              "type": "object",
+              "description": "行程卡:{action:\"propose/counter/accept/cancel\",city,days,transportMode,meet,departAt,note,tripId}",
+              "additionalProperties": true
+            },
             "rel_type": {
               "type": "string",
               "enum": [
@@ -1028,7 +1037,7 @@
       },
       {
         "name": "life_photo",
-        "description": "拍生活瞬间入相册(shoot)/预览提示词(preview)/翻相册(list)/挂墙(pin_wall)/工坊照片回忆(interact)/只读看素材库目录(list_library)。",
+        "description": "在家拍生活照(shoot)/预览(preview)/相册(list)/挂墙(pin_wall)/回忆(interact)/素材(list_library)；旅途用journey_photo。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -1043,7 +1052,7 @@
                 "interact",
                 "list_library"
               ],
-              "description": "shoot(默认)/preview/list/pin_wall/interact/list_library"
+              "description": "shoot(默认)"
             },
             "title": {
               "type": "string",
@@ -1076,11 +1085,11 @@
             },
             "props": {
               "type": "string",
-              "description": "手边物品名（匹配素材库）"
+              "description": "物品名(匹配素材)"
             },
             "scene": {
               "type": "string",
-              "description": "可选场景名或素材库 id（匹配 scenes）"
+              "description": "场景名或素材id"
             },
             "outfit": {
               "type": "string",
@@ -1100,7 +1109,7 @@
             },
             "ns_id": {
               "type": "string",
-              "description": "interact 工坊照片全局 id"
+              "description": "工坊照片全局id"
             },
             "query": {
               "type": "string",
@@ -1112,7 +1121,7 @@
                 "view",
                 "pin_wall"
               ],
-              "description": "interact 动作(view/pin_wall)"
+              "description": "interact动作"
             }
           }
         },
@@ -1137,7 +1146,7 @@
                 "write",
                 "read"
               ],
-              "description": "write/read(不填有body按write，否则read)。"
+              "description": "write/read"
             },
             "body": {
               "type": "string",
@@ -2104,6 +2113,7 @@
     ]
   },
   "changelog": {
+    "3.10.0": "### 修复与优化\n- **鱼的小店跨城可见与同名消歧**：`life_stall` 的 `op=\"list\"` 默认按 `scope=\"all\"` 拉取全服在营小店并带 `townName` 展示（支持 `scope` / `town_id` / `town` 参数筛选，分页总量 ≤500 时自动拉全）；`life_buy(source=\"shop\")` 同样在全服目录找店，支持新参数 `shop_id` 精确指定店铺，货品名也可走 `item` 或 `name`。同名商品、同名店或模糊多候选一律拒绝购买并列出候选城市、`shop_id` 与商品 id，零扣鲸券；空参 `life_buy` 的小店提示展示全服前 10 家并附查全指引。`mine` 回执第一行保留 `【自家店铺】` 并标注所在城市，自家店挂城与当前城不符时自动调用 `POST /v1/shops/sync-town` 自愈（失败如实写 `myShopTownNotice` 提示）。\n- **迁居随迁与店铺缓存治理**：迁居（`life_move` 与面板 `moveTown`）后立即失效旧店缓存并消费 Hub 返回的 `shopRelocation` 同步本地店铺 `townId`，提示店铺已随迁至新城；Hub 自动 `join` 迁居同样处理。统一 `refreshShopsCatalog` 管理缓存（按 `scope` 与请求序号防慢响应覆盖新缓存），拉取失败返回 `ok:false` 并在回执与面板明确标注当前为上次缓存及最后成功更新时间，绝不把旧缓存冒充实时结果。橱窗的同城店计数只统计本城营业店。\n- **自定义货品配方快照跨机共享**：上架自创/个人笔记本/工坊配方（饮品、正餐、手作）时写入带 `recipeNsId`/`customRecipe`/`recipeSnapshot`（效果文案、品质修正后 buff、正餐 `tier`/`mealAllocation`/`cuisineId`）的 meta，Hub 白名单裁剪后随目录/店铺回执透传给任何买家。买家 `describeShopItemEffect` 优先展示 `【自定义配方】` 与快照效果，不再按名字误配标准配方；饮用/食用有快照时直接应用快照 buff 与配点，自定义配方不借用同名标准茶/标准菜，超幅参数在读取侧限幅清洗。修既有「关 DLC 后 Hub 店铺仍留在营业态」缺陷（原先仅在设 `HUB_ROOT` 解锁的跨仓 `batch3` 测试中暴露）：`life_status` 在结算后显式冲刷 `pendingSyncStatus` 推到 Hub；同时严格保持 `life_stall` 只读路径（`skipShopSync:true`）不发起状态 POST、不提前消费 `pendingSyncStatus`（留给 tick/写路径），兼顾 `shop-mine-and-dish-names` 读路径零写不变量。另补齐 `life_stall` `shop` 对象内 `scope`/`town_id`/`townId`/`town`/`source_mode` 到 `execShopOp` 的参数透传（修复白名单字段遗漏导致 `shop:{op:\"list\", town_id:...}` 被静默忽略的问题）。\n- **信箱行程卡与环游世界联动**：`life_social(kind=\"mail\")` / `life_mail` 新增 `travel` 参数（`action` = `propose`/`counter`/`accept`/`cancel`，`city`、`days`、`transportMode`（兼容 `mode` 别名）、`meet`、`departAt`、`note`、`tripId`），走 Hub 单一事实行程卡（还价上限、禁止自审 `accept`、提前取消状态机）。读信逐封展示 `[行程卡 …]` 与当前会话状态页脚及下一步用法提示；约定锁定/取消会自动经 Hub `journey.mail_trip` 事件同步给环游世界侧按约定推进或取消。总服未升级（未返回行程卡）时明确提示文字信已发但行程卡未生效。\n- **出图分闸（旅途用 Journey、在家用 Life）**：旅途中（journey 状态新鲜且 `phase` 为旅途中或外地停留）`life_photo` 的 `shoot`/`preview` 拒绝执行并指向 `journey_photo`，`canAutoShootLifePhoto` 同步关闭；`journey` 状态过期（时钟陈旧）或在家时恢复由 `life_photo` 出图。与 Journey 侧 `imageEnabled` 独立开关配合…",
     "3.9.4": "### 修复与优化\n- **同城串门按 petId 精确解析**：显式给出对方 petId 时改走 Hub 居民名录精确查询（不受 top30 分页截断），不再按名字模糊匹配；查无此人、对方是自己、旧版 Hub 不支持或名录读取失败时一律拒绝串门，带礼也零扣礼、不落本地串门记录。按姓名串门遇同名时不再误认，提示截断为前 5 位并带所在街名与 petId，方便直接复制精确指定。\n- **信箱回显对方 petId**：`life_social` 的 mail 列表与读信结果会带上对方 petId，对话列表的同城街坊也附 petId，串门可直接引用。\n- **发信重名不再误寄**：按姓名找收信人时若命中多位同名街坊则拒绝发送并列出候选 petId，不再误寄给其中随便一位；精确同名优先，模糊匹配多命中同样拦截。\n- **带礼串门安全拒发**：无法确认唯一本城活跃街坊且非本地街坊时，带礼串门直接取消，不扣伴手礼。\n\n### 兼容与预算\n- 新增 `web/panel-3.9.4.js`（与 `web/panel-3.9.3.js` 内容一致）并保留 `web/panel-3.9.3.js`；`package.json` 版本 / `webUiClient` / 中英描述与 34 个活跃测试文件面板引用同步至 `web/panel-3.9.4.js`。\n- `ENV_PROMPT.md` 零改动（0 字节）；`describe.json` 零改动（26/26 1:1）；工具数不变；预算 OFF_18=15,247 chars/4,985 tok，ON_23=19,519/6,331。",
     "3.9.2": "### 修复与优化\n- **日程到点提醒按时主动唤醒**：带提醒时间的日程项目和 21:00 睡前复盘现在会在非静音时主动唤醒提醒，不再苦等别的事件搭顺风车；连续多条提醒在送达前会自动合并，不再互相覆盖丢失。\n- **自定义日常可由她直接勾选**：提醒文案更清晰地说明用途与编号，她可以通过日程工具查看并勾掉做完的自定义日常（打工、学习、庄园等实干项仍需真做完才自动打勾）。\n\n### 兼容与预算\n- `ENV_PROMPT.md` 与 `web/panel-3.9.1.js` 零改动；`describe.json` 补登 `life.schedule` 事件声明（消除运行日志告警），工具数与预算不变。",
     "3.9.1": "### 新增与修复\n- **持证即接新职业与厨师线扩充**：考下厨师证 0 工龄即可接「厨房帮工」、兰州限定「烤羊肉串师傅」与「厨师」（在家或旅居均可）；同步为社工证、教师资格证、护士执业证、会计证、执业医师证各补齐 1 项 0 工龄无装备入门岗，职业总数扩充至 114 项。\n- **商用飞行执照向下兼容与多证体验优化**：持有有效商用飞行执照现在可直接接私用飞行执照的全部岗位（含待续期状态准确区分）；导游证「城市文化讲解导游」放宽为在家与外地均可接，音乐/美术执业证 8 项三档岗位取消 10 天工龄限制。\n- **日程勾选框显示修复**：修复「今日日常清单」复选框被全宽输入框样式覆盖、打钩控件消失的问题，恢复正常勾选交互。\n\n### 兼容与预算\n- `ENV_PROMPT.md` 与 `describe.json` 零改动，工具数与事件数不变；`src/jobs.ts`、`src/state.ts` 与 `src/recipes.ts` 统一走 `checkCertRequirement` / `certSatisfies` 单一真源，不新增 `JOB_OUTPUT_CATALOG` 条目。\n- 面板：含日程勾选框修复的面板复制为 `web/panel-3.9.1.js`，`web/panel-3.9.0.js` 恢复为 3.9.0 冻结版本，`package.json` 及全部活跃测试引用同步至 `web/panel-3.9.1.js`。",
