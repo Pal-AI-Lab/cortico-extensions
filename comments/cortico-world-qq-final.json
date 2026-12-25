@@ -2,8 +2,15 @@
   "schema": 1,
   "name": "cortico-world-qq-final",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/46",
-  "total": 41,
+  "total": 42,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BPB3T",
+      "author": "yangleigpt030729-lab",
+      "avatar": "https://avatars.githubusercontent.com/u/341445493?s=64&v=4",
+      "body": "【Bug反馈】使用 OpenAI 模型时，qq_send 因可选语音参数为空导致文字消息发送失败\n\n作者你好，最近发现 QQ 插件与 OpenAI 模型之间存在一个兼容性问题。\n\n一、运行环境\n\n- Coopanion 版本：0.2.30\n- QQ 插件版本：0.8.1、0.8.2\n- 模型：GPT-6.1-terra\n- 接口：OpenAI 官方 Responses API\n- QQ 框架：SnowLuma\n\n二、问题描述\n\nQQ 可以正常接收消息，但私聊和群聊均无法发送文字消息，连续 25 次发送失败，均出现以下报错：\n\nvoiceFile 需要文件名或 WAV 附件句柄。\n\n检查工具调用记录发现，模型发送普通文字消息时会生成类似以下参数：\n\n{\n  \"to\": \"group:123456\",\n  \"text\": \"你好\",\n  \"voice\": false,\n  \"voiceFile\": \"\",\n  \"voiceEmotion\": \"\",\n  \"reply_message_id\": 0,\n  \"at\": []\n}\n\n三、可能原因\n\n疑似与 OpenAI Responses API 的严格模式（Strict Mode）有关。\n\n目前 Coopanion 默认调用 OpenAI Responses API 时，没有显式设置 strict: false。根据 OpenAI 官方文档，接口可能会自动将工具参数转换为严格模式，使原本的可选参数也变成必填参数。\n\n桌宠软件目前没有提供关闭严格模式的设置选项，普通用户无法自行调整，除非修改桌宠本体代码。\n\n因此模型即使知道这些参数不需要填写，也可能只能使用空字符串、空数组或 0 进行占位。实际尝试在系统提示词中明确要求模型省略这些参数，依然无法解决。\n\n四、排查结果\n\n1. QQ 插件 0.8.0 之前使用 GPT-6.1 可以正常发送消息。\n2. 0.8.0 新增了 voiceFile 和 voiceEmotion 参数。\n3. 0.8.1 和 0.8.2 版本均存在上述问题。\n4. 保持其他配置不变，切换至 DeepSeek Flash 后立即恢复正常。\n5. 离线测试发现，即使解决了空语音参数的问题，reply_message_id: 0 仍然会触发跨会话引用校验失败，导致消息无法发送。\n\n五、建议修复\n\n希望能在 qq_send 参数校验前增加一些兼容处理：\n\n1. voiceFile 为空字符串时视为未传入。\n2. voiceEmotion 为空字符串或空数组时视为未传入。\n3. reply_message_id 为 0 时视为未引用，保留正常的正负消息编号。\n4. 可选参数的 JSON Schema 考虑允许 null，兼容 OpenAI 的严格模式。\n5. 在不影响正常语音发送和引用校验的前提下，自动忽略无意义的占位参数。\n\nOpenAI 严格模式官方文档：\nhttps://developers.openai.com/api/docs/guides/function-calling/#strict-mode\n\n希望作者能考虑兼容一下不同模型的工具调用方式，感谢作者的开发和维护，辛苦了！",
+      "createdAt": "2026-12-25T03:24:55Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BORRE",
       "author": "TEMIAOMIAOQWQ",
