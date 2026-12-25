@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-whale-skin-showcase",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "describe": {
     "tools": [
       {
@@ -36,6 +36,7 @@
     "prompts": []
   },
   "changelog": {
+    "0.2.0": "Wear this skin — the showcase can now put the figure on your own pet.\n\n- New fifth tab **Wear** (穿上): one button downloads the `jpwhale-front` figure pack\n  (figure-0.9.35, ~171 MB zip from the GitHub Release), unpacks it and installs it into\n  `<data dir>\\figures\\jpwhale-front`, reporting download progress. Then pick\n  \"JP whale (front)\" under Settings → Wardrobe → Figure.\n- Download is fast and resilient: the zip is fetched as 8 parallel HTTP Range segments,\n  each segment retrying from its own offset and falling back direct GitHub → ghproxy.net\n  → gh-proxy.com if a connection stalls. (Single-connection speed to the release CDN was\n  100–200 KB/s here; 8 connections reached ~1.9 MB/s.) The joined file is verified against\n  its exact byte count and sha256 before unpacking.\n- The zip is unpacked in-process (central directory + `zlib.inflateRawSync`) — still no\n  runtime dependencies, no install scripts, no shell-outs.\n- Everything else stays read-only; the only files written are the (new) figure pack.\n- `invoke` gained `wearStatus` / `wearStart`; `manifest` now also reports the wear package\n  (`wear: { id, version, bytes, updated }`).",
     "0.1.5": "Housekeeping — same feature set as 0.1.4.\n\n- 去掉误带进包的备份文件 `assets/poses/stand.webp.bak-20261224-oldbody`,功能同 0.1.4。\n- Dropped the stray backup `assets/poses/stand.webp.bak-20261224-oldbody` from the bundle.",
     "0.1.4": "Polish on the bundle — same feature set as 0.1.3.\n\n- Walk preview: two frames cleaned up (`assets/walk/w08.webp`, `w12.webp`) — specks and a\n  pale wedge near the face are gone.\n- Jump preview is airborne on screen: the player now lifts the sprite by the height of the\n  source clip (`JUMP_LIFT`, peak ≈ 30 % of body height) and scales down to 76 % while\n  jumping, so the head has room. Before this the sprite stayed grounded.\n- Stand pose regenerated: `assets/poses/stand.webp` is now cut from `faces/neutral.png`\n  (420×528); the old body-based crop had its right edge cut off.",
     "0.1.3": "Jump animation swapped to the 24-frame high-definition set (figure pack 0.9.32).\n\n- Jump preview frames replaced: old 5-frame set (`j1`–`j5`) → 24 frames `j01`–`j24`\n  (crouch 4 / airborne 14 / landing 6, 1400×1760 PNG sources, 420-px-wide WebP thumbnails).\n- Panel playback: the 24 frames are timed to the source clip (40 ms crouch, 60 ms airborne,\n  67 ms landing ≈ 1.4 s per jump) instead of the old per-phase stops.\n- Bundle regenerated from figure pack `jpwhale-front` 0.9.32 (was 0.9.31 — walk 16 HD frames\n  and the 33-frame idle breath are unchanged); wording updated in zh/en and both READMEs.\n- Check script: jump frame count assertion 5 → 24.",
