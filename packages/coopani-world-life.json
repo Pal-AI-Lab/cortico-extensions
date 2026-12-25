@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "3.11.0",
+  "version": "3.12.0",
   "describe": {
     "config": {
       "worlds.life.autoSouvenirGiftPhoto": {
@@ -1843,6 +1843,156 @@
           "zh": "练习 6 大爱好、参加本城每周场次、写作品落盘（受每日配额约束）与报名/交稿双周雅集四赛道。",
           "en": "Practice six hobbies, join weekly town venues, write quota-limited artifacts, and enter/submit the biweekly four-track fair."
         }
+      },
+      {
+        "name": "life_school",
+        "description": "三期专业学校：catalog查课与建议；enroll报名(仅ownCash)；placement_exam插班考；attend上课(2课时)；grad_exam毕业考；buy_supply购教材器具(仅ownCash)；self_study在家自习(每日每本2次)。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "catalog",
+                "enroll",
+                "placement_exam",
+                "attend",
+                "grad_exam",
+                "buy_supply",
+                "self_study"
+              ],
+              "description": "学校动作"
+            },
+            "major": {
+              "type": "string",
+              "enum": [
+                "craft",
+                "cooking",
+                "writing",
+                "photo"
+              ],
+              "description": "专业"
+            },
+            "tier": {
+              "type": "string",
+              "enum": [
+                "basic",
+                "hobby",
+                "professional",
+                "research"
+              ],
+              "description": "课程阶梯"
+            },
+            "track": {
+              "type": "string",
+              "enum": [
+                "music",
+                "art"
+              ],
+              "description": "二批分轨预留"
+            },
+            "itemId": {
+              "type": "string",
+              "description": "教材/器具id"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "optionalDlc": "career_phase3",
+        "summary": {
+          "zh": "三期独立专业学校：查课、报名、高熟手插班考、上课、毕业考、购教材器具与在家自习。",
+          "en": "Phase 3 Career Academy school: catalog, enroll, placement exam, lessons, graduation exam, supplies, and self-study."
+        }
+      },
+      {
+        "name": "life_career",
+        "description": "三期执业体系：board查三日考场/工单/兼职与建议；exam报考/复核/补考(全天可考,仅ownCash)；start_shift开班；overtime值守续班(60-120分)；end_shift结清/早退；equip_tools购装工具/桥接架；take_leave带薪休整(禁兼职)；part_time接兼职。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "board",
+                "exam",
+                "start_shift",
+                "overtime",
+                "end_shift",
+                "equip_tools",
+                "take_leave",
+                "part_time"
+              ],
+              "description": "职业动作"
+            },
+            "major": {
+              "type": "string",
+              "enum": [
+                "craft",
+                "cooking",
+                "writing",
+                "photo"
+              ],
+              "description": "专业"
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "junior",
+                "mid",
+                "senior"
+              ],
+              "description": "证书等级"
+            },
+            "shiftId": {
+              "type": "string",
+              "description": "工单id"
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 120,
+              "description": "续班分钟"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "finish",
+                "cancel"
+              ],
+              "description": "结算/早退"
+            },
+            "tools": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "type": "string"
+              },
+              "description": "工具/桥接架id"
+            },
+            "offerId": {
+              "type": "string",
+              "description": "兼职id"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "optionalDlc": "career_phase3",
+        "summary": {
+          "zh": "三期执业考场、4专业8档工单、值守续班、正交专业工具、带薪休整与每日兼职板。",
+          "en": "Phase 3 career exams, 4-major 8-tier shifts, duty overtime, orthogonal tools, paid leave, and daily part-time board."
+        }
       }
     ],
     "events": [
@@ -2101,6 +2251,17 @@
         "tags": [
           "snapshot"
         ]
+      },
+      {
+        "type": "life.career_academy",
+        "description": {
+          "zh": "三期职业学院到点播报：一节课下课（熟练/理论/见识收获）或插班考、毕业考出成绩。",
+          "en": "Phase 3 Career Academy notice: a lesson ended or a placement/graduation exam result is out."
+        },
+        "trigger": "flush",
+        "tags": [
+          "snapshot"
+        ]
       }
     ],
     "prompts": [
@@ -2113,6 +2274,7 @@
     ]
   },
   "changelog": {
+    "3.12.0": "### 新增与优化\n- **三期职业学院扩展包（官方可选，默认关闭）**：新增手作、烹饪、文字、影像四个专业；关闭时不占用任何工具、提示与面板空间，开启后即可入学进修与执业，已有的职业、旧证与装备原样保留，已购资产与学籍不会清空。\n- **四阶专业学校与插班直通**：每个专业设启蒙级、业余级、专业级、研修级四阶课程，每阶修满理论课与实操课两课时后参加毕业考；启蒙级无需前置可直接报名，其余各级需先取得下一阶毕业证，熟练或理论达标也可以先通过插班考直通。\n- **全天候三日考场与三级执业资格**：执业资格考试全天 24 小时均可报考，今起三天的考位排表每天零点准时翻新，任取连续三天四大专业的初中高级都有考位；资格分初级、中级、高级，到期前可复核，错过进入宽限期并可补考，最多逐级温和降级，工龄、理论与熟练不清零。\n- **旧证换新优待**：持有电工证、厨师证、茶艺咖啡证、教师资格证或摄影证的，报考对应专业的初级资格可享考费半价并通过率加成，每个专业限一次。\n- **32 档工单与 32 件专业工具**：四大专业各有 8 档工单，底薪、材料垫资与准入逐档递进，按防通胀方式结算；每个专业配备省时、省力、质量、稳定四类共 8 件工具，效率与品控各取其一，另可购买便携工具桥接架解锁双槽。\n- **带薪休整与每日兼职板**：有效资格折算资质点，每月可享 2 至 5 天带薪休整，休整日大幅降疲劳、回精力；每天刷新 4 项确定性兼职，可与正式班同日安排（名额有限）。\n- **只读界面与帮助说明**：职业页新增学院与考场、工龄工具与休整、当班进度与兼职板三张只读卡片，官方生态区新增扩展包开关与档案摘要；界面全部纯中文，每个新功能区都配有可点击的「？」帮助弹窗。\n\n### 兼容与预算\n- 版本号 3.12.0：新增本版面板并保留上一版面板，上一版面板内容与 3.11.0 发布时完全一致；版本号、界面入口与中英文简介同步到本版面板，全部测试的面板引用同步更新。\n- 提示词零改动（3004 字符，与上一版 0 字节差异）；工具数不变（20 / 23 / 26）；开启扩展包后为 22 / 25 / 28，工具说明增量在预算内。\n- 兼容性：学费、考费、材料垫资、教材器具与工具只从自有资金扣除，不动零花钱；报名、报考、开班、续班、休整与购工具等生活决策仍由桌宠在对话里自主决定，面板不提供遥控按钮。\n- 实测：面板语法检查通过；打包确认本版面板入包、不含测试与临时文件；核心 6 组测试与冒烟测试全部通过；全量测试 908 项中 905 通过、2 项失败、1 项跳过，2 项失败与上一版相同（均为跨仓联调用例），本版零新增失败；类型检查与上一版一致，零新增错误。",
     "3.11.0": "### 新增与优化\n- **杭州首批 7 个特色岗位与工作副产物**：机器人动作采集员、跨境电商选品录入员、西湖绸伞裱绘学徒、四足机器人外场测试员、无人配送车路测安全员、跨境电商海外运营专员、具身机器人整机装调师仅在杭州可接，覆盖新手、熟练、持证与专家四档；每份工作都有对应的工作副产物（如动捕姿态校准记录卡、四足机器人外场路谱志、具身关节精密装调纪念件），按良品、精品、臻品出产，可收藏、可摆摊。\n- **杭州 5 件特产可买可摆摊**：片儿川、定胜糕、西湖藕粉、虎跑泉现泡龙井与西湖绸伞在杭州即可购买，前三样吃了解馋、龙井提神长见识、绸伞适合收藏或摆摊；买下后可以直接挂到自家小摊出售，并自动同步进全服特产目录，各地的伙伴逛坊间都能看到；摆摊时如实带上产地效果，买家吃到的见识加成实际生效。\n- **航空飞行岗与地面驾驶薪酬加成脱钩**：小飞机驾驶员、低空观光飞行员、通航农林植保飞行员、民航飞行员、国际货运航线机长与战斗机驾驶员 6 个飞行岗位属于航空域，不再享受所在城市的「地面驾驶薪酬」加成；配送、网约车、代驾、路测与定制包车等地面驾驶岗位（含杭州的无人配送车路测安全员）照常享受。\n- **帮手代收同享城市收成加成**：雇佣农牧全托管、临时立即雇佣与邻里代管照料菜地、牧场和鱼塘时，自动收下的蔬菜、蛋奶与塘鱼和亲手收取一样享受所在城市的收成加成；鱼塘增产按向上取整计件，手动起塘、全托管自动起塘与邻里代管一律同等。\n- **科技、研发与纪念向精品副产可入荣誉展柜**：机器人、研发、测绘与纪念向的工作副产物中达到精品及以上的，可以陈列进荣誉展柜；不含鲜食的研发与纪念向食谱手札同样可以陈列。日常鲜食试吃份、跑单台账与农牧收成篮仍不可陈列。\n- **界面纯中文与帮助说明打磨**：城邦加成中的驾驶薪酬统一显示为「地面驾驶薪酬」；职业说明新增「地面驾驶薪酬仅适用于配送、网约车、代驾、路测与定制包车，不含航空飞行岗」，帮手说明新增「鱼塘增产按向上取整计件，手动起塘、全托管自动起塘与邻里代管均享同等增产」。\n\n### 兼容与预算\n- 版本号 3.11.0：新增本版面板并保留上一版面板，上一版面板内容与 3.10.0 发布时完全一致；版本号、界面入口与中英文简介同步到本版面板，全部测试的面板引用同步更新。\n- 提示词零改动（3004 字符，与上一版 0 字节差异）；工具数不变（20 / 23 / 26），工具说明清单与运行时逐一对应；开启态工具说明合计 19,340 字符（上限 20,000）。\n- 实测：面板语法检查通过；打包预览确认本版面板入包、不含测试与临时文件；全量测试 882 项中 879 通过、2 项失败、1 项跳过，2 项失败与上一版相同（均需环游世界或双宠合租仓库同机联调，本机未配置），无新增失败。",
     "3.10.0": "### 修复与优化\n- **鱼的小店跨城可见与同名消歧**：`life_stall` 的 `op=\"list\"` 默认按 `scope=\"all\"` 拉取全服在营小店并带 `townName` 展示（支持 `scope` / `town_id` / `town` 参数筛选，分页总量 ≤500 时自动拉全）；`life_buy(source=\"shop\")` 同样在全服目录找店，支持新参数 `shop_id` 精确指定店铺，货品名也可走 `item` 或 `name`。同名商品、同名店或模糊多候选一律拒绝购买并列出候选城市、`shop_id` 与商品 id，零扣鲸券；空参 `life_buy` 的小店提示展示全服前 10 家并附查全指引。`mine` 回执第一行保留 `【自家店铺】` 并标注所在城市，自家店挂城与当前城不符时自动调用 `POST /v1/shops/sync-town` 自愈（失败如实写 `myShopTownNotice` 提示）。\n- **迁居随迁与店铺缓存治理**：迁居（`life_move` 与面板 `moveTown`）后立即失效旧店缓存并消费 Hub 返回的 `shopRelocation` 同步本地店铺 `townId`，提示店铺已随迁至新城；Hub 自动 `join` 迁居同样处理。统一 `refreshShopsCatalog` 管理缓存（按 `scope` 与请求序号防慢响应覆盖新缓存），拉取失败返回 `ok:false` 并在回执与面板明确标注当前为上次缓存及最后成功更新时间，绝不把旧缓存冒充实时结果。橱窗的同城店计数只统计本城营业店。\n- **自定义货品配方快照跨机共享**：上架自创/个人笔记本/工坊配方（饮品、正餐、手作）时写入带 `recipeNsId`/`customRecipe`/`recipeSnapshot`（效果文案、品质修正后 buff、正餐 `tier`/`mealAllocation`/`cuisineId`）的 meta，Hub 白名单裁剪后随目录/店铺回执透传给任何买家。买家 `describeShopItemEffect` 优先展示 `【自定义配方】` 与快照效果，不再按名字误配标准配方；饮用/食用有快照时直接应用快照 buff 与配点，自定义配方不借用同名标准茶/标准菜，超幅参数在读取侧限幅清洗。修既有「关 DLC 后 Hub 店铺仍留在营业态」缺陷（原先仅在设 `HUB_ROOT` 解锁的跨仓 `batch3` 测试中暴露）：`life_status` 在结算后显式冲刷 `pendingSyncStatus` 推到 Hub；同时严格保持 `life_stall` 只读路径（`skipShopSync:true`）不发起状态 POST、不提前消费 `pendingSyncStatus`（留给 tick/写路径），兼顾 `shop-mine-and-dish-names` 读路径零写不变量。另补齐 `life_stall` `shop` 对象内 `scope`/`town_id`/`townId`/`town`/`source_mode` 到 `execShopOp` 的参数透传（修复白名单字段遗漏导致 `shop:{op:\"list\", town_id:...}` 被静默忽略的问题）。\n- **信箱行程卡与环游世界联动**：`life_social(kind=\"mail\")` / `life_mail` 新增 `travel` 参数（`action` = `propose`/`counter`/`accept`/`cancel`，`city`、`days`、`transportMode`（兼容 `mode` 别名）、`meet`、`departAt`、`note`、`tripId`），走 Hub 单一事实行程卡（还价上限、禁止自审 `accept`、提前取消状态机）。读信逐封展示 `[行程卡 …]` 与当前会话状态页脚及下一步用法提示；约定锁定/取消会自动经 Hub `journey.mail_trip` 事件同步给环游世界侧按约定推进或取消。总服未升级（未返回行程卡）时明确提示文字信已发但行程卡未生效。\n- **出图分闸（旅途用 Journey、在家用 Life）**：旅途中（journey 状态新鲜且 `phase` 为旅途中或外地停留）`life_photo` 的 `shoot`/`preview` 拒绝执行并指向 `journey_photo`，`canAutoShootLifePhoto` 同步关闭；`journey` 状态过期（时钟陈旧）或在家时恢复由 `life_photo` 出图。与 Journey 侧 `imageEnabled` 独立开关配合…",
     "3.9.4": "### 修复与优化\n- **同城串门按 petId 精确解析**：显式给出对方 petId 时改走 Hub 居民名录精确查询（不受 top30 分页截断），不再按名字模糊匹配；查无此人、对方是自己、旧版 Hub 不支持或名录读取失败时一律拒绝串门，带礼也零扣礼、不落本地串门记录。按姓名串门遇同名时不再误认，提示截断为前 5 位并带所在街名与 petId，方便直接复制精确指定。\n- **信箱回显对方 petId**：`life_social` 的 mail 列表与读信结果会带上对方 petId，对话列表的同城街坊也附 petId，串门可直接引用。\n- **发信重名不再误寄**：按姓名找收信人时若命中多位同名街坊则拒绝发送并列出候选 petId，不再误寄给其中随便一位；精确同名优先，模糊匹配多命中同样拦截。\n- **带礼串门安全拒发**：无法确认唯一本城活跃街坊且非本地街坊时，带礼串门直接取消，不扣伴手礼。\n\n### 兼容与预算\n- 新增 `web/panel-3.9.4.js`（与 `web/panel-3.9.3.js` 内容一致）并保留 `web/panel-3.9.3.js`；`package.json` 版本 / `webUiClient` / 中英描述与 34 个活跃测试文件面板引用同步至 `web/panel-3.9.4.js`。\n- `ENV_PROMPT.md` 零改动（0 字节）；`describe.json` 零改动（26/26 1:1）；工具数不变；预算 OFF_18=15,247 chars/4,985 tok，ON_23=19,519/6,331。",
