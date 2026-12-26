@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "name": "cortico-world-concierge",
+  "version": "0.2.2",
+  "describe": {
+    "tools": [
+      {
+        "name": "concierge_search",
+        "description": "在用户的记忆和知识库里按关键词查一查。用户问起你以前知道的事、他的偏好，或者他让你存过的资料时，先用它查；查不到就照实说没记住，不要编。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "要查的关键词或那句话。"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "在记忆和知识库里按关键词查一查。",
+          "en": "Searches the memories and knowledge base by keyword."
+        }
+      },
+      {
+        "name": "concierge_remember",
+        "description": "记下一条关于用户的事实或偏好。只记用户明确告诉你、值得长期记住的一句话；寒暄、一次性的请求和你自己的猜测不要记。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "要记的一句话，最多 2000 字。"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "记下一条关于用户的事实或偏好。",
+          "en": "Saves one fact or preference about the user."
+        }
+      },
+      {
+        "name": "concierge_add_knowledge",
+        "description": "把一份完整资料存进用户的知识库，之后可以检索。内容要整份给出，不要先摘要；title 不给就用正文开头当标题。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "资料标题，可不填；最多 120 字。"
+            },
+            "content": {
+              "type": "string",
+              "description": "资料正文，整份原文；最多 200000 个字符。"
+            }
+          },
+          "required": [
+            "content"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "把一份完整资料存进知识库。",
+          "en": "Adds a complete document to the knowledge base."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.concierge.envPrompt",
+        "title": "Concierge · 环境提示词",
+        "role": "envPrompt",
+        "content": "## Concierge · 记忆与知识库\n\n你有一个叫 Concierge 的本地小本子，分「记忆」和「知识库」两部分。整个 Coopanion 共用一份，不分会话。\n\n- 用户明确说起值得长期记住的事实、偏好或约定时，用 `concierge_remember` 记一条，一句话一条。寒暄、一次性的请求和你自己的猜测不要记。\n- 用户给你一份资料、长文或原文，让你保存下来以后用，就用 `concierge_add_knowledge` 整份存进知识库，不要先摘要或改写。标题可以不给，正文开头会自动当标题。\n- 用户问起你以前知道的事、他的偏好，或者他让你存过的资料时，先用 `concierge_search` 按关键词查一查。查到就依据查到的内容回答；没查到就照实说没记住，不要编。\n- 不要每一轮都调用它们，也不要反复保存同样的内容。这些内容用户可以在 Concierge 页面里查看、修改和删除。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.2.2": "- 记忆、知识库两张卡片固定同高；内容超出框时都在框内垂直滚动，不再把卡片撑长或出现一高一矮。",
+    "0.2.1": "- 记忆超过约 5 行时，不再把卡片撑长，改成在固定高度里垂直滚动查看（搜索结果里的记忆也一样）。\n- 搜索框自带的重复清除按钮隐藏掉了，只留面板自己的「清除」。",
+    "0.2.0": "- 面板界面重做：顶部概览与搜索栏，记忆、知识库两张卡片并排；资料改用独立的阅读编辑视图。\n- 加上了空状态提示、搜索命中摘要和资料字数；颜色走宿主变量，深浅色主题都跟着走。",
+    "0.1.1": "- GitHub 与 npm 的简介、README 改用英文；扩展市场（中文界面）通过 `cortico.locales.zh` 显示中文名「聚合管理」和中文简介。",
+    "0.1.0": "- 首次发布：Concierge 的第一块功能，记忆与知识库。\n- 一份全局记忆 + 一个知识库，整个 Coopanion 共用，不分会话。\n- Coo 的三个工具：查一查、记一条、加一份资料。\n- 一页管理面板：添加、修改、删除、关键词搜索。\n- 数据只存本机；没有 embedding，没有自动记忆。"
+  }
+}
