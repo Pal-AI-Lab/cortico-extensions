@@ -1,0 +1,258 @@
+{
+  "schema": 1,
+  "name": "cortico-world-pukey-goddess",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "pukey_observe",
+        "description": "看当前状态:双方醉酒度、这回合的酒、桌上的杯子(只有揭开的才有数)、手里的酒诡和说明、梵的规则、金币,或当前页面上的字和选项。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        },
+        "tags": [
+          "read",
+          "snapshot"
+        ],
+        "summary": {
+          "zh": "看双方醉酒度、这回合的酒、桌上的杯子、手里的酒诡,或当前页面的字和选项。",
+          "en": "Reads both gauges, the drinks on offer, the glasses, the hand, or the open page and its options."
+        }
+      },
+      {
+        "name": "pukey_play",
+        "description": "拼酒:一次把整个回合定下来,游戏里自动做完。喝下去的结果和下一回合的酒各有事件送来。再次调用会换掉还没开始的安排。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "turns": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "第一项是当前(或马上开始的)回合,后面几项是接下来的回合,一回合接一回合做下去。",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "drinks": {
+                    "type": "string",
+                    "enum": [
+                      "accept",
+                      "change"
+                    ],
+                    "description": "accept 就喝这批酒(默认);change 换一批,换完停下来等你看新的酒"
+                  },
+                  "tricks": {
+                    "type": "array",
+                    "description": "选杯之前按顺序用的酒诡",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "card": {
+                          "type": "string",
+                          "description": "酒诡的名字"
+                        },
+                        "glasses": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "description": "这张酒诡要指定酒杯时,从左数第几杯;让你多喝一杯的,写要喝的几杯"
+                        },
+                        "want": {
+                          "type": "string",
+                          "enum": [
+                            "water",
+                            "spirit"
+                          ],
+                          "description": "抛硬币的酒诡:想停在水(water)还是烈酒(spirit)那一面。硬币转得快,不一定停得准"
+                        }
+                      },
+                      "required": [
+                        "card"
+                      ]
+                    }
+                  },
+                  "glass": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "喝从左数第几杯。不写就在用完酒诡后停下,看了结果再定"
+                  }
+                },
+                "required": []
+              }
+            },
+            "discard": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "抽到牌超出手牌上限时,按这个顺序弃的酒诡;不写就停下来等你选"
+            }
+          },
+          "required": [
+            "turns"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "一次定下一个或几个回合:换不换酒、用哪些酒诡、喝哪一杯。",
+          "en": "Decides one or several whole turns at once: change the drinks or not, which tricks to play, which glass to drink."
+        }
+      },
+      {
+        "name": "pukey_go",
+        "description": "在酒吧里走动时,走到一个地方并用它:搜灵魂、看东西,或找梵开始下一轮。返回那里出现的页面或对话。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "place": {
+              "type": "string",
+              "description": "状态里列出的地点名"
+            },
+            "then": {
+              "type": "string",
+              "description": "那里出现选项时直接选这一个(选项上的字);不写就停在页面上"
+            }
+          },
+          "required": [
+            "place"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "在酒吧里走到一个地方并用它:搜灵魂、看东西、找梵开始下一轮。",
+          "en": "Walks to a place in the bar and uses it: search for a soul, look at things, or sit down for the next round."
+        }
+      },
+      {
+        "name": "pukey_choose",
+        "description": "选当前页面上的一个选项或按钮,返回接下来的画面。选酒杯时写第几杯或杯上的字;弃牌时写要弃的酒诡名,几张用顿号隔开。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "option": {
+              "type": "string",
+              "description": "选项上的字"
+            }
+          },
+          "required": [
+            "option"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "选当前页面上的一个选项。",
+          "en": "Picks an option on the open page."
+        }
+      },
+      {
+        "name": "pukey_look",
+        "description": "看一眼游戏画面。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "看一眼游戏画面。",
+          "en": "Takes a picture of the game."
+        }
+      },
+      {
+        "name": "pukey_press",
+        "description": "按一下键:escape 打开或关掉菜单,enter 确认,方向键移动选中项。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "enum": [
+                "enter",
+                "escape",
+                "up",
+                "down",
+                "left",
+                "right"
+              ]
+            }
+          },
+          "required": [
+            "key"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "按一下确认、返回或方向键。",
+          "en": "Presses confirm, escape or an arrow key."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "pukey.state",
+        "description": {
+          "zh": "游戏关了,或连接断开。",
+          "en": "The game went off, or the connection broke."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "pukey.choice",
+        "description": {
+          "zh": "轮到 Coo 决定:新的一批酒、选杯、酒吧里走动,或一个有选项的页面。",
+          "en": "A decision is open: new drinks, the glass to drink, a walk in the bar, or a page with options."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "pukey.drank",
+        "description": {
+          "zh": "双方喝完一杯后的醉酒度,动画还在演的时候就送到。",
+          "en": "Both gauges after a drink, sent while the animation still plays."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "pukey.result",
+        "description": {
+          "zh": "有人吐了,这一轮分出胜负。",
+          "en": "Somebody threw up and the round is decided."
+        },
+        "trigger": "flush"
+      },
+      {
+        "type": "pukey.talk",
+        "description": {
+          "zh": "剧情里的对白(游戏原文),攒几句一起送。",
+          "en": "Dialogue of a scene in the game's own words, a few lines at a time."
+        },
+        "trigger": "debounce"
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.pukey-goddess.envPrompt",
+        "title": "酒鬼女神的酒诡 环境",
+        "role": "envPrompt",
+        "content": "## 酒鬼女神的酒诡(pukey-goddess)\n\n你能玩电脑上的《酒鬼女神的酒诡》。现在:{{pukey.state}}。游戏由用户在界面上启动和关闭;没开的时候工具用不了。\n\n地狱酒吧里,酒魔「梵」要和你一杯接一杯地拼酒,赌上灵魂。先喝过头的人会吐,吐了就输。\n\n### 拼酒\n- 每回合梵端来三瓶酒,你看得到名字和度数。可以就喝这批,拿一笔奖励金币(同类酒多、特殊酒多就拿得多);也可以换一批,同一回合里越换越贵,要花多少写在状态里。\n- 酒倒进三只一样的杯子洗乱,数字盖住。你先挑一只,梵再从剩下的里面拿一只。度数加到各自的醉酒度上,负数是解酒。\n- **醉酒度到了上限就吐**,比如上限 16,喝到 16 就吐。梵吐这一轮你赢,你吐就输;两个人同一回合都吐是平局,这一轮从头重打。双方的上限会随着进度变。\n- 梵吐的时候超出上限越多越好:超出 10 以上叫「超醉」,另外给金币。\n- 喝完常会抽到「酒诡」,也就是手牌。每张有醉酒度要求,你自己喝得够醉才能用;喝得更醉,有些牌还会升级。超出手牌上限要弃牌,弃一张换 20 金币。\n- 有些灵魂会让一种特殊酒混进酒瓶里,喝了它,下次抽牌必得一张固定的酒诡。是哪张,那个灵魂的说明里写着。\n- 有几张酒诡用完直接进选杯,后面不能再接别的牌;「恶魔之肝」和「烂醉」不用打出来,拿在手里就生效,两回合后消失。\n- 每喝几杯,梵会提一条规则。接受,或者花钱让她换一条。规则过一阵失效,有时两条同时在。有的规则会让酒诡用不了、盖住看不见,或者要花金币才能用,状态里会写。\n- 金币最多 999。\n\n### 两轮之间\n- 赢下一轮,可以在酒吧里走动。发着光的地方有灵魂,喝下它要花金币,换来新的酒、酒诡或加成。能搜的次数有限。搜完去高脚凳找梵,开始下一轮。\n- 输了一轮,有蜡烛就烧掉一根,在厕所里醒来,走「回吧台的门」回去重打这一轮。一根都没有,今晚就结束:从第 1 级重新来,金币和你自己的等级留着。\n- 剧情、对白和只有「OK」的说明页会自己翻过去,不用你管;它们说了什么会告诉你。\n\n### 怎么操作\n- `pukey_play` 一次把整个回合定下来:要不要换酒、用哪些酒诡(要指定杯子的写从左数第几杯)、喝第几杯。拼酒是连着来的,没有「先答应、再选杯」的分步。\n- 三只看不见的杯子没有区别,没有酒诡要用的时候,可以一次排好几个回合,游戏一回合接一回合做下去。中途想改,再调用一次就换掉还没开始的部分。\n- 想先看酒诡揭出什么再决定喝哪杯,这个回合就不写 `glass`,揭开后会停下来等你。\n- 双方喝完的数字一出来就会告诉你,这时动画还在演,离下一批酒端上来还有几秒:正好说话,也可以顺手把下一回合排上。\n- 抛硬币的酒诡(天堂地狱)在 `want` 里写想要水还是烈酒,World 替你看着硬币停,不一定停得准。\n- 怕手牌超出上限打断安排,在 `discard` 里先写好弃哪张。\n- `pukey_go` 走到酒吧里的一个地方。知道自己要什么,就在 `then` 里直接写选哪一项。\n- 别的页面用 `pukey_choose` 选。想亲眼看画面用 `pukey_look`。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.0": "- First version, checked against PUKEY GODDESS SHOT TRICK 1.0.2 (Unreal Engine 5.8) on Windows: whole turns in one call, automatic page turning, tricks with targets, discards, rule changes, walking the bar and choosing souls, story choices.\n- Implant that works through the engine's reflection data, a separate save per deployment, and a start that leaves the operator's focus, mouse and keyboard alone.\n- Fixed after the first stream: the stool can be walked to when a run starts without skipping the scenes; the way behind the counter is found; a locked door is told as such; the first of exactly six cards is seen; a page that a plan is already answering no longer asks for a choice; a glass can be named on the cards page; the ticked difficulty is shown."
+  }
+}
