@@ -14,6 +14,8 @@ const MAX_ICON = 512 * 1024;
 const MAX_SCREENSHOT = 2 * 1024 * 1024;
 const MAX_SCREENSHOTS = 8;
 const CHANGELOG_LIMIT = 2000;
+/** 榜单的下载统计窗口天数:最近 14 天与再往前 14 天。 */
+const TREND_DAYS = 14;
 const ICON_EXT = ['.png', '.webp', '.svg'];
 const SHOT_EXT = ['.png', '.webp', '.jpg', '.jpeg'];
 
@@ -33,7 +35,8 @@ for (const keyword of Object.values(KIND_KEYWORDS)) {
   }
 }
 
-const downloads = await fetchDownloads([...names]);
+const trend = trendWindow();
+const downloads = await fetchDownloads([...names], trend);
 const packages = {};
 const sticky = {};
 const notes = { impersonation: [], certify: [], skipped: [] };
@@ -41,6 +44,8 @@ const missing = new Set();
 
 for (const name of [...names].sort()) {
   const doc = await packument(name);
+  // npm 首次走 staged publishing 时自动占的 `0.0.0-stage` 带 `stub`:不是作者发的版本,不进任何地方
+  for (const [v, m] of Object.entries(doc?.versions ?? {})) if (m?.stub) delete doc.versions[v];
   const latest = doc?.versions?.[doc['dist-tags']?.latest];
   if (!latest || doc.time?.unpublished) { missing.add(name); continue; }
   const kind = latest.cortico?.kind ?? Object.entries(KIND_KEYWORDS).find(([, k]) => latest.keywords?.includes(k))?.[0];
@@ -58,7 +63,9 @@ for (const name of [...names].sort()) {
   const official = maintainers.some((m) => index.official.maintainers.includes(m)) && index.official.githubOwners.includes(githubOwner(repository));
   const created = doc.time?.created;
   const blocked = !!blockReason(index, name, maintainers);
-  const author = typeof latest.author === 'string' ? latest.author.replace(/\s*[<(].*$/, '').trim() : latest.author?.name;
+  const authors = people([latest.author, ...(Array.isArray(latest.contributors) ? latest.contributors : [])]);
+  // v1 的客户端读单个 `author`
+  const author = people([latest.author])[0]?.name;
 
   const detail = await packageFiles(name, latest, repository);
   const entry = {
@@ -68,6 +75,7 @@ for (const name of [...names].sort()) {
     description: str(latest.description),
     locales: locales(latest.cortico?.locales),
     author: author || undefined,
+    authors: authors.length ? authors : undefined,
     maintainers,
     license: str(latest.license),
     keywords: latest.keywords?.length ? latest.keywords : undefined,
@@ -112,7 +120,7 @@ for (const dir of ['packages', 'assets']) {
   for (const f of readdirSync(`${root}${dir}`)) if (!keep.has(f.replace(/\.json$/, ''))) rmSync(`${root}${dir}/${f}`, { recursive: true });
 }
 
-writeJson('catalog.json', { schema: SCHEMA, sticky, packages });
+writeJson('catalog.json', { schema: SCHEMA, downloadsWindow: trend, sticky, packages });
 
 if (requests.length) {
   const results = {};
@@ -253,34 +261,62 @@ function changelogUrl(name, latest, repository, file) {
   return `https://unpkg.com/${name}@${latest.version}/${file}`;
 }
 
+/** 今天往前 `offset` 天的 UTC 日期 `YYYY-MM-DD`。 */
+function day(offset) {
+  return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - offset)).toISOString().slice(0, 10);
+}
+
+/** 最近 `TREND_DAYS` 天(到 UTC 昨天,含两端)与再往前同样天数的日期区间。 */
+function trendWindow() {
+  return { from: day(TREND_DAYS), to: day(1), previousFrom: day(TREND_DAYS * 2), previousTo: day(TREND_DAYS + 1) };
+}
+
 /**
- * 下载量:累计(npm 批量接口最多一年)、近 30 天、近 7 天。作用域包不能批量查,单个查。
- * 下载量接口会被 Cloudflare 按 IP 限流(429/1015),查不全的包沿用 catalog 里上次的数,不挡版本同步。
+ * 下载量:累计(npm 批量接口最多一年)、近 30 天、近 7 天,以及榜单用的最近 14 天(`recent`)与再往前 14 天(`previous`)。
+ * 每个包只问一次按天的 `range`(截至 UTC 昨天的 365 天),五个数都从逐日数据里加出来:作用域包不能批量查,
+ * 逐个查时请求数是包数而不是包数 × 区间数,不容易被 Cloudflare 限流(429/1015)。查不全的包沿用 catalog 里上次的数,不挡版本同步。
  */
-async function fetchDownloads(all) {
+async function fetchDownloads(all, window) {
   const out = {};
-  const periods = { total: 'last-year', month: 'last-month', week: 'last-week' };
+  const span = `${day(365)}:${day(1)}`;
+  const sum = (days, from, to) => days.reduce((n, d) => (d.day >= from && d.day <= to ? n + d.downloads : n), 0);
+  const count = (days = []) => ({
+    total: sum(days, day(365), day(1)), month: sum(days, day(30), day(1)), week: sum(days, day(7), day(1)),
+    recent: sum(days, window.from, window.to), previous: sum(days, window.previousFrom, window.previousTo),
+  });
   const plain = all.filter((n) => !n.startsWith('@'));
-  try {
-    for (let i = 0; i < plain.length; i += 100) {
-      const batch = plain.slice(i, i + 100);
-      for (const [key, period] of Object.entries(periods)) {
-        const data = await fetchJson(`https://api.npmjs.org/downloads/point/${period}/${batch.join(',')}`) ?? {};
-        for (const n of batch) (out[n] ??= {})[key] = data[n]?.downloads ?? 0;
-      }
+  const groups = [
+    ...Array.from({ length: Math.ceil(plain.length / 100) }, (_, i) => plain.slice(i * 100, (i + 1) * 100)),
+    ...all.filter((n) => n.startsWith('@')).map((n) => [n]),
+  ];
+  const failed = [];
+  for (const [i, group] of groups.entries()) {
+    // 逐个问的作用域包隔半秒一个,连着问会被限流
+    if (i && group.length === 1) await new Promise((r) => setTimeout(r, 500));
+    try {
+      const data = await fetchJson(`https://api.npmjs.org/downloads/range/${span}/${group.join(',')}`) ?? {};
+      // 只问一个包时回的是那个包本身
+      for (const n of group) out[n] = count((group.length === 1 ? data : data[n])?.downloads);
+    } catch (err) {
+      failed.push(err.message.split('\n')[0]);
+      for (const n of group) out[n] = previous.packages?.[n]?.downloads;
     }
-    for (const n of all.filter((x) => x.startsWith('@'))) {
-      for (const [key, period] of Object.entries(periods)) {
-        const data = await fetchJson(`https://api.npmjs.org/downloads/point/${period}/${n}`);
-        (out[n] ??= {})[key] = data?.downloads ?? 0;
-      }
-    }
-  } catch (err) {
-    console.warn(`::warning::下载量没查完，其余包沿用上次的数:${err.message.split('\n')[0]}`);
-    for (const n of all) {
-      if (Object.keys(periods).every((k) => k in (out[n] ?? {}))) continue;
-      out[n] = previous.packages?.[n]?.downloads;
-    }
+  }
+  if (failed.length) console.warn(`::warning::${failed.length} 次下载量请求失败，涉及的包沿用上次的数:${failed[0]}`);
+  return out;
+}
+
+/**
+ * package.json 的 `author` 与 `contributors`:字符串写法 `名字 <邮箱> (网址)` 或 `{ name, url }`,只留名字与 http(s) 网址,按名字去重。
+ * 不拆名字:`"A & B"`、`"Studio, Inc."` 都是作者自己写的一个名字。
+ */
+function people(list) {
+  const out = [];
+  for (const p of list) {
+    const name = typeof p === 'string' ? p.replace(/\s*[<(].*$/, '').trim() : str(p?.name);
+    const url = typeof p === 'string' ? /\(([^)]+)\)/.exec(p)?.[1] : str(p?.url);
+    if (!name || out.some((o) => o.name === name)) continue;
+    out.push(clean({ name, url: /^https?:\/\//.test(url ?? '') ? url : undefined }));
   }
   return out;
 }

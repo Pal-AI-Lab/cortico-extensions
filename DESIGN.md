@@ -1,6 +1,6 @@
 # Cortico 扩展市场升级:设计
 
-状态:控制台前端已在 Cortico 分支 `feat/extension-market-index` 上实现,待随 0.2.0 合并;服务端已做历史版本兼容、`platform` 与包详情的 `os`,其余未做;GitHub App 已建并装在本仓库;Action(扫 npm、开帖、评论快照、扩展申请)已跑通,讨论帖已为现有的包开好。
+状态:v1(main 上的 `catalog.json`、`index.json` 等)是已发布的控制台在读的数据。v2(GitHub Pages,见「v2 数据分发」)和发现页的编辑内容在本仓库 `feat/v2-layout`、Cortico 与 Coopanion 的 `feat/market-data-v2` 分支上,还没发布。
 
 - GitHub 仓库名定为 `Pal-AI-Lab/cortico-extensions`(本地目录仍叫 cortico-extension-index)。
 - 全部改动攒到 Cortico 0.2.0 一起发,world / provider / bot 三类契约版本各加一,硬切(见「0.2.0 发版」)。
@@ -23,19 +23,19 @@
 | 部分 | 位置 | 谁写 | 内容 |
 |---|---|---|---|
 | 扩展包 | npm | 作者 | 代码、package.json(含 `cortico` 块)、README |
-| `index.json` | 本仓库 | 官方,走 PR | 标签词表、官方账号与名字、认证、新品天数、拉黑、对单个包的覆盖 |
+| `index.json` | 本仓库 | 官方,走 PR | 标签词表、类别、官方账号与名字、认证、新品天数、拉黑、对单个包的覆盖 |
 | `catalog.json` | 本仓库 | Action 定时生成 | 列表要用的字段:每个包的汇总信息、作者声明的标签、粘住名单、下载量、讨论帖统计、能力摘要、写了更新说明的版本号 |
 | `packages/` | 本仓库 | Action 定时生成 | 每个包一个文件:完整自描述与按版本切好的更新日志,打开详情时才取 |
 | `assets/` | 本仓库 | Action 定时生成 | 从 npm 包里解压出的图标和截图 |
 | `comments/` | 本仓库 | Action 定时生成 | 每个包讨论帖的评论快照,没登录 GitHub 的控制台读它 |
 | `TAGS.md` | 本仓库 | `scripts/render-tags.mjs` 按 `index.json` 生成 | 给作者和 coding agent 看的标签说明 |
 | Discussions | 本仓库 | 用户 | 每个包一帖:回复是评论,首楼 reaction 是喜欢 / 不喜欢 |
-| Issues | 本仓库 | 任何人 | 扩展申请:标签、认证、取代、拉黑申诉、举报、新增标签、其他、同步 |
+| Issues | 本仓库 | 任何人 | 扩展申请:标签、认证、取代、拉黑申诉、举报、新增标签、加入合集、稿子续期、其他、同步 |
 | GitHub App「Cortico 扩展市场」 | GitHub | 官方建 | 只有 Discussions 读写权限,只装在本仓库;控制台用它代用户投票、读写评论;安装 ID 与 Client ID 存为仓库变量 `APP_INSTALLATION_ID` / `APP_CLIENT_ID`,私钥存为 Actions secret `APP_PRIVATE_KEY`(Action 用安装令牌开帖) |
 | Action | 本仓库 `.github/workflows/` | 官方 | `sync.yml` 定时与 `[sync]` issue 触发扫 npm、开帖、写快照并提交;`triage.yml` 处理扩展申请,见「Action」 |
 | 控制台 | Cortico | | 服务端读索引并合进搜索结果;页面见「控制台」 |
 
-控制台读 `raw.githubusercontent.com` 上的 `index.json` 与 `catalog.json`,不调 GitHub API(匿名每 IP 每小时 60 次)。raw 文件有 5 分钟 CDN 缓存。
+控制台读 `raw.githubusercontent.com` 上的 `index.json` 与 `catalog.json`,不调 GitHub API(匿名每 IP 每小时 60 次)。raw 文件有 5 分钟 CDN 缓存。新版控制台改读 GitHub Pages 上的 v2 数据,见「v2 数据分发」。
 
 - **格式版本**:`index.json`、`catalog.json` 与 `packages/` 里的文件都带 `"schema": 1`。控制台只认自己知道的版本,不认识的当作索引读不到,退回纯 npm。格式不兼容地改时换路径(`v2/catalog.json`),旧路径留着给已发出的控制台。
 - **文件名**:包名直接当文件名,作用域包的 `/` 换成 `__`(`@scope/name` → `@scope__name.json`),`packages/`、`comments/`、`assets/` 同一规则。非作用域包名不能以 `@` 开头,所以只有 `@` 开头的文件名要换回 `/`,不会撞。
@@ -85,6 +85,76 @@ Action 生成的文件不手改。地址都相对本仓库根目录,控制台拼
 **`comments/<包名>.json`**:`{ schema, name, discussion, total, comments }`,`discussion` 是讨论帖的完整地址,`comments` 与 `GET /api/extensions/comments` 回应里的同形(新的在前,`replies` 旧的在前),一次写全部,控制台自己分页。没有评论的包没有文件,读不到就当没有评论。
 
 **`assets/<包名>/`**:`icon.<png|webp|svg>`(最大 512KB)、`screenshot-<n>.<png|webp|jpg>`(每张最大 2MB,最多 8 张)。路径来自 `cortico.icon` 与 `cortico.screenshots`,只认包内相对路径。
+
+## v2 数据分发(`schema: 2`)
+
+v1 的控制台每次打开市场都从 raw 读整份 `catalog.json`(≈260 KB gzip)再加 `index.json`,其中大半是列表用不到的多语言文字、更新日志与链接;媒体是包里的原图。v2 把数据切成「首屏一次读齐」与「打开才读」两类,全部走 GitHub Pages,不再用 npm 或别的渠道分发数据。
+
+**生成与部署**:`sync.yml` 扫完后跑 `scripts/publish.mjs`,按 `catalog.json`、`packages/`、`comments/`、`assets/`、`index.json` 与 `editorial/` 生成 `dist/site/v2/`,整站作为 Pages 产物部署。仓库里只留源数据;`dist/` 与转码缓存 `.media-cache/` 不提交。过渡期 v1 的 `catalog.json` 等照旧提交到 main,给已发出的控制台。
+
+```
+v2/pointer.json                     { schema, generation, stats, generated }   唯一会变内容的地址
+v2/g/<代>/list.json                 列表:卡片、筛选与排名要的字段,不分语言(不含下载量与评分)
+v2/g/<代>/rules.json                index.json 里客户端要的部分 + 粘住名单
+v2/g/<代>/feed.json                 发现页的编辑内容(多语言)
+v2/g/<代>/text.zh.json, text.en.json   按作者语言取好的显示名与简介
+v2/d/<文件名>.<哈希12>.json          详情:多语言文字、链接、版本数、自描述、更新日志、更新日志地址
+v2/c/<文件名>.<哈希12>.json          评论快照
+v2/s/stats.<哈希12>.json            统计:统计窗口,每个包的下载量、评分与评论快照的哈希
+v2/a/<哈希16>.<扩展名>               媒体
+```
+
+- **代**:`<代>` 是首屏五个文件内容的 SHA-256 前 12 位;内容不变就是同一代,`pointer.json` 只换 `generated`。`d/`、`c/`、`s/` 的哈希是文件内容 SHA-256 的前 12 位,`a/` 是前 16 位,永不改写,客户端可以永久缓存,也拿它核对下到的内容。`list.json` 里每个包带 `detail` 哈希,换代时只有变了的包要重读。
+- **统计不算进代**:下载量每天变、评分与评论随时变,放在一起的话几乎每次同步都换代,打开市场就要重下整套首屏(gzip 约 180 KB)。所以它们单独放进 `s/stats.<哈希>.json`(gzip 约 15 KB),由 `pointer.json` 的 `stats` 指过去;只有统计变时客户端只重下这一个文件。评论快照的哈希也在这里。
+- **控制台读法**:Core 读 `pointer.json`(内存里 5 分钟内不重读,超时 8 秒;带时间参数,不吃 Pages 前面 10 分钟的 CDN 缓存),代与统计都没变就沿用;只有统计变了只读统计文件;代变了并行读 `list`、`rules`、`feed`、统计与当前界面语言那份显示名(另一种语言切过去时再补),写进扩展目录的 `market/generation.json`。Pages 每次部署替换整站,旧一代的文件随即没了:读首屏文件或详情、评论快照遇 404 时重读一次指针再找。读不到时用缓存的那一代并在 `index.stale` 说明原因;从没读到过时退回 npm 搜索(没有标签与徽标)。详情、评论快照与媒体存在 `market/files/` 下,媒体经 `GET /api/extensions/market-file?path=a/…` 给页面,带 `immutable` 缓存头。`market.json` 的 `indexBase` 可把整个源换成镜像(站点根,下面是 `v2/`)。
+- **本机缓存**:下到的文件先核对内容哈希,对不上(镜像回了错误页、被截断)不存;写时先写临时文件再改名,进程中途被关也不会留下半个文件,缓存里读不出的 JSON 当作没有、重新下载。`market/files/` 里 30 天没用过的文件自动删(用到时刷新修改时间,读到新数据后清,一天最多一次),删掉的下次用到再下。
+- **下架与拉黑**:被拉黑的包与发布者不进 `list.json`;`rules.json` 仍带拉黑名单,控制台给已装的包标原因、安装前提醒;按发布者拉黑的包由 Action 换成包名一并列进 `blocked.packages`(客户端拿不到不在列表里的包的维护者)。npm 的 staged publishing 占位版本(带 `stub` 字段的 `0.0.0-stage` 之类)在扫描时滤掉。
+- **榜单口径**:统计文件的 `window` 是最近 14 天与再往前 14 天(UTC,含两端,截到昨天);每个包的 `downloads` 带 `total`(近一年)、`month`、`week`、`recent`、`previous`,排名由控制台按这两段算。`scan.mjs` 用 npm 的 `/downloads/range/` 一年日数据一次算齐,批量请求每 100 个一组,作用域包逐个请求并间隔 500 ms;某组失败时沿用上次的值。
+- **风险**:`POST /api/extensions/check` 回应带 `risk { warnings[{id,label,hint}], note?, blocked? }`,在列表里的包用 Action 合好的标签,没扫到的按粘住名单与官方覆盖算;页面按它弹确认,手动按名字安装也一样。
+- **体积**(463 个包,2026-12-18):首屏 `list` 226 KB / `rules` 80 KB / `feed` 24 KB / `text.zh` 180 KB,gzip 后合计约 165 KB,加统计 82 KB(gzip 15 KB);详情 9.1 MB、评论快照 0.9 MB,按需读;媒体 356 个文件 9.7 MB(原图 55 MB);整站 20.5 MB,远低于 Pages 的 1 GB 上限。
+
+**包的图标与截图**:Action 从 npm 包里解出,发布时转成 WebP(图标 128 px 以内,截图 1600×1000 以内,q80),转好的按源文件哈希缓存在 `.media-cache/`。SVG 原样发布。
+
+**底色**:首屏的五个 JSON 只有文字,图片和视频是 `a/` 下单独的文件,出现在页面上才下载;图片下载完之前先垫一个底色。发布时给每张 WebP 算颜色(缩成 16×16,带透明的先垫中灰),按图片哈希缓存在 `.media-cache/colors.json`,只算新图(冷启动全站约 25 秒,之后 3 秒):
+
+- list.json 的包:`screenshotColors`(整张平均色,与 `screenshots` 一一对应,空串是没有)。
+- feed.json 的稿子:`coverColors` 是封面 2×2 四块的平均色(左上、右上、左下、右下),头图和它的背景光晕、视频没出来前都用它;配图块带 `color`。
+- 颜色写成 `#rrggbb`。SVG 与视频不给颜色(视频用封面的)。
+- 头像(扩展图标、作者头像)不垫颜色:没加载出来时那一块什么都不画(没有底和阴影),只占位、能点。SVG 头像(没有图标时的 Cortico 标志、SVG 图标)在市场页上等第一张位图或视频到了再淡入,最多等 1.5 秒。头像不能拖出去。
+- 客户端:底色写在图片框的 `--sf-ph-color` / `--sf-ph` 上,高动态时微光叠在上面。第一张头图的封面立即、优先下载(`fetchpriority="high"`),其余图片进视野再取。
+
+**编辑内容**(`editorial/`,写法与规格见 [editorial/README.md](editorial/README.md)):
+
+| 位置 | 谁维护 | 内容 |
+|---|---|---|
+| `posts/<id>/` | 开发者走 PR,官方审核 | 一篇稿子:`post.json`(挂的包或不挂包时的作者、`story` / `event`、可选的上线与下架时间)、`<语言>.md`(front matter 写标题与介绍,正文是 Markdown,可带审过的 https 链接)、`cover.webp`、可选 `video.webm` 与 `images/*.webp`,不挂包的再放 `avatar.webp` |
+| `shelves/<id>.json` | 官方;开发者用「加入合集」issue 申请进合集 | 一个货架:类型、样式与内容(合集的包、筛选条件、榜单),定义一次,各页按 id 引用 |
+| `layout.json` | 官方 | `heroes`:放进头图轮播的稿子,不分先后(轮播固定在发现页最上面,客户端每次随机排、最多 10 张);`eyebrows`:稿子 → 眉题类型;`exempt`:不受排期规则限制的稿子;`pages`:各页从上到下的货架 id(`discover` 与 `category:<类别 id>`) |
+| `state.json` | Action | 每篇稿子第一次被同步看到的时间(没写 `starts` 的从这时算)、在市场上出现过没有(`shown`)、续期提醒发过没有;`history` 是删掉的(清理删的,或 PR 删掉、改名的)、出现过的稿子留给排期规则算的几项 |
+
+- **只收成品**:仓库不转码稿子的媒体,规格不合的不收,也不拿包的截图补图。封面正好 1920×1080、250 KB 以内;视频 AV1 / WebM、无音轨、1280×720 以内、8 秒、30 fps、2 MB 以内;配图 1760×1120 以内、每张 250 KB、最多 12 张;作者头像正好 128×128、16 KB 以内;整篇是各项之和。规格写在 `scripts/editorial.mjs` 的 `POST_LIMITS`,依据(客户端最大显示尺寸 × 屏幕倍率,实测 WebP 每像素位数的 95 分位)见 editorial/README.md。
+- **校验**:`scripts/editorial.mjs` 同时给发布与 PR 检查用。发布时不合格的稿子或货架只跳过那一条,写进运行摘要,不挡整站;PR 检查(`editorial-check.yml`)在合并前跑同样的校验,开发者的 PR 只能改 `editorial/posts/<id>/`,错误标在文件上。检查脚本与市场数据取目标分支上的,PR 的内容只当数据读。开发者本地用 `node scripts/check-post.mjs editorial/posts/<id>` 自查。
+- **货架**:每个货架一个文件,定义一次(样式与内容一起),发现页与各类别页都按 id 引用,同一个货架可以放进好几页。按内容来源分三种。供稿:`happening`(正在发生,只放开发者走 PR 投的稿子,不自动生成,没有在上的稿子时整排不显示;可按 `kinds` 只取介绍或活动)。编辑选:`collection`(包写在货架里,没有单独的合集文件)。自动:`packages`(按类别、标签、认证、官方现挑,按哪个榜单的口径排,取几个;「Coo 认证」就是 `certified: true` 的一排)与 `chart`(榜单)。每个货架都能换标题、设底色(`tint`)和文字颜色(`color`,标题与「查看全部」)、选样式(两行小条、大卡片、带名次的三行小条)。「正在发生」也是一个货架,位置由布局定;头图轮播只在发现页、固定在最上面。
+- **类别页**:分类页点一个类别进它自己的页,只有货架(`category:<类别 id>`)。类别 id 是 `index.json` 的 `categories` 加上客户端自己的 `other`(见「标签」)。布局里没写的类别页,客户端给默认的三排(这个类别的热门、上升最快、新品)。放进类别页的货架不会自动只剩这个类别的包,要按类别挑就写 `query.category`。
+- **时间**:内部一律 UTC 的 `YYYY-MM-DDTHH:MM:SSZ`(按字符串比先后,所以只用这一种写法);稿子里写带时区的时间,精确到秒、秒可以不写,两项都可以不写。没写 `starts` 的是合并后第一次同步看到的时间(`state.json`,发布时写、Sync 在发布后提交),没写 `ends` 的挂 30 天。发布、Core(读缓存的旧一代时也按时间滤)与客户端(页面开着时跨过时间点)都按时间比。同步半小时一次、GitHub 的定时任务还常晚点,所以发布时把接下来 2 小时里开始的稿子也先带上,由 Core 到点才放出来,开始时间能准到分钟;结束的稿子在下次同步时拿掉,在那之前 Core 按 `ends` 不再给。
+- **排期规则**(`scripts/editorial.mjs` 的 `schedule`):每个扩展(不挂扩展的按作者名)的头图与文章分开算,同一时间各一篇;一篇下架后冷却 14 天;任意 60 天里加起来最多 30 天。PR 检查与发布用同一个算法,先开始的先占;删掉的稿子从 `state.json` 的 `history` 里算,没出现过的(被拦下的)不算。PR 检查前后各算一遍,只拦这次新冒出来的,包括新稿子把同一个名下已排好的稿子挤下去。编辑授权的稿子列在 `layout.json` 的 `exempt`,不受限制也不占额度,作者改它时提醒编辑看时间。
+- **标题与介绍的长度**按显示宽度(中日韩文字与 emoji 算 2):标题 40、介绍 64,窗口最窄时头图上各两行放得下;客户端再放不下时显示省略号。
+- **眉题**:编辑在 `layout.json` 的 `eyebrows` 里给稿子挂固定的类型(`EYEBROWS`),发布时写到稿子上(`eyebrow`);各语言的文字在客户端,头图、卡片与文章显示同一个,认不出的类型显示稿子的种类。作者不写。
+- **下架、续期与清理**:过了 `ends` 的下一次同步下架;到期前 7 天 `editorial-reminders.mjs`(Sync 里发布之后跑)开 `[renew] <稿子 id>` issue @ 投稿人(最早改这个目录的提交所属 PR 的作者),记在 `state.json` 里不重复提醒,改了 `ends` 后会再提醒;续期由编辑开 PR 改 `ends`。包被拉黑、带警示标签或下架时自动跳过;紧急下架是 PR 删目录后手动跑一次同步。`editorial-cleanup.yml` 每天删掉下架满 7 天的稿子目录(这 7 天里还能续期),排期要算的几项记进 `state.json` 的 `history`(下架满 60 天后去掉)并提交,内容还在 git 历史里。
+- **不挂扩展的稿子**:`post.json` 写 `author.name` 加 `avatar.webp`,feed 里带 `author: { name, avatar }` 而没有 `package`;客户端署名样式不变,但没有安装按钮和结尾的扩展卡。
+- **正文**:`scripts/markdown.mjs` 按 CommonMark 与 GitHub 的写法解析(三级小标题、加粗斜体删除线行内代码、嵌套列表与起始序号、任务列表、带表头与对齐的表格、嵌套引用、分割线、脚注、公式、硬换行、转义、引用式与裸地址链接),文字都是 `runs`(`[{ text, href?, strong?, em?, del?, code?, note?, math? }]`,`note` 是脚注序号,`math` 是行内公式)。客户端放不出来的写法报错(代码块、写错的公式、正文里的视频、非 https 链接、不在 `images/` 的图、一级标题、超过 6 列的表格),其余认不出的照原样当文字。每种语言的正文转好后不超过 64 KB(`POST_LIMITS.articleBytes`),feed.json 里的全文每个客户端都要下。
+- **公式**:发布时用随仓库带的 Temml(`scripts/vendor/temml.mjs`,原样拷自 npm 包，升级时整个换掉)把 TeX 转成 MathML,再拆成 JSON 的树(`{ t, a?, c? }`,`scripts/math.mjs`),只留白名单上的元素、属性、类名与样式(样式值不许有括号、引号与 url)。Core 按同一份白名单再读一遍，客户端照树建 MathML 元素，由浏览器自己画，不带公式库;Temml 样式表里 Chromium 用得上的部分搬进了客户端(`math.css`)。仓库只有这一个第三方文件，发布不用装依赖。
+- **外部链接**:只收 https,PR 检查逐条列出,编辑合并前审批。
+- **兜底头图**:随客户端内置(Coo 的封面与配图打进设置页,介绍扩展市场和怎么投稿),没有开发者头图在上时显示,断网也有。数据里不再有 `fallbackHeroes`。
+- **审稿标准**:见 editorial/README.md「审稿标准」,底线与「不收录的扩展」一致,另外不收价格、站外引流、广告、拉踩与引战。
+- **feed.json** 是 `{ schema, posts, shelves, layout }`:稿子带编辑挂的 `eyebrow?`,文字按语言分好(`text.<语言>.{title, summary, article}`),正文已经从 Markdown 转成块(`lede`、`p`、`h`、`quote`、`list`、`steps`、`table`、`image`、`rule`、`math`,最后可能有一个 `notes`;引用与列表项里还是块),媒体是 `a/` 下的路径。Core 按界面语言取好,排进头图的稿子进 `heroes`,其余进 `stories`(文章末尾「更多正在发生」两边都抽);`shelves` 是页面用到的货架(id → 货架,连同 fallback),`layout.pages` 只列 id,Core 把每页换成货架的列表,经 `GET /api/extensions/feed` 给页面。所有页面的布局都在这一个文件里,打开类别页不用另读。
+
+**兼容规则**(v1 的客户端只读 main 上的 `catalog.json` 与 `index.json`,不受 v2 影响;下面说的是 v2 的新旧客户端):
+
+1. 加字段、加块的种类、加货架类型、加页面都**不换** `schema`。Core 读 `feed.json` 时只取认得的:认不出的块跳过,认不出的货架换成它的 `fallback`(没有就跳过),一篇读不出的稿子或一个读不出的货架只丢那一条。`list.json`、`rules.json` 多出的字段同样忽略。
+2. 加新的货架类型时,客户端随发版认识它,`scripts/editorial.mjs` 同时加上它的校验;给它写一个旧客户端认识的货架当 `fallback`(货架 id)。
+3. 真要不兼容地改(删字段、改含义),发到新路径 `v3/`,`v2/` 照旧生成到旧客户端基本没人用为止。Core 只读自己那一版的路径,`schema` 不对时当作读不到,用缓存或退回 npm。
+4. 每条规则都有 Core 的测试(`tests/extensions/market.test.ts` 的「以后加的东西旧版本读得下去」)。
 
 ## 每个扩展的信息
 
@@ -170,6 +240,7 @@ Action 生成的文件不手改。地址都相对本仓库根目录,控制台拼
 - 记忆、陪伴的说明带一句:不推荐通过 World 管理记忆和任何内部状态,请写 Bot 扩展。诊断的说明带一句:如无必要不推荐通过 World 做,请发布单独的工具。
 - 悬停说明可以带链接,写 Markdown 的 `[文字](https://…)`,只认 http(s);鼠标从标签移到说明框上时说明框不收起,方便点链接。
 - 新增词表标签:至少 3 个已发布的扩展会用到时,提 PR 改 `index.json`,`label` 与 `hint` 至少给中英两种,`when` 写英文。
+- **类别**:`index.json` 的 `categories`(id → `tags`、`label`、`hint`,按显示顺序)是市场的类别:分类页的卡片、类别页、「全部」页的类别条与详情里的「类别」都按它。一个类别是几个普通标签,带其中任一个的包就在这个类别里(可以同时在几个);一个都不带的在客户端自己的「其他」(`other`),「全部」是 `all`,这两个 id 不能用。随 `rules.json` 下发,加类别、改类别的标签与名字不用发控制台;`loadIndex` 校验格式,有错时各脚本都停下。控制台按 id 给类别配图标与色块的图,不认识的 id 用通用的。`TAGS.md` 列出各类别的标签。
 - 官方标注表示这个包被 Cortico 官方下游产品使用,只由官方在 `addTags` 里给:Pal AI World(为 AI Bot 设计的虚拟世界,现在是 dungeon、生态箱 terrarium 与旅行明信片 postcard;第三方 World 可以用「其他」申请,扩展本身没有问题就给);可缇Corti(可缇直播用的 World,现在是 Minecraft、B站直播、语音识别、画画、陪看 B 站视频与几个游戏 World,都带直播);Coopanion(萌萌的 AI 桌宠 Coo 使用的扩展)。
 - 蓝色、黄色与红色是扩展页自己的固定色,只分明暗两档,不跟控制台配色方案走:各配色方案的 `--warn` 不全是黄色。
 - 卡片与详情:红色、蓝色、普通、黄色,组内按词表顺序。红色在最前,卡片上标签折叠成「+N」时也总能看到。标签条:蓝色、普通、黄色、红色,组内按出现次数。
@@ -282,12 +353,12 @@ Action 生成的文件不手改。地址都相对本仓库根目录,控制台拼
 
 | label | 意思 |
 |---|---|
-| `tags` `certify` `supersede` `appeal` `report` `new-tag` `other` `sync` | 扩展申请的类型,Action 按标题前缀贴,改了前缀会换 |
+| `tags` `certify` `supersede` `appeal` `report` `new-tag` `collection` `renew` `other` `sync` | 扩展申请的类型,Action 按标题前缀贴,改了前缀会换 |
 | `needs-info` | 前缀认不出、缺必填项、标签不在词表里、取代的旧包没弃用等;补好后 Action 自己撤 |
 
 ## 控制台
 
-列表以 npm 搜索结果为底,用 `catalog.json` 补全;刚发布、Action 还没扫到的包也能出现。
+v1 的列表以 npm 搜索结果为底,用 `catalog.json` 补全;v2 的列表就是 `list.json`,市场数据从没读到过时才退回 npm 搜索。下面写的是「全部」页与详情;发现页见「v2 数据分发」的编辑内容。
 
 - **分页标签**:World 扩展、供应商扩展、Bot 模板,带与左栏对应页面同一个图标,下面一行说明;窄屏只留图标和名称。
 - **已安装**:标题后一行小字「安装位置」;卡片比市场卡片紧凑;World 分页提示「在左侧的 World 总览页面加载或停用 World」;被拉黑的标红。
@@ -339,13 +410,10 @@ Action 生成的文件不手改。地址都相对本仓库根目录,控制台拼
 - 更新日志见「更新日志」一节:模板带一份只有当前版本标题的 `CHANGELOG.md`。
 - `pnpm check:extension` 从 raw 读词表:标签为空时列出整张词表与 `when`;不认识的标签给出接近的几个;列出提示与警示标签,请作者对照声明;官方改过这个包的标签时附申请链接与格式;连不上时跳过并说明。末尾的「发布前」一段见上面发现路径第 1 条。
 
-## 进度与分期
+## 进度
 
-1. **本仓库**:已公开在 GitHub,有 `index.json`(27 个标签、59 个公开包的覆盖;deepseek 与 coo 两个供应商没有贴切的标签)、TAGS.md、本文档、生成脚本。Discussions 的 Extensions 分类(Announcement 格式)已建。Action 已跑通:`catalog.json`、`packages/`、`assets/`、粘住名单、冒名排查、开帖与统计、评论快照、按版本切更新日志、扩展申请的解析与回帖(纯文本与表单两种);网页表单与 label 已建,README「我要…」已写。现有包都还没有 `describe.json`、图标与 `CHANGELOG.md`,这几项要等 0.2.0 重发的包验证。
-2. **控制台前端**:已在分支上实现,本文「控制台」一节与评论区、登录弹窗、平台标记、取代提示、更新日志都已做,另有预览页。待做:「反馈标签」链接(预填包名的扩展申请);自描述与更新日志正文改从包详情取(现在从搜索结果取,跟服务端一起改)。
-3. **控制台服务端**:已做历史版本兼容性;`/api/extensions` 已回 `platform`。待做:读 `index.json` / `catalog.json`(认 `schema`)并合进搜索结果(标签、作者声明、官方、认证、新品、评分、图标、截图、author、维护者、说明、`os`、取代、能力摘要、写了更新说明的版本号),打开详情时取 `packages/<包名>.json`(完整自描述、更新日志正文)合进包详情、过滤拉黑、缓存索引、投票与评论接口、设备码登录与令牌文件、`check:extension` 的标签检查与「发布前」一段、模板 `AGENTS.md` / `CLAUDE.md`、根目录 AGENTS.md 一行、迁移说明、文档。
-4. **GitHub App**:已建并只装在本仓库(Device Flow 开、用户令牌不过期、只有 Discussions 读写),私钥已存为 Actions secret;Discussions 的 Extensions 分类已建。
-5. **0.2.0 发版**:见「0.2.0 发版」。
+- v1:本仓库、Action、GitHub App、控制台前后端都已随 Cortico 0.2.x 发布。
+- v2:`publish.mjs`、Pages 部署、编辑内容的投稿 / 检查 / 提醒 / 清理,Core 的读取与缓存,控制台发现页与类别页都已做完,未发布。发布前:仓库设置里 Pages 的来源选 GitHub Actions、把 `Check editorial PR` 设为合并前必须通过;写好正式的 `editorial/layout.json` 与 `shelves/`;Cortico 与 Coopanion 随后发版。
 
 ## 待定 / 未实测
 

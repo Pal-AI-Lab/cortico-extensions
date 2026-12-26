@@ -1,0 +1,55 @@
+# 编辑内容 PR 的检查:开发者只能改 editorial/posts/<id>/,稿子按 editorial/README.md 的格式与规格逐条校验。
+# 检查脚本与市场数据取目标分支上的,PR 的文件只当数据读;pull_request 触发,令牌只读、没有 secrets。
+# 仓库设置里把这个检查设为合并前必须通过。每个 PR 都跑(不按路径过滤):设成必须通过的检查要是不跑,
+# 不碰 editorial/ 的 PR 会一直等它、合并不了;没改 editorial/ 时第一步之后直接通过。
+name: Check editorial PR
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Changed files
+        id: files
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename' > changed.txt
+          if grep -q '^editorial/' changed.txt; then echo 'editorial=true' >> "$GITHUB_OUTPUT"; else echo 'Nothing under editorial/ changed'; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+      - name: Base branch (scripts and market data)
+        if: steps.files.outputs.editorial == 'true'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Pull request (merged into the base)
+        if: steps.files.outputs.editorial == 'true'
+        uses: actions/checkout@v5
+        with:
+          path: pr
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        if: steps.files.outputs.editorial == 'true'
+        with:
+          node-version: 22
+      - name: ffprobe
+        if: steps.files.outputs.editorial == 'true'
+        run: command -v ffprobe >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+      - name: Check
+        if: steps.files.outputs.editorial == 'true'
+        # 目标分支还没有检查脚本，只会是加入这套检查的那个 PR 本身;合并以后目标分支总有它，PR 改不了目标分支上的脚本
+        run: |
+          if [ ! -f base/scripts/check-editorial.mjs ]; then echo 'The base branch has no editorial check yet (this pull request adds it)'; exit 0; fi
+          node base/scripts/check-editorial.mjs --pr pr --changed changed.txt
+        env:
+          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}

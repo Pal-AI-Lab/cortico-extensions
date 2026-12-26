@@ -1,0 +1,23 @@
+name: "稿子续期 / Renew a post"
+description: "申请延长发现页上一篇稿子的下架时间 / Ask to extend when a post on the Discover page comes down"
+title: "[renew] "
+labels:
+  - "renew"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        标题写 `[renew] 稿子 id`(`editorial/posts/` 下的目录名)。到期前 7 天机器人也会开一条这样的 issue 提醒你,直接在那条里回复就行。
+        Title: `[renew] post-id` (the directory name under `editorial/posts/`). A bot also opens one of these 7 days before a post ends; you can just reply there.
+  - type: input
+    id: until
+    attributes:
+      label: "延到 / until"
+      description: "新的下架时间,带时区 / The new end time with its zone, e.g. 2027-03-01T00:00+08:00"
+  - type: textarea
+    id: reason
+    attributes:
+      label: "理由 / reason"
+      description: "为什么要续期 / Why it should stay up"
+    validations:
+      required: true
