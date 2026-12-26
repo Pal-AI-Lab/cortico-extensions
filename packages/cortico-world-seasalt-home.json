@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-seasalt-home",
-  "version": "1.31.4",
+  "version": "1.33.0",
   "describe": {
     "tools": [
       {
@@ -10,7 +10,7 @@
           "read",
           "snapshot"
         ],
-        "description": "查看海盐午后当前游戏时间、时段、所在的房间、实时位置、当前动作、每日工作表当前时段（或自由时间）、电脑状态（打工等级/经验/收益、今日打工时长与超时状态、娱乐/购物与进度）、种植等级（Lv.1～10 级、特殊植物概率与升级进度）、钓鱼等级（Lv.1～10 级、今日钓鱼次数/每日上限10次、3/4/5 星鱼概率、渔获图鉴与尺寸皇冠纪录、庭院锦鲤池展示鱼与渔获背包）、精力（打工时精力消耗×2，今日电脑工作超过游戏时间4小时后精力消耗×4，低于10%自动回卧室睡觉）、饱食度、口渴条、心情百分比（心情或精力低于20%无法进行打工/钓鱼/种植等赚钱活动，心情低于10%强制娱乐、非工作每游戏小时+1%）、持有金币与贝壳币、今日盲盒限购进度、完整背包库存、作物库存、自动出售状态、卖出记录与最近电脑记录，以及本机打开地址。可选传入 includeShop/includePlots/includeBag/includeSchedule 查看商城目录、16 格田地、详细背包图鉴或完整工作表。",
+        "description": "查看海盐午后当前游戏时间、时段、所在的房间、实时位置、当前动作、每日工作表当前时段（默认 09:00–11:00 与 14:00–16:00 打工，其余为自由时间）、电脑状态（打工等级/经验/收益、今日打工时长与超时状态、娱乐每次+10%心情/购物与进度）、种植等级（Lv.1～10 级、特殊植物概率与升级进度）、钓鱼等级（Lv.1～10 级、今日钓鱼次数/每日上限10次且碳纤海钓竿+3次、3/4/5 星鱼概率、渔获图鉴与尺寸皇冠纪录、庭院锦鲤池展示鱼与渔获背包）、精力（睡觉恢复1%/秒，23:00 自动触发一次睡觉直到满精力，23:00–06:00 睡觉期间时间与状态触发10倍加速且饱食/口渴消耗除以3；打工时精力消耗×2，今日电脑工作超过游戏时间4小时后精力消耗×4，低于20%无法新开赚钱活动，低于10%自动回卧室睡觉）、饱食度、口渴条、心情百分比（电脑娱乐每次+10%，户外随机互动每次+2%，心情低于40%打工效率减半，低于10%无法新开赚钱活动并强制娱乐、非工作每游戏小时+1%）、持有金币与贝壳币、今日盲盒限购进度、完整背包库存、作物库存、自动出售状态、卖出记录与最近电脑记录，以及本机打开地址。可选传入 includeShop/includePlots/includeBag/includeSchedule 查看商城目录、16 格田地、详细背包图鉴或完整工作表。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -40,7 +40,7 @@
         "tags": [
           "act"
         ],
-        "description": "全面操控海盐午后内除纯前端画面外的全部游戏操作：【房间与走动】bedroom 卧室、living 客厅、garden 庭院、beach 贝壳湾、door 过门、home 地毯、desk 书桌、chair 扶手椅、bed 睡觉、sea 看海、radio 收音机、jelly 看水母、sofa 沙发、tea 客厅喝茶、computer 书房电脑、sunset 客厅海景窗、pond 锦鲤池、crops 菜地、greenhouse 温室门前赏花、terrace/terraceRight 茶座左右椅、orchard 果园、bench 长椅、roam 散步、next 换个活动、visit 走到当前房间指定坐标 point=[x,z]、pause 暂停、resume 继续、day 跳白天 14:00、night 跳夜晚 21:00。【电脑与商城】work 打工、play 娱乐、shop 去电脑逛商城买东西（item/qty）；buy 直接在商城立即购买单件（item/qty）或批量购买（items 数组），支持种子/肥料/食物/饮品/永久升级件/盲盒。【饮食与盲盒】eat 吃背包食物（item）、drink 喝背包饮品（item）；openBox 拆背包里的盲盒（可选 item、qty 连续拆多个）。【种田与背包】plant 亲自走去播种（可选 item、qty）、harvest 亲自走去采摘补种（可选 index 指定 0～15 号田格或 qty 连续次数）；plantPlot 立即在空田格播种（可选 index、item）、harvestPlot 立即收获成熟田格入包（可选 index、replant）、fertilize 给生长中未施肥田格施肥加速（可选 item 指定肥料、index 指定田格、qty 连续施多格）、autoSell 开关作物自动出售（enabled 布尔值，不填则切换）、sell 一键卖全部收获作物、sellItem 出售背包任意可售物品（item，可选 kind=inventory/harvest/specialHarvest、qty 或 all=true）。【钓鱼与锦鲤池】fish 去木桥钓鱼、sellFish 出售指定渔获（item 可传鱼名/ID/鱼键如 fish-koi@5，可选 star=3/4/5、qty 或 all=true）、sellAllFish 一键卖全部渔获、stockPond 把背包里 5★ 海鱼或星月龙鱼放入庭院锦鲤池展示（可选 item、star）、removePondFish 从锦鲤池收回一条展示鱼回背包（可选 uid、item 或 index）。【每日工作表】setSchedule 设置大肥鱼每日定时工作表（传入 schedule 数组，每项含 start/end 如 \"09:00\" 与 action 如 work/farm/fish/play/bed 等，传空数组表示全天自由时间）、resetSchedule 恢复默认工作表（09:00–12:00 打工）。【室内外 39 项休闲互动】室内：feedReef/wipeGlass/reefLight/reefFish/phone/cushion/loungeNap/browse/snack/fruit/seaPhoto/stargaze/rain/fold/dance/tune/journal/sketch/postcard/cuddle/carry/stretch/tidy/doze/waterPot/trimPot/swapArt；户外：feedKoi/waterBloom/pruneBloom/orchardPhoto/benchHug/teaSnack/listenShell/buildSand/starPhoto/watchSail/beachRead/beachNap（其中 tune 与 radio 仅在用户明确要求时调用，不要主动调试收音机或切歌）。",
+        "description": "全面操控海盐午后内除纯前端画面外的全部游戏操作：【房间与走动】bedroom 卧室、living 客厅、garden 庭院、beach 贝壳湾、door 过门、home 地毯、desk 书桌、chair 扶手椅、bed 睡觉、sea 看海、radio 收音机、jelly 看水母、sofa 沙发、tea 客厅喝茶、computer 书房电脑、sunset 客厅海景窗、pond 锦鲤池、crops 菜地、greenhouse 温室门前赏花、terrace/terraceRight 茶座左右椅、orchard 果园、bench 长椅、roam 散步、next 换个活动、visit 走到当前房间指定坐标 point=[x,z]、pause 暂停、resume 继续、day 跳白天 14:00、night 跳夜晚 21:00。【电脑与商城】work 打工、play 娱乐、shop 去电脑逛商城买东西（item/qty）；buy 直接在商城立即购买单件（item/qty）或批量购买（items 数组），支持种子/肥料/食物/饮品/永久升级件/盲盒。【饮食与盲盒】eat 吃背包食物（item）、drink 喝背包饮品（item）；openBox 拆背包里的盲盒（可选 item、qty 连续拆多个）。【种田与背包】plant 亲自走去播种（可选 item、qty）、harvest 亲自走去采摘补种（可选 index 指定 0～15 号田格或 qty 连续次数）；plantPlot 立即在空田格播种（可选 index、item）、harvestPlot 立即收获成熟田格入包（可选 index、replant）、fertilize 给生长中未施肥田格施肥加速（可选 item 指定肥料、index 指定田格、qty 连续施多格）、autoSell 开关作物自动出售（enabled 布尔值，不填则切换）、sell 一键卖全部收获作物、sellItem 出售背包任意可售物品（item，可选 kind=inventory/harvest/specialHarvest、qty 或 all=true）。【钓鱼与锦鲤池】fish 去木桥钓鱼、sellFish 出售指定渔获（item 可传鱼名/ID/鱼键如 fish-koi@5，可选 star=3/4/5、qty 或 all=true）、sellAllFish 一键卖全部渔获、stockPond 把背包里 5★ 海鱼或星月龙鱼放入庭院锦鲤池展示（可选 item、star）、removePondFish 从锦鲤池收回一条展示鱼回背包（可选 uid、item 或 index）。【每日工作表】setSchedule 设置大肥鱼每日定时工作表（传入 schedule 数组，每项含 start/end 如 \"09:00\" 与 action 如 work/farm/fish/play/bed 等，传空数组表示全天自由时间）、resetSchedule 恢复默认工作表（09:00–11:00 与 14:00–16:00 打工）。【室内外 39 项休闲互动】室内：feedReef/wipeGlass/reefLight/reefFish/phone/cushion/loungeNap/browse/snack/fruit/seaPhoto/stargaze/rain/fold/dance/tune/journal/sketch/postcard/cuddle/carry/stretch/tidy/doze/waterPot/trimPot/swapArt；户外：feedKoi/waterBloom/pruneBloom/orchardPhoto/benchHug/teaSnack/listenShell/buildSand/starPhoto/watchSail/beachRead/beachNap（其中 tune 与 radio 仅在用户明确要求时调用，不要主动调试收音机或切歌）。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -267,5 +267,8 @@
       }
     ],
     "events": []
+  },
+  "changelog": {
+    "1.33.0": "修复了各种数值问题。"
   }
 }

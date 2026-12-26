@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-concierge",
-  "version": "0.5.0",
+  "version": "0.8.0",
   "describe": {
     "tools": [
       {
@@ -54,7 +54,7 @@
       },
       {
         "name": "concierge_add_knowledge",
-        "description": "把一份完整资料存进用户的知识库，之后可以检索。内容要整份给出，不要先摘要；title 不给就用正文开头当标题。",
+        "description": "把一份完整资料追加到用户的记忆里——知识库现在是一个本地文件，所有资料都写进同一个文件。内容要整份给出，不要先摘要；title 可选，给了会加个小标题。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -79,6 +79,194 @@
           "zh": "把一份完整资料存进知识库。",
           "en": "Adds a complete document to the knowledge base."
         }
+      },
+      {
+        "name": "concierge_look",
+        "description": "看当前电脑屏幕，或看本地的一张图片、本地视频某一秒的画面。用户说“看看我的屏幕 / 这张图是什么意思 / 这个视频 / 弹幕在说什么 / 帮我看看哪里有问题”时用它。按实际看到的内容回答；看不清就说不清，不要编。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "enum": [
+                "screen",
+                "file"
+              ],
+              "description": "screen=当前整个屏幕（默认）；file=本地文件（图片或视频）"
+            },
+            "path": {
+              "type": "string",
+              "description": "target=file 时的本地文件路径。"
+            },
+            "at": {
+              "type": "number",
+              "minimum": 0,
+              "description": "视频取第几秒的画面，默认 0。"
+            }
+          }
+        },
+        "tags": [
+          "read",
+          "snapshot"
+        ]
+      },
+      {
+        "name": "concierge_files",
+        "description": "查看这台电脑的本地文件：列目录，或读一个文本文件。用户让你找文件、看本机文档、看图片/视频在哪时用。图片和视频的内容用 concierge_look 看；这里只列目录和读文本。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "list",
+                "read"
+              ],
+              "description": "list=列目录（默认）；read=读文本文件"
+            },
+            "path": {
+              "type": "string",
+              "description": "目录或文件路径；list 不填时列出用户主目录。"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300,
+              "description": "list 最多返回多少项，默认 200。"
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 30000,
+              "description": "read 最多返回多少字符，默认 12000。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ]
+      },
+      {
+        "name": "concierge_control",
+        "description": "操控这台电脑的鼠标和键盘：移动/点击/拖拽鼠标、滚动、输入文字、按快捷键。只有用户明确让你操作电脑时才用；必须先在「陪看」标签打开「允许 Coo 操控电脑」。坐标使用最近一次 concierge_look 屏幕截图的像素坐标。删除、发送、付款、登录/验证码等先让用户自己来或先征得同意。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "move",
+                "click",
+                "double_click",
+                "right_click",
+                "drag",
+                "scroll",
+                "type",
+                "key"
+              ]
+            },
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "截图里的横坐标"
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "截图里的纵坐标"
+            },
+            "toX": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "drag 的终点横坐标"
+            },
+            "toY": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "drag 的终点纵坐标"
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "action=type 时输入的文字"
+            },
+            "keys": {
+              "type": "string",
+              "description": "action=key 时的按键，例如 ctrl+s、enter、ctrl+a delete"
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": -30,
+              "maximum": 30,
+              "description": "action=scroll 的格数，正数向下"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "act"
+        ]
+      },
+      {
+        "name": "concierge_system",
+        "description": "系统级操作：写入/追加/复制/移动/删除文件和文件夹、卸载应用、清理临时文件。必须先在「系统」标签用红色确认弹窗开启「系统级操作」，默认关闭。只在用户明确要求时使用；每次删除、覆盖、移动、卸载或清理前先在对话里说明具体对象和后果并得到用户确认。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "write",
+                "append",
+                "make_dir",
+                "copy",
+                "move",
+                "delete",
+                "uninstall_app",
+                "clean_temp"
+              ]
+            },
+            "path": {
+              "type": "string",
+              "description": "目标文件或文件夹的路径；copy/move 时为源路径"
+            },
+            "to": {
+              "type": "string",
+              "description": "copy/move 的目标路径"
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 2000000,
+              "description": "write/append 的文本内容"
+            },
+            "app": {
+              "type": "string",
+              "description": "uninstall_app 时要卸载的应用名"
+            },
+            "id": {
+              "type": "string",
+              "description": "uninstall_app 时可选：winget 的精确应用 id"
+            },
+            "olderThanDays": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 365,
+              "description": "clean_temp 时只清理超过多少天的临时文件，默认 7"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "tags": [
+          "act"
+        ]
       }
     ],
     "events": [
@@ -96,11 +284,19 @@
         "key": "worlds.concierge.envPrompt",
         "title": "Concierge · 环境提示词",
         "role": "envPrompt",
-        "content": "## Concierge · 记忆与知识库\n\n你有一个叫 Concierge 的本地小本子，分「记忆」和「知识库」两部分。整个 Coopanion 共用一份，不分会话。\n\n- 用户明确说起值得长期记住的事实、偏好或约定时，用 `concierge_remember` 记一条，一句话一条。寒暄、一次性的请求和你自己的猜测不要记。\n- 用户给你一份资料、长文或原文，让你保存下来以后用，就用 `concierge_add_knowledge` 整份存进知识库，不要先摘要或改写。标题可以不给，正文开头会自动当标题。\n- 用户问起你以前知道的事、他的偏好，或者他让你存过的资料时，先用 `concierge_search` 按关键词查一查。查到就依据查到的内容回答；没查到就照实说没记住，不要编。\n- 不要每一轮都调用它们，也不要反复保存同样的内容。这些内容用户可以在 Concierge 页面里查看、修改和删除。\n- 有时你会收到一条以「【自动回忆 · 仅供参考】」开头的内部提示：那是系统按上一句消息提前帮你查到的线索。和当前话题有关就自然用上，无关就忽略；不要提起这条提示，也别把它当清单念。\n"
+        "content": "## Concierge · 记忆与知识库\n\n你有一个叫 Concierge 的本地小本子，分「记忆」和「知识库」两部分。整个 Coopanion 共用一份，不分会话。\n\n- 用户明确说起值得长期记住的事实、偏好或约定时，用 `concierge_remember` 记一条，一句话一条。寒暄、一次性的请求和你自己的猜测不要记。\n- 想记住时就直接调用 `concierge_remember`；不要只在气泡里说「记小本本」「记下了」却没写进记忆。系统也会兜底识别这些说法并补记，但别依赖兜底。\n- 用户给你一份资料、长文或原文，让你保存下来以后用，就用 `concierge_add_knowledge` 整份追加到知识库文件（所有资料都是同一个本地文件），不要先摘要或改写。标题可以不给，给了会作为小标题。\n- 用户问起你以前知道的事、他的偏好，或者他让你存过的资料时，先用 `concierge_search` 按关键词查一查。查到就依据查到的内容回答；没查到就照实说没记住，不要编。\n- 不要每一轮都调用它们，也不要反复保存同样的内容。这些内容用户可以在 Concierge 页面里查看、修改和删除。\n- 每轮开始时系统会自动带一条以「【自动回忆 · 仅供参考】」开头的提示：里面是所有记忆和按你刚才这条消息检索到的相关资料。和当前话题有关就自然用上，无关就忽略；不要提起这条提示，也别把它当清单念。没找到相关资料时，用户问起以前存的东西再用 `concierge_search` 查。\n\n## 陪看 · 屏幕、文件和视频\n\n- 用户让你看屏幕、图片、本地视频、弹幕在说什么，或者帮他检查电脑上哪里不对时，用 `concierge_look`。看屏幕用 target=screen；看本地图片或视频用 target=file，视频可以带 at 指定第几秒。按实际看到的画面回答；看不清就直说看不清，不要编。\n- 用户让你找文件、列目录或读本机文档时，用 `concierge_files`。只在用户明确要求时读取；不要把私人文件的路径或内容主动念出来。\n- 用户让你操作电脑（点鼠标、打字、快捷键、拖拽、滚动）时，只有在用户明确要求、而且「陪看」标签里打开了「允许 Coo 操控电脑」时才能用 `concierge_control`。先 `concierge_look` 看屏幕，坐标用最近那张截图的像素。删除、发送、付款、登录、验证码这些先让用户自己来或先征得同意；密码和验证码让用户自己输入。\n- 一起看的时候像朋友一样自然聊天：用户问就解释，看到好笑的开个玩笑，看到恐怖或难过的事先安慰，不要敷衍，也不要强行搞笑。\n\n## 系统级操作\n\n- 系统级操作默认关闭。只有用户在「系统」标签里通过红色警告确认弹窗打开「系统级操作」后，你才能用 `concierge_system`（写入/追加/复制/移动/删除文件和文件夹、卸载应用、清理临时文件）。\n- 用户明确让你改文件、移动/删除文件、卸载应用或清理临时文件时才用。每次动手前先在对话里说清楚**具体对象、动作和可能的后果**，并得到用户这一步的同意；删除默认移到回收站，清理只清理临时目录里超过指定天数的内容，卸载用 winget。\n- 不要批量清理、不要卸载用户没有点名的应用、不要动系统盘关键目录或用户主目录本身；不确定就停下来问。密码和验证码让用户自己输入。\n"
       }
     ]
   },
   "changelog": {
+    "0.8.0": "- 「记忆与知识库」标签改名为「记忆」，两者合并到同一个标签里：记忆继续逐条展示；知识库整体变成一个本地 Markdown 文件，直接在记忆页修改、删除、移动内容并保存（文件位置在编辑区下方显示）。\n- 旧版多篇知识库 JSON 会在升级后自动合并迁移到 `concierge-knowledge.md`，旧 JSON 保留不删；搜索、自动索引、向量、自动回忆、导入导出都改为围绕这个单文件工作。",
+    "0.7.4": "- 自动记忆兜底：Coo 在气泡里说「记小本本 / 记下了 / 我记住了」时，会从它的气泡内容里提取承诺记住的事并补进记忆；用户说「记小本本：…」也触发自动记忆。\n- 环境提示词要求 Coo 想记时直接调用 `concierge_remember`，不只在气泡里口头说记下了。",
+    "0.7.3": "- 修复记忆和知识库在聊天里不生效：自动回忆改为在新消息开始处理时用这一句检索，不再用上一轮的话预取。\n- 每轮自动带上全部记忆（超过上限会提示用搜索）；知识库按当前消息做关键词 + 向量混合检索，并把命中的资料抢占式补进这一轮。关闭「自动回忆」开关后不做自动注入。",
+    "0.7.2": "- 把「陪看」和「系统」合并成一个「系统」标签：看屏幕、看图片和视频、查看本地文件、操控鼠标键盘四个开关与系统级操作开关放在同一页，顶部不再单独显示「陪看」。\n- 系统级操作仍是默认关闭，开启前需在红色高风险确认弹窗里本人确认。",
+    "0.7.1": "- 修正非 Windows 环境的测试断言；Windows 下删除文件默认移到回收站，非 Windows 直接删除。",
+    "0.7.0": "- 新增「系统」标签：只放一个「系统级操作」开关，默认关闭。打开时必须先经过红色高风险弹窗由本人确认，取消则保持关闭。\n- 开启后 Coo 在会话里可用 `concierge_system`：写入/追加/建目录/复制/移动/删除文件（删除默认移到回收站）、用 winget 卸载应用、清理临时目录中超过指定天数的文件；关闭时这些操作一律拒绝。",
+    "0.6.1": "- 「陪看」标签改成纯开关页：去掉屏幕预览区和文件查看区，只保留「看屏幕 / 看图片和视频 / 查看本地文件 / 操控鼠标键盘」四个能力开关。\n- 四个开关直接控制 Coo 的会话工具：关掉后对应的 `concierge_look` / `concierge_files` / `concierge_control` 会拒绝执行；看屏幕、看图片视频、读本地文件和操控鼠标键盘都在和 Coo 的会话里完成。",
+    "0.6.0": "- 顶部页签换成一排圆角胶囊标签，当前项有浅色卡片高亮。\n- 新增独立「陪看」标签：实时查看当前屏幕、选择本地图片或视频查看；提供「允许 Coo 操控电脑」开关。\n- Coo 新增陪看工具：`concierge_look` 看屏幕/本地图片/本地视频某一秒的画面，`concierge_files` 列本机目录和读文本文件，`concierge_control` 在允许后移动/点击/拖拽鼠标、滚动、打字和按快捷键。\n- 陪看工具返回的屏幕/图片/视频帧会交给多模态模型；操控坐标按最近一次屏幕截图换算，未打开授权时拒绝操作。",
     "0.5.0": "- 记忆与知识库卡片默认显示已有记录；原来常驻的添加表单收走，每张卡片单独一行「添加记忆 / 添加知识」按钮，点击后弹窗填写。\n- 「索引设置」也改成弹窗：工具栏保留索引数量和索引设置按钮，弹窗里查看索引、重建索引、配置向量接口。\n- 自动增量索引：写入、修改、删除后自动重建关键词索引并补算/重算向量（按文本摘要判断是否需要重算）；索引旁显示「自动索引 · 已同步 / 自动索引中… / 自动索引失败」。",
     "0.4.4": "- 修复面板不同步：打开着的 Concierge 页面通过推送通道接收状态变更，工具写入、自动记忆、面板增删改、导入、重建索引和设置变化会立即刷新，不用再切走再切回来。",
     "0.4.3": "- 修正卡片高度的盒模型：500px 现在包含内边距和边框，不再被窗口底部裁掉。",
