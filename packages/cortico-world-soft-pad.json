@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-soft-pad",
-  "version": "2.5.4",
+  "version": "2.5.5",
   "describe": {
     "tools": [
       {
@@ -166,6 +166,7 @@
     ]
   },
   "changelog": {
+    "2.5.5": "- **新增「弹砖块模式」（`paddleMode`，默认关闭）**：开启后拖动软垫往上顶/一甩就能把桌宠拍飞（支持站垫铲飞、空中迎拍、贴地捞飞），带左右斜向打砖块角度与屏幕顶部/左右墙弹性回弹，无限连击整活！\n- **升级「自己蹦上去玩」**：\n  - 新增三档频率预设 **`偶尔` / `适中` / `爱玩`**（`autoPlayFreq`：`low` `40–70s / 22%`、`mid` `16–30s / 38%`、`high` `7–14s / 65%`；切换到「爱玩」后约 2 秒即可触发）。\n  - 桌宠主动跳上软垫时会发送 `touch: { kind: 'pad' }`（`10s` 冷却），让 Coo 主动开口说一句。",
     "2.5.4": "- 根治「侧栏能弹出但软垫本身偶尔拖不动」的问题：在主进程 `__spTick` 中新增基于 `GetAsyncKeyState(VK_LBUTTON)` 上升沿的拖动兜底（与 `pad:dragStart` IPC 共用幂等的 `__spStartDrag`），不再依赖透明 `focusable: false` 子窗口的 `pointerdown` 命中与焦点状态；同时保持不误触侧栏按钮、不误抓正在拖拽中的桌宠。",
     "2.5.3": "- 在 `package.json` 中补充 GitHub 开源仓库链接（`repository` / `homepage` / `bugs`），扩展市场与 npm 页面现已展示源码仓库与问题反馈入口。",
     "2.5.2": "- 修复软垫弹跳/回弹动画 `sp-press` 在波峰帧冲出 `2.1%` 顶部/侧边透明留白导致被窗口边缘切平的问题（锚点下移至 `50% 90%`，并将 `scaleX`/`scaleY`/`translateY` 严格收敛在留白安全区内，保留 Q 弹手感）。\n- 新增子窗口渲染进程崩溃自愈：监听 `render-process-gone`（非正常退出）与 `webContents.isCrashed()`，带 `1500ms` 节流自动销毁重建 `SoftPad` / `SoftPadBar` 并清理残留拖动状态。",
