@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-keepsake-memory",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "describe": {
     "tools": [
       {
@@ -239,6 +239,7 @@
     ]
   },
   "changelog": {
+    "0.3.1": "- 开放收件箱跨文件撤销严格隔离：为含空格、大小写差异与保留词的异名收件箱文件分配独立命名空间，阻断跨文件误关与越权撤销。\n- 健壮消费与前置拦截：安全跳过 `null`、数组、标量等非对象畸形 JSON 行不卡文件游标；将 `T1_CANDIDATE` 分层与旧约定格式校验拦截前置，收紧收件箱入库门控。\n- 待撤销墓碑持久化与扩容：早到 `supersede` 待撤销墓碑改为先落盘持久化再推进文件游标，写盘失败可安全重试不丢撤销，并将单文件墓碑容量上限扩至 5000。\n- 日额满延后重试不阻断撤销：单文件同日额度耗尽时改为延后保留可重试而非吞掉后续记录，同时保证 `supersede` 撤销指令仍即时生效。\n- 面板资产冻结与升版：新增 `web/panel-0.3.1.{js,css}`，既有 `web/panel-0.3.0.{js,css}`、`ENV_PROMPT.md` 与 `describe.json` 保持逐字节冻结不变。",
     "0.3.0": "- 开放收件箱对接双宠同居共振记忆与双时态软失效：消费 `keepsake-inbox` 中的 `duo-digest` 共振事件与 `op: 'supersede'` 双时态软失效指令，保留室友共鸣附言（`secondedNote`），并在软失效命中约定/承诺类记忆时自动联动关闭关联活跃承诺，避免过时承诺反复提醒。\n- 废除写入时主观 1–10 打分通胀：改用受控内容类型先验确定初始基准权重，并按真实召回引用频次持续保鲜，保留 `importance` 入参向后兼容与 `isPinned` 遗忘豁免语义。\n- 工具契约与面板资产同步：4 个顶层工具定义与 `describe.json` 保持 1:1 严格同步，`ENV_PROMPT.md` 静态提示词实现零膨胀（0 字节变动）；同步新增 `web/panel-0.3.0.{js,css}` 面板资产并完整保留历史版本资产不动。",
     "0.2.1": "- 修复 console/PIN 合成标记被误当作 OneBot 发言人昵称并回流到摘要/标签/反思：`parseOneBotSpeaker` 现在先 `stripConsolePinMarkers` 再抽取方括号昵称，并丢弃空串、含 `|`、以 `PIN:` 开头的标记型昵称候选，回退用 `qqId` 兜底；`[console|PIN:SAMPLE]` 不再进入 `summary` / `rawQuote` / `tags` 或全文索引。同步面板资产 `web/panel-0.2.1.{js,css}`，保留既有 `0.1.3` / `0.2.0` 面板资产。",
     "0.2.0": "- Added `ownerQqIds` hot-updatable owner configuration (EN/ZH schema) and an explicit OneBot speaker-attribution model: `parseOneBotSpeaker` resolves group/QQ/nickname/self markers into self/owner/friend tiers (legacy configs missing `onebot` are forced to `external`), daily OneBot quota is bucketed per group at 20 messages, and core attribution tags are de-duplicated with a cap of 10.\n- Hardened Dreamer consolidation against external-source pollution: reflection cards and graph edges now exclude `external`, and legacy OneBot records mislabeled as `self` within 24h before the upgrade are filtered out.",
