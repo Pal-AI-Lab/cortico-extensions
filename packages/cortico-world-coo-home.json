@@ -1,18 +1,51 @@
 {
   "schema": 1,
   "name": "cortico-world-coo-home",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "describe": {
     "tools": [
       {
-        "name": "coo_home",
+        "name": "coo_home_inspect",
         "strict": true,
-        "description": "查询和控制独立的 coo 家园。先用 catalog 找物件、动作和作物。不适用的字段填 null。command/walk 安排单项活动；gardenPlan 用 plotIds 和 cropId 一次安排最多8块田的播种及首次浇水，自动跳过已种同作物或被其他作物占用的田，不会铲除现有作物。批量种田必须用 gardenPlan，不能逐条发送互相覆盖的播种指令。回执 accepted/queued 仅表示安排，只有 recent 或 plans 的 completed 才表示完成。status 的 schedule 表示当前作息和待完成步骤，current 为正在执行的活动；moments 提供近两天已完成的生活片段，回答今天的活动时按 localDay 筛选，只转述记录中的事实。不会操作桌面角色或衣装。 commerce 用 kind=buy/sell/tea/consume 和 lines[{itemId,quantity}] 安排购物、卖菜、茶房品茶或食用背包食品。目录 economy 包含合法商品与固定价格；先查金币、库存和预留量。只有用户明确要求才可消费或卖菜。买卖须走到便利店柜台，茶饮须走到茶房坐垫，完成才结算。付费种子每包种一畦，小葱种子无限免费。不要直接 command buy/sell/orderTea/consume。 同一条桌面指令先收再卖或先买种再播时，从第二步起给后续操作传 enqueue=true。已安排采收的成熟作物可用于后续订单，按实际采收结算。gardenPlan 返回 already-planned 表示前面的任务已覆盖该畦。 用户可以在可阅读的家具安排 command read，并使用 catalog.books 中的 bookId 指定书籍；一本书按章记录，只有完成的章节可当作实际读过的内容。 用户指定用收成做菜时，commerce kind=cook，每次一份，lines 选择 economy 目录中有 recipe 的菜品。eatAfter=true 会做好后去餐桌吃；否则存入背包。 只有当前对话中主人明确答应刚才的采收邀请（例如“去吧”）时才使用 acceptHarvest 和该邀请的 offerId；仅采收原先提醒的成熟作物。status 返回 life.harvestOffer。 家园里的活动由你自己完成，主人在屏幕外。说说自己的计划和感受，不要邀请主人参加。收到家园心愿时用第一人称询问“我想去……，可以吗？”。只在桌面对话中主人明确同意或拒绝刚才那次心愿时，用 acceptWish 或 declineWish 和原 offerId。禁止自问自答，禁止代替主人同意。status 的 life.wishOffer 是当前有效的心愿。未答、话题不明或已过期时不要派工。",
         "tags": [
           "read",
+          "snapshot"
+        ],
+        "summary": {
+          "zh": "查看家园状态、作息或目录。",
+          "en": "Inspect Coo Home status, routine, or catalog."
+        },
+        "description": "先查 catalog 获取合法 ID。status 中 schedule 是作息，current 是当前活动，accepted/queued 仅表示已安排，recent 或 plans 中 completed 才表示完成。回答今天的经历按 localDay 筛选 moments，只转述记录中的事实。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "view"
+          ],
+          "properties": {
+            "view": {
+              "type": "string",
+              "enum": [
+                "status",
+                "catalog"
+              ],
+              "description": "查当前状态、需求、菜畦、库存、心愿与近两天片段用 \"status\"；查家具动作、书籍、作物与商品价格用 \"catalog\"。"
+            }
+          }
+        }
+      },
+      {
+        "name": "coo_home_act",
+        "strict": true,
+        "tags": [
           "act",
           "write"
         ],
+        "summary": {
+          "zh": "安排家园家具活动、单畦照料、走动或暂停取消。",
+          "en": "Schedule furniture actions, single-plot care, walking, or pause/cancel."
+        },
+        "description": "command 指定 itemId 和 actionId，播种需 cropId，read 可选 bookId。walk 指定 position。暂停、继续、取消只填 operation，其余填 null。同一桌面指令有多步时，从第二步起传 enqueue=true。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -21,34 +54,20 @@
             "itemId",
             "actionId",
             "cropId",
-            "plotIds",
-            "position",
-            "enqueue",
             "bookId",
-            "eatAfter",
-            "offerId",
-            "kind",
-            "lines",
-            "seatId"
+            "position",
+            "enqueue"
           ],
           "properties": {
             "operation": {
               "type": "string",
               "enum": [
-                "status",
-                "catalog",
                 "command",
-                "gardenPlan",
-                "acceptHarvest",
-                "acceptWish",
-                "declineWish",
-                "commerce",
                 "walk",
                 "cancel",
                 "pause",
                 "resume"
-              ],
-              "description": "家园操作。查目录用 operation=\"catalog\"，查状态用 operation=\"status\"，使用家具用 operation=\"command\"。"
+              ]
             },
             "itemId": {
               "type": [
@@ -60,8 +79,7 @@
               "type": [
                 "string",
                 "null"
-              ],
-              "description": "物件的动作 ID，例如 sit。仅在 operation=\"command\" 时填写。"
+              ]
             },
             "cropId": {
               "type": [
@@ -80,16 +98,17 @@
                 null
               ]
             },
-            "plotIds": {
+            "bookId": {
               "type": [
-                "array",
+                "string",
                 "null"
               ],
-              "items": {
-                "type": "string"
-              },
-              "minItems": 1,
-              "maxItems": 8
+              "enum": [
+                "last-tram",
+                "tea-notes",
+                "balcony-seeds",
+                null
+              ]
             },
             "position": {
               "type": [
@@ -107,50 +126,96 @@
                 "boolean",
                 "null"
               ]
+            }
+          }
+        }
+      },
+      {
+        "name": "coo_home_garden_plan",
+        "strict": true,
+        "tags": [
+          "act",
+          "write"
+        ],
+        "summary": {
+          "zh": "批量安排 1–8 块菜畦的播种与首次浇水。",
+          "en": "Plan sowing and initial watering across 1–8 garden beds."
+        },
+        "description": "多畦播种用一次计划，指定不重复的 plotIds 和同一种 cropId。自动补首次浇水，不铲除现有作物。逐项说明 skipped 原因，already-planned 表示已有安排。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plotIds",
+            "cropId",
+            "enqueue"
+          ],
+          "properties": {
+            "plotIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 8
             },
-            "bookId": {
-              "type": [
-                "string",
-                "null"
-              ],
+            "cropId": {
+              "type": "string",
               "enum": [
-                "last-tram",
-                "tea-notes",
-                "balcony-seeds",
-                null
+                "spring-onion",
+                "daikon",
+                "carrot",
+                "cabbage",
+                "cucumber",
+                "tomato",
+                "eggplant",
+                "pepper"
               ]
             },
-            "eatAfter": {
+            "enqueue": {
               "type": [
                 "boolean",
                 "null"
               ]
-            },
-            "offerId": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
+            }
+          }
+        }
+      },
+      {
+        "name": "coo_home_commerce",
+        "strict": true,
+        "tags": [
+          "act",
+          "write"
+        ],
+        "summary": {
+          "zh": "安排便利店买卖、茶房品茶、下厨做菜或享用背包食品。",
+          "en": "Schedule convenience-store trades, teahouse visits, cooking, or eating packed food."
+        },
+        "description": "仅按主人明确要求安排。先查 economy 固定价格、wallet 和 inventory 可用量。买卖到便利店结算，tea 可选 seatId；cook 每次选一份带 recipe 的菜，eatAfter=true 表示做好后去吃。transactions 已结算才可报告成交。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "lines",
+            "seatId",
+            "eatAfter",
+            "enqueue"
+          ],
+          "properties": {
             "kind": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "enum": [
                 "buy",
                 "sell",
                 "tea",
                 "consume",
-                "cook",
-                null
+                "cook"
               ]
             },
             "lines": {
-              "type": [
-                "array",
-                "null"
-              ],
+              "type": "array",
               "minItems": 1,
               "maxItems": 20,
               "items": {
@@ -182,6 +247,52 @@
                 "teahouse.cushion.back",
                 null
               ]
+            },
+            "eatAfter": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "enqueue": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "coo_home_offer",
+        "strict": true,
+        "tags": [
+          "act",
+          "write"
+        ],
+        "summary": {
+          "zh": "在桌面对话中根据主人答复确认采收邀请或家园心愿。",
+          "en": "Accept or decline a pending harvest invitation or personal wish in desktop chat."
+        },
+        "description": "仅在主人明确答复刚才的邀请时使用原 offerId。accept_harvest 只采收受邀的成熟作物；accept_wish 或 decline_wish 答复心愿。可查 status 的 life.harvestOffer 和 life.wishOffer。未答、含糊或过期时不派工，禁止代替主人同意。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decision",
+            "offerId"
+          ],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "accept_harvest",
+                "accept_wish",
+                "decline_wish"
+              ]
+            },
+            "offerId": {
+              "type": "string"
             }
           }
         }
@@ -201,6 +312,7 @@
     ]
   },
   "changelog": {
+    "0.9.4": "- 将原先单一的 `coo_home` 工具拆分为 `coo_home_inspect`、`coo_home_act`、`coo_home_garden_plan`、`coo_home_commerce` 与桌面专属的 `coo_home_offer` 五个职责聚焦的工具，消除只读查询与心愿答复中的冗余空参数，并精简重复提示词。\n- 简化桌面主动汇报模块，将菜园成熟提醒、日常近况与每日心愿拆分为独立选题流程，移除跨天 `outbox` 状态账本，保留免打扰时段、冷却和每日额度保护。\n- 存档加载改为宽进严出自愈清洗：沿用格式 8 存档并兼容旧档迁移，遇到旧坐标、旧作息或历史成交记录变化时自动安全恢复，不再因配表调整阻断读档；精简原生 `ENVIRONMENT.md` 存储层与常规保存写盘开销。\n- 缓存静态路网最短路计算与模型配置元数据，降低 WebSocket 已连接时的后台读盘与空闲面板快照广播频率；角色遮挡蒙版上限调整为 `256px` 并改为异步编码，音效代理改为有序并发队列。",
     "0.9.3": "- 修复了 Coopanion 默认窗口下家园底部被截断的问题。打开家园就能看到完整的生活状态卡、暂停和自主生活开关，以及右下角的墙面按钮。\n- 调整窗口大小或退出全屏时，街区会随可用空间重新布局。较矮的窗口里，状态卡和聊天面板会收紧间距，给街景和消息多留些空间。",
     "0.9.2": "- 客厅六张、卧室八张、书房四张。每张榻榻米都有交错的草纹和靛蓝菱纹布边。客厅用木框收边，餐厨和走廊保留木地板。\n- 默认客厅露出榻榻米。点暖桌旁的坐垫就能试铺「松叶青」或「樱吹雪」，已经买过的可以直接换回。\n- 校正了 Coo 在暖桌旁坐下、读书和喝茶的位置。铺上或收起织毯，Coo 都坐在坐垫中央。",
     "0.9.1": "- 客厅换上青海波被炉、织锦靠垫和一对和纸吊灯。坐到餐桌旁，能看到影音柜背面的金色芦苇屏风和窗边的茶器架。\n- 和室添了月景圆屏与梅枝被面。试着开关床头灯，枕边、木柜和榻榻米上的光会一起变化。\n- 书桌旁有盆松和画笔，厨房添了碗架与藤篮，浴室换成木浴桶。玄关台阶和屋后缘侧也亮起了暖灯。\n- 保留原有房间布局、角色路线、旧存档和已购的家具款式。默认装修无需购买。",

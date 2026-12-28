@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "name": "cortico-world-closet",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "wardrobe_list",
+        "description": "List the outfit catalogue: name, id, category, occasion and which one is worn today. Optional category filter and name/tag query.",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "description": "Category name, e.g. 日常 / 女仆. Omit for all."
+            },
+            "query": {
+              "type": "string",
+              "description": "Substring of the outfit name or one of its tags."
+            }
+          }
+        },
+        "summary": {
+          "zh": "列出衣柜里的衣服：名字、分类、场合，以及今天穿的是哪套。",
+          "en": "Lists the outfits with name, category, occasion and which one is worn today."
+        }
+      },
+      {
+        "name": "wardrobe_today",
+        "description": "Which outfit is worn today, with its category.",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "summary": {
+          "zh": "今天穿的是哪套衣服。",
+          "en": "Which outfit is worn today."
+        }
+      },
+      {
+        "name": "wardrobe_set_today",
+        "description": "Set the outfit worn today and save it into the wardrobe file.",
+        "tags": [
+          "write"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "outfit": {
+              "type": "string",
+              "description": "Outfit id or name."
+            }
+          },
+          "required": [
+            "outfit"
+          ]
+        },
+        "summary": {
+          "zh": "把某套衣服设为今天穿的，会存进衣柜文件。",
+          "en": "Picks the outfit worn today and saves it into the wardrobe file."
+        }
+      },
+      {
+        "name": "wardrobe_prompt",
+        "description": "The drawing prompt of one outfit; variant current is the prompt under the current conventions, original is the original script text.",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "outfit": {
+              "type": "string",
+              "description": "Outfit id or name."
+            },
+            "variant": {
+              "type": "string",
+              "enum": [
+                "current",
+                "original"
+              ],
+              "description": "Default \"current\"."
+            }
+          },
+          "required": [
+            "outfit"
+          ]
+        },
+        "summary": {
+          "zh": "取某套衣服的画图提示词，可以要当前版或原稿。",
+          "en": "Returns the drawing prompt of one outfit, current or original."
+        }
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.0": "- 第一版：衣柜面板（网格、分类筛选、搜索、详情大图、当前版/原稿提示词、复制、设为今天穿）。\n- 四个工具：`wardrobe_list`、`wardrobe_today`、`wardrobe_set_today`、`wardrobe_prompt`。\n- 只读本地 `wardrobe.json`；设今天穿时把 `current` 写回同一个文件（临时文件 + 改名，原子替换）。"
+  }
+}
