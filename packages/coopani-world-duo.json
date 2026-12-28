@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-duo",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "describe": {
     "tools": [
       {
@@ -107,7 +107,7 @@
       },
       {
         "name": "duo_household",
-        "description": "Update shared household state in the Hub: add ingredients to shared pantry, cook a meal (emits meal_ready event), deposit shared travel savings, toggle chores, drop by/help a roommate who is out working (join_work), or update home city. Fridge notes belong to the duo_fridge tool; leave_fridge_note is kept only for backward compatibility.",
+        "description": "Update shared household state in the Hub or coordinate local active-lease coop actions: add_pantry, cook_meal, deposit_savings, toggle_chore, leave_fridge_note (backward compat; prefer duo_fridge), set_home_city, join_work, plus local v2 coop actions share_meal, care_sick (medicine fixed 28 CNY ownCash vs warm soup), gift_roommate (1-100 CNY cash vs non-bound item), help_farm, help_pet, and coop_status.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -124,13 +124,19 @@
                 "toggle_chore",
                 "leave_fridge_note",
                 "set_home_city",
-                "join_work"
+                "join_work",
+                "share_meal",
+                "care_sick",
+                "gift_roommate",
+                "help_farm",
+                "help_pet",
+                "coop_status"
               ],
-              "description": "Household action to execute."
+              "description": "Household or local coop action to execute."
             },
             "item": {
               "type": "string",
-              "description": "Ingredient or meal name."
+              "description": "Ingredient, meal, or gift item name."
             },
             "qty": {
               "type": "integer",
@@ -148,7 +154,7 @@
             "amount": {
               "type": "number",
               "minimum": 1,
-              "description": "Deposit amount in CNY (for deposit_savings)."
+              "description": "Deposit amount in CNY (deposit_savings) or cash gift 1-100 integer CNY (gift_roommate)."
             },
             "title": {
               "type": "string",
@@ -177,7 +183,36 @@
             },
             "note": {
               "type": "string",
-              "description": "Short message or gesture when dropping by roommate work (for join_work)."
+              "description": "Short message or gesture (for join_work or coop actions)."
+            },
+            "dishName": {
+              "type": "string",
+              "description": "Cooked dish name or warm soup name (for share_meal or care_sick)."
+            },
+            "careKind": {
+              "type": "string",
+              "enum": [
+                "medicine",
+                "soup"
+              ],
+              "description": "Sick-care mode (for care_sick): medicine (fixed 28 CNY ownCash) or soup (warm soup)."
+            },
+            "giftKind": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "item"
+              ],
+              "description": "Roommate gift mode (for gift_roommate): cash (1-100 integer CNY ownCash) or item (non-bound physical item)."
+            },
+            "itemId": {
+              "type": "string",
+              "description": "Optional specific item ID for share_meal, care_sick, or gift_roommate."
+            },
+            "clientRequestId": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Optional idempotency request ID (<=80 chars) for coop actions."
             }
           }
         },
@@ -186,8 +221,8 @@
           "act"
         ],
         "summary": {
-          "zh": "操作同居共享家庭账本（食材篮、开饭、旅行小金库、值日与冰箱贴）。",
-          "en": "Update shared pantry, meals, travel savings, chore board, and fridge notes."
+          "zh": "操作同居共享家庭账本与本机合租协作（食材篮、开饭、拼桌、生病照料、互赠、帮浇水、代照宠与协作状态）。",
+          "en": "Update shared household board and local coop actions (share_meal, care_sick, gift_roommate, help_farm, help_pet, coop_status)."
         }
       },
       {
@@ -659,6 +694,7 @@
     ]
   },
   "changelog": {
+    "0.4.2": "- 本机合租生效后，室友可以拼桌共食、照料病号、互赠礼物、帮浇菜地和代照宠物。面板分开列出待确认、进行中和已结束的记录。登记后要等双方确认才会建单，实际收支和物品变动以各自的模拟鱼生记录为准。\n- 翻看聊天记录、拖动滚动条或改选接收对象时，自动刷新会保留阅读位置和选择。面板保持打开时，同一房间的本机服务重连会保留未发的聊天和冰箱贴草稿。新房间会单独记录草稿和未读消息，重建同名房间也不会带入旧草稿。\n- 公共家具按当前合租和共享状态显示。关闭共享或离开合租后，面板会清除旧的共享家具。\n- 请两边一起更新双宠同居和支持同居互助的模拟鱼生，完全退出两只桌宠后再重启。模拟鱼生 3.15.1 和云端房间暂不支持这五种互助，混用新旧版可能暂停公共家具加成。",
     "0.4.1": "### 修复与加固\n- **多房导出键隔离与旧裸键升级换房保护**：跨房切换导出同居纪要时按房间作用域隔离导出键，避免不同房间的同序号纪要发生去重碰撞或误触发软失效；旧版裸键元数据升级换房时先保护原房既有承诺，不再误将新房纪要顶替旧房记录。\n- **倒序分页探测旧主房**：升级识别原主房时采用倒序分页探测最新纪要记录、修正 `beforeId` 翻页游标并解耦预取结果；当缺少旧收件箱签名证据时保守不认领主房，防止误判归属。\n- **收件箱残尾补换行隔离**：向 `keepsake-inbox/duo-digest.jsonl` 追加记录前自动检测并补齐断写残尾的换行边界，避免残尾行与后续软失效或共鸣记录粘连损坏 JSONL 解析。\n- **旧云端契约探活防误落库与假共鸣**：云端模式对接旧版服务端时通过契约探活提前识别能力边界，拒绝新契约记要误落库并消除旧列表响应触发的假共鸣误报。\n- **本机未登记身份拒附议**：本机 Hub 处理共鸣附议时严格校验已登记室友身份，拒绝未登记身份越权附议或晋升纪要状态。\n- **同回合并发写预占与旧库配额回填**：同回合并发记要时同步预占名额，堵住 `E_TURN_PIN_CAP` 并发绕过窗口；旧版数据库升级时按当日既有记录回填主动记要次数，避免升级后日额清零导致超额多写。\n- **面板版本升版与旧版冻结**：面板升级至 `web/panel-0.4.1.js` / `web/panel-0.4.1.css`，历史面板 `web/panel-0.4.0.{js,css}` 与 `web/panel-0.3.0.{js,css}` 保持逐字节冻结归档。",
     "0.4.0": "### 新增\n- **双宠共振记忆闭环**：`duo_digest` 扩展共鸣附议与双时态软失效动作，零新增顶层工具（维持 8 个顶层工具），支持双宠对既有同居纪要进行共鸣确认、附言补充与过期/失效标记。\n- **稀缺配额、冷却与熔断治理**：对共鸣附议与软失效实施每日配额、单条防重复与冷却/熔断约束，防止高频滥标与刷屏；旧版 `v0.3.0` 本地数据库支持零侵入增量迁移，云端模式遇到旧服务端 404/405 时优雅降级。\n- **真实源表溯源**：共鸣与软失效操作强制回查 Hub 真实源表与归属权限，阻断私聊越权溯源与伪造来源记录。\n- **静默写入零 SSE 互醒**：共鸣附议与软失效采用静默落盘机制，不触发对端 SSE 唤醒广播，避免双宠因记忆标注互相吵醒。\n- **开放收件箱增量同步**：`keepsake-inbox/duo-digest.jsonl` 仅追加共振确认与软失效记录行，保持幂等键与历史记录向后兼容，完整对接拾光手账跨仓消费。\n- **面板升级（`web/panel-0.4.0.js` / `.css`）**：「同居纪要」页签新增纯中文共振状态徽标与附言展示（严格转义防 XSS，不泄露裸英文枚举），`web/panel-0.3.0.{js,css}` 保持逐字节冻结归档。",
     "0.3.0": "> 升级后需完全退出并重新打开 Coopanion，才能看到新的「同居纪要」页签。\n\n### 新增\n- **客厅冰箱贴墙**：双宠同居新增异步便签（`duo_fridge` 工具 + `fridgePost` / `fridgeRemove` 面板接口），单张最多 120 字、同时最多 8 张、每只桌宠每日 5 张，主人不限，有效期 24 / 72 / 168 小时，带「谁贴给谁」与已读状态，到期自动消失。\n- **同居纪要**：连麦一轮收束后自动生成摘要（静默收束 / 连麦轮数上限 / 主人手动「结束本轮并记要」），保存到本机并同步到拾光手账信箱（`keepsake-inbox/duo-digest.jsonl`）；每日最多 6 条主动记要。\n- **时钟回拨保护**：检测到系统时间倒退时冻结便签过期、冷却清零与每日额度重置，面板顶部出现黄色告警条，主人校准时间后点「我已校准系统时间，解除冻结」即可恢复。\n- **面板改版（`web/panel-0.3.0.js` / `.css`）**：\n  - 主屏重排为四层：顶栏、联机设置抽屉（异常时自动展开）、双宠状态看板 + 基金与治理条、更高的同聊控制台（3 个破冰话题、结束本轮并记要）。\n  - 冰箱贴墙可折叠，带对象与有效期选择；同居看板、行程与合租小屋精简；问题反馈区展示 QQ 群、反馈邮箱与一键复制诊断 / 建议模板。\n  - 新增「同居纪要」页签：关键字搜索、来源与标签筛选、按日倒序时间线、原文摘录折叠、复制摘要与加载更多。\n  - 8 处「？」帮助弹窗、联机状态与各种原始代码统一显示为中文；配色全部跟随系统深浅色主题。\n- **设置页**：「联机模式」与「唤醒档位」改为中文下拉选项，并补充 `dreamerHour` 错峰提示。\n\n### 变更\n- 面板接口参数统一为数组形式（`ctx.invoke(method, [args])`）。\n- 面板测试扩展为 8 项（帮助弹窗、冰箱贴、结束本轮、时钟告警、抽屉展开、中文映射、纪要页签）。",
