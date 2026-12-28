@@ -785,7 +785,7 @@
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1434",
         "up": 3,
         "down": 0,
-        "comments": 5
+        "comments": 6
       }
     },
     "@horizoncloudy/cortico-world-astrbot-bridge": {
@@ -3355,17 +3355,17 @@
     },
     "coopani-world-keepsake-memory": {
       "kind": "world",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "displayName": "拾光手账",
-      "description": "拾光手账（需 Coopanion 0.2.22+）：零编译 node:sqlite（WAL+FTS5+Int8向量）伴侣记忆中枢，只读串联六大扩展与交接笔记，含双时态消解、承诺调度与芦苇色手账面板。",
+      "description": "拾光手账（需 Coopanion 0.2.22+）在本机按日期、来源和文字查找记忆，核对关联、纠错、禁问或遗忘，管理约定。默认 API 6 仅限管理面板查看，自动提醒与联想关闭。升级前请备份原库和来源文件。",
       "locales": {
         "zh": {
           "displayName": "拾光手账",
-          "description": "拾光手账（需 Coopanion 0.2.22+）：零宿主补丁、零本地编译的伴侣长期记忆中枢，把分散在生活、旅行、听歌、陪玩与日常交接里的碎片织成温暖连贯的长期回忆。\n\n**它怎么工作。** 基于 Node 内置 SQLite（WAL + FTS5 + 内存 Int8 量化向量）构建六张表，结合双时态失效封口（事实变更时保留历史轨迹而非粗暴覆盖）、卡片关联边网与 ACT-R/艾宾浩斯分层遗忘，通过 `pushDeferred(piggyback)` 搭车将最相关的精简回忆附着在对话尾部，保护模型前缀缓存。\n\n**串联六大扩展与交接笔记。** 只读汇聚模拟鱼生、环游世界、陪听、僵毁、炉石与工坊传书（强制标为外部信任等级，不覆盖核心事实）以及原生会话交接笔记，并在新会话首轮提供精简续接锚点。\n\n**温柔承诺与夜间沉淀。** 承诺调度遵循「非睡眠窗、非游戏高危期、1 次温柔提醒、60 分钟节流」门控；每日休眠窗口或手动触发时集中整理反思卡、关联边与人设同步建议。\n\n**它不会做的事。** 严守四模块隔离红线，绝不修改宿主文件、绝不越权写入 `PARTNER.md` 或记忆工作区，并内置 13 条隐私敏感规则拦截私钥与密钥入库。\n\n**芦苇色手账面板。** 提供「今日时光笺」「温柔承诺簿」「记忆星图列表」「审核与隐私抽屉」四个浅色暖纸视图，支持一键点亮豁免遗忘星标、裁决矛盾与复制档案同步建议。"
+          "description": "拾光手账（需 Coopanion 0.2.22+）用本地 SQLite 保存手账，支持全文检索、本地向量、卡片关联、约定管理和夜间整理。\n\n**从管理面板找回往事。** 按日期和来源翻找记录，分开核对关联与时空线索，创建本机约定，逐条核对建议。扩展只读收录已启用来源的素材，不代写 Persona 或宿主 Memory。请妥善保护管理入口。升级前请备份原库和来源文件，旧记录缺少来源凭据时可能暂停查看和导出。\n\n**默认 API 6 使用范围。** 当前宿主不能向手账证明对话受众。模型只能提交待核实建议。手账不会向模型返回记录、代管约定、发送自动联想或自动提醒，也不会调用外部向量服务。到期状态仍在本机更新。"
         },
         "en": {
           "displayName": "Keepsake Memory",
-          "description": "Keepsake Memory (Needs Coopanion 0.2.22+): A zero-host-patch, zero-native-compile companion long-term memory hub built on Node built-in SQLite (WAL + FTS5 + in-memory Int8 vectors).\n\n**How it works.** Combines bi-temporal invalidation, Zettelkasten link edges, Peer attribution, and ACT-R/Ebbinghaus tiered retention. Delivers compact recalled memories via piggyback deferred events to preserve LLM prompt prefix cache.\n\n**Read-only aggregation across six worlds.** Safely ingests milestones from life, journey, music, pz, hearthstone, untrusted-tier agent-bridge briefs, and native handoffs without ever writing to Persona workspace files.\n\n**Gentle commitments & Dreamer.** Evaluates promises on a 15-minute local gate (respecting sleep windows and high-focus gaming periods) and runs batch nightly consolidation, conflict sealing, and read-only PARTNER.md sync suggestions.\n\n**Reed-paper WebUI.** Includes Timeline, Commitments, Link Graph, and Privacy/Review drawer."
+          "description": "Keepsake Memory (Coopanion 0.2.22+) uses local SQLite, full-text search, local vectors, links, deadline tracking and nightly consolidation.\n\n**Management panel.** Search by date and source, check links and nearby records, create local commitments and review suggestions. Protect access to the management panel. Back up the database and original source files together before upgrading. Older entries without source evidence may be withheld from view and export. The extension reads enabled sources and does not write to Persona or host Memory.\n\n**Default API 6.** With no verified recipients, the model can submit unverified suggestions only. Model recall and commitment management, automatic context, reminders and external embeddings are unavailable. Deadline tracking continues locally."
         }
       },
       "author": "Mr.Q",
@@ -3383,11 +3383,14 @@
         "local"
       ],
       "links": {
-        "npm": "https://www.npmjs.com/package/coopani-world-keepsake-memory"
+        "npm": "https://www.npmjs.com/package/coopani-world-keepsake-memory",
+        "repository": "https://github.com/fateSSD/coopani-world-keepsake-memory",
+        "homepage": "https://github.com/fateSSD/coopani-world-keepsake-memory#readme",
+        "bugs": "https://github.com/fateSSD/coopani-world-keepsake-memory/issues"
       },
       "created": "2026-12-06T08:28:38.500Z",
-      "published": "2026-12-27T10:59:17.872Z",
-      "versionCount": 9,
+      "published": "2026-12-28T12:35:04.059Z",
+      "versionCount": 10,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -3411,11 +3414,12 @@
       "summary": {
         "tools": 4,
         "events": 3,
-        "toolTokens": 1206,
-        "envPromptTokens": 225
+        "toolTokens": 1124,
+        "envPromptTokens": 354
       },
       "changelog": {
         "versions": [
+          "0.3.2",
           "0.3.1",
           "0.3.0",
           "0.2.1",
@@ -3425,7 +3429,7 @@
           "0.1.1",
           "0.1.0"
         ],
-        "url": "https://unpkg.com/coopani-world-keepsake-memory@0.3.1/CHANGELOG.md"
+        "url": "https://github.com/fateSSD/coopani-world-keepsake-memory/blob/HEAD/CHANGELOG.md"
       },
       "discussion": {
         "number": 1297,
@@ -11243,7 +11247,7 @@
     },
     "cortico-world-concierge": {
       "kind": "world",
-      "version": "0.27.0",
+      "version": "0.27.1",
       "displayName": "Concierge",
       "description": "Concierge: a toolbox for the Coopanion desktop pet — local memory & knowledge base, sound-first listen/watch companionship (system-audio hearing, song recognition, lyrics, live comments & Bilibili danmaku), screen OCR, game companionship, proactive compan",
       "locales": {
@@ -11284,8 +11288,8 @@
         "bugs": "https://github.com/coldrainthreeautumnleaves/cortico-world-concierge/issues"
       },
       "created": "2026-12-26T03:44:14.999Z",
-      "published": "2026-12-28T12:09:54.601Z",
-      "versionCount": 28,
+      "published": "2026-12-28T13:37:57.799Z",
+      "versionCount": 29,
       "official": false,
       "isNew": true,
       "declaredTags": [
@@ -32401,7 +32405,7 @@
     },
     "cortico-world-rssnews": {
       "kind": "world",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "displayName": "RSS News",
       "description": "Cortico World: subscribe to RSS/Atom feeds, pull them on a per-feed schedule, and hand new items to Coo",
       "locales": {
@@ -32434,8 +32438,8 @@
         "bugs": "https://github.com/bluemika111/cortico-world-rssnews/issues"
       },
       "created": "2026-11-24T15:40:29.445Z",
-      "published": "2026-12-17T15:31:08.864Z",
-      "versionCount": 6,
+      "published": "2026-12-28T12:38:26.227Z",
+      "versionCount": 7,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -32458,6 +32462,7 @@
       },
       "changelog": {
         "versions": [
+          "0.5.1",
           "0.5.0",
           "0.4.0",
           "0.3.0",
@@ -39398,7 +39403,7 @@
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1198",
         "up": 3,
         "down": 0,
-        "comments": 10
+        "comments": 12
       }
     },
     "cortico-world-wardrobe-studio": {
