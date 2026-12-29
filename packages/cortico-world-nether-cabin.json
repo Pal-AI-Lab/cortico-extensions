@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "name": "cortico-world-nether-cabin",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "nether_cabin_reply",
+        "tags": [
+          "speak"
+        ],
+        "description": "仅回应当前木屋内部活动，按邀请原样填写 requestId。选择地点、风格与分工，附一句给屋内伙伴的中文短句。不要外发、重复发言或透露私密信息。",
+        "summary": {
+          "zh": "回应木屋伙伴的建造邀请。",
+          "en": "Answer a building invitation from a cabin companion."
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "description": "原样复制本轮木屋邀请中的 requestId。"
+            },
+            "place": {
+              "type": "string",
+              "enum": [
+                "pine",
+                "creek",
+                "maple"
+              ]
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "hearth",
+                "garden",
+                "watch"
+              ]
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "wood",
+                "stone",
+                "split"
+              ]
+            },
+            "line": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "description": "一句中文短句，只用中文、数字和常用标点，不加名字、标签或链接。"
+            }
+          },
+          "required": [
+            "requestId",
+            "place",
+            "style",
+            "priority",
+            "line"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "nether_cabin.turn",
+        "description": {
+          "zh": "开启模型互动后，木屋向当前桌宠发出的建造邀请。",
+          "en": "A cabin building invitation to the current pet when model interactions are enabled."
+        },
+        "trigger": "flush"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.0": "从「猫和肥鱼 · 双宠舞台」拆分出的独立木屋首次上架。没有舞台也能开门，装有兼容舞台时会沿用舞台的入口和收容方式。\n\n- 拖桌宠过门，打开独立房间，或在支持原窗跟进的舞台再点一次地狱门。全屏模式下可以切回工作，伙伴会继续玩耍，失焦时静音。\n- 单宠也能建家。带两只伙伴去松林、溪边或枫谷，一起做工具、采集材料，搭出暖灯木屋、草顶小屋或星灯双塔。\n- 用 21 种方块搭建前景和背景，保存自己的蓝图。闲下来还可以接球、共读、合盖被子，收集七段双宠手记。\n- 独立双宠模式暂时隐藏原先可见的原生窗口。切单宠归还伙伴，关闭桌面地狱门归还双方。由舞台管理桌面时，一键收容保留在暮色传送门。\n- 默认使用本地规则。可选的建家商量需要两端主动配置，使用各自的主会话，可能产生模型费用。\n- 木屋在本地独立保存进度，不会自动迁移舞台里的旧建筑。"
+  }
+}

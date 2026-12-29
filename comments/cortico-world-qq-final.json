@@ -2,14 +2,23 @@
   "schema": 1,
   "name": "cortico-world-qq-final",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/46",
-  "total": 42,
+  "total": 45,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BPB3T",
       "author": "yangleigpt030729-lab",
       "avatar": "https://avatars.githubusercontent.com/u/341445493?s=64&v=4",
       "body": "【Bug反馈】使用 OpenAI 模型时，qq_send 因可选语音参数为空导致文字消息发送失败\n\n作者你好，最近发现 QQ 插件与 OpenAI 模型之间存在一个兼容性问题。\n\n一、运行环境\n\n- Coopanion 版本：0.2.30\n- QQ 插件版本：0.8.1、0.8.2\n- 模型：GPT-6.1-terra\n- 接口：OpenAI 官方 Responses API\n- QQ 框架：SnowLuma\n\n二、问题描述\n\nQQ 可以正常接收消息，但私聊和群聊均无法发送文字消息，连续 25 次发送失败，均出现以下报错：\n\nvoiceFile 需要文件名或 WAV 附件句柄。\n\n检查工具调用记录发现，模型发送普通文字消息时会生成类似以下参数：\n\n{\n  \"to\": \"group:123456\",\n  \"text\": \"你好\",\n  \"voice\": false,\n  \"voiceFile\": \"\",\n  \"voiceEmotion\": \"\",\n  \"reply_message_id\": 0,\n  \"at\": []\n}\n\n三、可能原因\n\n疑似与 OpenAI Responses API 的严格模式（Strict Mode）有关。\n\n目前 Coopanion 默认调用 OpenAI Responses API 时，没有显式设置 strict: false。根据 OpenAI 官方文档，接口可能会自动将工具参数转换为严格模式，使原本的可选参数也变成必填参数。\n\n桌宠软件目前没有提供关闭严格模式的设置选项，普通用户无法自行调整，除非修改桌宠本体代码。\n\n因此模型即使知道这些参数不需要填写，也可能只能使用空字符串、空数组或 0 进行占位。实际尝试在系统提示词中明确要求模型省略这些参数，依然无法解决。\n\n四、排查结果\n\n1. QQ 插件 0.8.0 之前使用 GPT-6.1 可以正常发送消息。\n2. 0.8.0 新增了 voiceFile 和 voiceEmotion 参数。\n3. 0.8.1 和 0.8.2 版本均存在上述问题。\n4. 保持其他配置不变，切换至 DeepSeek Flash 后立即恢复正常。\n5. 离线测试发现，即使解决了空语音参数的问题，reply_message_id: 0 仍然会触发跨会话引用校验失败，导致消息无法发送。\n\n五、建议修复\n\n希望能在 qq_send 参数校验前增加一些兼容处理：\n\n1. voiceFile 为空字符串时视为未传入。\n2. voiceEmotion 为空字符串或空数组时视为未传入。\n3. reply_message_id 为 0 时视为未引用，保留正常的正负消息编号。\n4. 可选参数的 JSON Schema 考虑允许 null，兼容 OpenAI 的严格模式。\n5. 在不影响正常语音发送和引用校验的前提下，自动忽略无意义的占位参数。\n\nOpenAI 严格模式官方文档：\nhttps://developers.openai.com/api/docs/guides/function-calling/#strict-mode\n\n希望作者能考虑兼容一下不同模型的工具调用方式，感谢作者的开发和维护，辛苦了！",
-      "createdAt": "2026-12-25T03:24:55Z"
+      "createdAt": "2026-12-25T03:24:55Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BPnWo",
+          "author": "hth768",
+          "avatar": "https://avatars.githubusercontent.com/u/319766966?s=64&v=4",
+          "body": "感谢提供完整的调用参数，尤其是引用编号 `0` 这个细节。已在扩展侧复现并于 0.8.3 修复，升级到当前 0.8.5 即可。普通文字消息会忽略空的 `voiceFile`、空字符串或空数组形式的 `voiceEmotion` 和占位的 `reply_message_id=0`，无需修改宿主或切换模型。\n\n你给的参数已通过群聊和私聊的离线测试。若升级后仍有问题，可以在 [#42](https://github.com/hth768/cortico-world-qq-final/issues/42) 继续贴脱敏后的调用参数和回执。",
+          "createdAt": "2026-12-29T12:11:04Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BORRE",
@@ -24,6 +33,13 @@
           "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
           "body": "你可以调闹钟叫他发说说，说发什么内容都可以写上",
           "createdAt": "2026-12-18T14:36:44Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BPnXE",
+          "author": "hth768",
+          "avatar": "https://avatars.githubusercontent.com/u/319766966?s=64&v=4",
+          "body": "现在可以分开设置了。在「感知与行动 → 主动说话」里填「主动聊天提示词」，在「感知与行动 → QQ空间」里填「发说说提示词」。两个页面都可以单独开启「允许跳过」，没合适的话题时鱼就可以不发。\n\n如果主要是提醒太频繁，升级到 0.8.5 后还可以调「私聊冷却」和「跳过后等待」。默认私聊冷却为 30 分钟，连续跳过时会逐次延长等待。",
+          "createdAt": "2026-12-29T12:11:59Z"
         }
       ]
     },
@@ -39,7 +55,16 @@
       "author": "YuukiTanuku",
       "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
       "body": "想要QQ能直接用预制的WAV直接发出语音，这样就不用每次都要重新合成。还有想要能用上语音包的转换情绪功能，以下是我的鱼的总结\n\n\n# 给 cortico-world-qq-final 作者的需求：让 qq_send 能发「现成的语音文件」\n\n写给 hth768/cortico-world-qq-final（仓库 https://github.com/hth768/cortico-world-qq-final ）\n—— 我们这边用的 0.7.3。可以直接照着贴成 issue。\n\n## 我们碰到的事\n\n配了 gpt-sovits 语音包（`@wocwang/cortico-world-gpt-sovits-for-coopanion` 0.13.6）之后，桌宠那边按句传\n`emotion` 就能换情绪参考（撒娇/害羞/战斗…）。但 QQ 这边发语音时：\n\n- `qq_send` 只有 `voice: true/false`，走 `synthesizeVoice()` 现场合成；\n- 请求体里只有全局一份 `voiceExtraTts`（`RuntimeVoiceCfg.voiceExtraTts`，在 `openAiSynthesize()` 里\n  `...opts.extra` 合并），**每次调用改不了**，所以 QQ 语音永远一个情绪；\n- gpt-sovits 有 `shareAudio`（把那句合成结果作为回执 blob 交出去，给 qqbot-send-message 的 voice 用）\n  和 `saveAudio`（每句另存 WAV 到 `data/gpt-sovits/out/line-*.wav`），但 qq-final 这边**没有入口去发**这些东西。\n\n## 想要的功能（最小改动）\n\n`qq_send` 加一个可选参数，比如 `voiceFile`（字符串：本地路径 / `file://` / `base64://`；或直接用\n`[blob …]` 句柄），有它时跳过 TTS，直接把这段音频当 `record` 段发：\n\n```jsonc\n{ \"to\": \"group:123\", \"text\": \"(可选，文字段)\", \"voiceFile\": \"G:/.../line-xxx.wav\" }\n```\n\n或者反过来：给 `voice` 扩展成 `voice: string | boolean`，字符串即音频来源。\n\n## 现在代码里哪几处要动（0.7.3 的 src）\n\n1. `src/world.ts` `qq_send` 的 ToolDef 参数表（0.7.3 里 `name: 'qq_send'` 在约 3517 行，`voice` 参数在 3528 行）：加参数字段及描述。\n2. `src/world.ts` `sendReply()` 里 `const wantVoice = ...`（0.7.3 约 2951 行）这个分支：若给了 voiceFile，跳过 `synthesizeVoice()`，直接构造\n   `{ type: 'record', data: { file: 'base64://' + buf.toString('base64') } }`，\n   走同一个 `send_msg`。`text` 可只发文字那条（现有的「语音 + 引用/@」本来也是拆成两条的）。\n3. 本来 `sendReply` 的 `voiceRequested` 参数、`pendingSends` 的 `voiceRequested`、`qq_confirm_send` 的补发\n   都要把这个值带下去，别漏。\n\n## 关于格式\n\n- 我们现在走 `voice=true` 的时候，`openAiSynthesize()` 把 TTS 返回的音频原样 `base64://` 塞进 record 段，\n  NapCat 会自己转成语音条 —— 所以**不必**在 qq-final 里自己编码 SILK。\n  发本地 WAV 用同一条路就行（WAV → base64 record）。\n- 真的需要 SILK 的话，`package.json` 里已经依赖 `silk-wasm@^3.7.1`，编码也能做（现在只拿它解码收到的语音）。\n  参考：https://github.com/weijeff114/snowluma-silk-fix （wav/mp3 → 16kHz 单声道 PCM → silk-wasm → SILK）。\n\n## 还要不要「按句传情绪」直通\n\n更彻底的做法：给 `qq_send` 加可选 `voiceExtra`（对象），每次调用合并进 `/audio/speech` 请求体、覆盖全局\n`voiceExtraTts` —— 这样 gpt-sovits 的 `emotion` 字段能按句传，不经过文件。两个方案都行，看作者喜欢哪个。\n\n## 我们这边的调用场景\n\n- 语音包开着时，桌宠 `sovits_speak(emotion=…)` 合成一句、`saveAudio` 存一份 WAV；\n- 同一句话要在 QQ 发出去时，用这个新参数带上那个 WAV 当语音条。\n- 只读不改账号，纯加一个可选参数，默认行为不变。",
-      "createdAt": "2026-12-15T14:15:47Z"
+      "createdAt": "2026-12-15T14:15:47Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BPnXB",
+          "author": "hth768",
+          "avatar": "https://avatars.githubusercontent.com/u/319766966?s=64&v=4",
+          "body": "你提的两种用法从 0.8.0 起都支持了，感谢提供 GPT-SoVITS 的使用场景。\n\n在「感知与行动 → 语音收发」开启「启用语音」和「允许主模型发语音」。已有 WAV 可以把「预制语音目录」指向存放可分享音频的目录，调用 `qq_send` 时传 `voiceFile` 文件名，也可以直接传 `shareAudio` 返回的 WAV 附件句柄，避免重复合成。\n\n需要现场合成时，支持 `emotion` 的 `local` 或 `custom` 服务可以用 `voiceEmotion` 指定情绪。它接受单个情绪名或按句排列的数组，名称要与语音包一致。具体例子见 [复用 WAV 和逐句选择情绪](https://github.com/hth768/cortico-world-qq-final#复用-wav-和逐句选择情绪)。",
+          "createdAt": "2026-12-29T12:11:52Z"
+        }
+      ]
     },
     {
       "id": "DC_kwDOVLPtGM4BN36w",
