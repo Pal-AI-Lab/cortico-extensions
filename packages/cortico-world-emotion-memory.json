@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-emotion-memory",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "describe": {
     "tools": [
       {
@@ -27,7 +27,7 @@
       },
       {
         "name": "emotion_memory",
-        "description": "List, record, pin, or forget subjective emotional event memories cleanly.",
+        "description": "List, record, pin, or forget emotional memories. Listed digital experiences include retention details for cross-day promotion.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -76,8 +76,8 @@
           "act"
         ],
         "summary": {
-          "zh": "查询、手动新增、永久锁定或淡忘一条带有主观感受的情绪事件记忆。",
-          "en": "Lists, adds, pins, or forgets subjective emotional event memories."
+          "zh": "查询、手动新增、永久锁定或淡忘情绪记忆。可查看城市生活 5.7 陪伴、创作、阅读、听歌与观影等数字经历的跨日晋升和保留期限。",
+          "en": "Lists, adds, pins, or forgets emotional memories. Shows retention and cross-day promotion for City Life 5.7 activities such as companionship, creative work, reading, music and video."
         }
       }
     ],
@@ -92,6 +92,7 @@
     ]
   },
   "changelog": {
+    "1.7.0": "- 新增 🤝 专注陪伴（`digital_focus_companion`）、🕹️ 游戏陪伴（`digital_game_companion`）和 🎨 画室与创作（`digital_drawing`、`digital_creator`）。开放网页阅读（`digital_open_read`）归入 📖 自主阅读。\n- 记忆面板可按来源筛选。加上音乐同听、自主阅读、单人观影、共同观影、虚拟 QQ、星邮和专栏创作，共支持 10 类数字经历。分类依据城市生活传入的事件，旧记录保留原分类。\n- 低强度数字经历初始保留 36 小时。同一经历跨自然日且间隔至少 6 小时再次出现，保留期升至 72 小时。第三个有效日或第二个有效日达到中高强度时，升至 14 天。期限从首次记录起算，重复反馈只累计次数，不反复改变六轴，也不自动永久收藏。\n- 陪伴、创作、听歌、阅读和观影按类别汇总近 14 天的有效体验。愉悦或松弛的正向体验加分，负向体验扣分，净分达到 2 时向城市生活返回最多两个偏好类别。虚拟 QQ 和星邮不参与统计。偏好只含类别名，不含正文，也不增加模型调用。",
     "1.6.2": "- 升级 WebUI 控制台视觉为鼠尾草绿与暖米白共享家族设计体系，优化六轴情绪进度条、胶囊分段导航、KPI 指标卡、记忆相册卡片及移动端窄屏布局。\n- 全面适配 `cortico-world-city-life` 5.3.x，运行逻辑、数据格式与既有配置 100% 保持兼容。",
     "1.6.1": "- 适配城市生活 5.2：单人和多人迷你酒馆归入「🎮 开黑与游戏」，跑团桌的常规、亮点、大失败和章节事件归入「🎲 跑团教训」。",
     "1.6.0": "- 全面适配城市生活 5.0：新增「开黑与游戏 (`coop_game`)」「模拟投资 (`paper_market`)」「外卖与心愿 (`takeout_wish`)」情境记忆标签。\n- 模拟投资情绪克制护栏：`paper_market` 事件优先识别，过滤委屈/生气轴、统一降档为 `low`，记忆 TTL 上限 12 小时。\n- 同步适配城市生活 5.0 显式睡眠状态（`is_sleeping` 与嵌套 `sleep_state.is_sleeping`，覆盖夜间睡觉与白天午休）。",

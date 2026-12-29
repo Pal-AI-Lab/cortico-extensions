@@ -1,16 +1,24 @@
 {
   "schema": 1,
   "name": "cortico-world-city-life",
-  "version": "5.4.0",
+  "version": "5.7.0",
   "describe": {
-    "version": "5.4.0",
+    "version": "5.7.0",
+    "description": "城市生活 5.7.0 正式版。虚拟手机投屏与合租小窝联动，支持表情包自由发、开放网页阅读与 Edge 最小权限扩展。Mac 灵感画室可动态加载 ComfyUI LoRA、调整高级选项或云端生图。创作工坊支持多视频引擎、伙伴自审、本地审片与素材导出，绝不自动发布。对接情绪与记忆 1.7 的五类新事件。",
     "tools": [
       {
         "name": "city_life_send_sticker",
-        "description": "按情绪分类、关键词或对话内容发送库存表情，默认发到当前聊天。指定 to_cid 则发送到虚拟 QQ 私聊或 group。",
+        "description": "适合用表情回应时可自主发送一张库存表情。同轮只尝试一次。mode=free 随想法自由发，prob 按概率尝试，遵循主人设置。默认发到当前聊天。指定 to_cid 则发送到虚拟 QQ 私聊或 group。",
         "parameters": {
           "type": "object",
           "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "free",
+                "prob"
+              ]
+            },
             "category": {
               "type": "string"
             },
@@ -29,8 +37,8 @@
           "write"
         ],
         "summary": {
-          "zh": "根据对话情绪挑选库存表情，发送到当前聊天或虚拟 QQ。",
-          "en": "Send a matching saved sticker to the current chat or virtual QQ."
+          "zh": "按主人设置自由发或按概率发，向当前聊天或虚拟 QQ 发送库存表情，同轮只尝试一次。",
+          "en": "Send a saved sticker to chat or virtual QQ, freely or by probability as configured. One attempt per turn."
         }
       },
       {
@@ -625,6 +633,8 @@
     ]
   },
   "changelog": {
+    "5.7.0": "- 虚拟手机投屏联动合租小窝，支持手动报备和可选的 Windows 前台活动识别。表情包新增自由发、概率发及组合模式，同轮去重。\n- 开放网页阅读支持公开 HTTPS、RSS / Atom、收藏和读后感。新增 Edge 最小权限送读扩展和长文折叠。\n- Mac 灵感画室动态发现 ComfyUI 画风与人物 LoRA，提供高级选项、每日画风轮换、云端生图、三端壁纸与表情收藏。\n- 创作工坊支持多源起稿、分镜编辑、手动回填与过时提醒、伙伴自审、单镜重画和五种 AI 视频引擎。FFmpeg 合成失败时仍可导出素材。本机审片、文案复制和发布标记均不会自动发布。\n- 视频配置隐藏密钥与 URL 查询参数值，换域名清除旧密钥。WebUI 统一使用页内对话框。\n- 与「情绪与记忆」1.7 联动专注、游戏、阅读、绘画和成片五类固定摘要，素材降级不触发成片回声。",
+    "5.6.0-beta.9": "新增数字世界的本机阅读、同听、公版自主阅读、平台追更、AI 感想与固定摘要联动。环境准备见 README。",
     "5.4.0": "虚拟手机内置 17 分类表情包系统，支持多图与 ZIP 导入、B 站评论表情收藏和虚拟 QQ 斗图。每角色独立保存 500 张，每张最多 4 MB。设置中可调整喜好门槛（默认 65）和 B 站每日上限（默认 3）。同城伙伴在线时可在详情页发图。桌宠可用 city_life_send_sticker 选图发送。职场、钱包、电视和电脑入口移至手机底栏「我」。\n- 在 `package.json` 的 `cortico.screenshots` 字段正式注册 3 张三端实机预览图（手机 / 16:9 Mac 电脑 / 21:9 曲面电视），并补全 `cortico.tags` 与详尽中英文商店简介，使 Coopanion 商店详情页完整显示「图片」画廊与全功能介绍。",
     "5.3.1": "- 重写 Coopanion 插件简介（`README.md`、`package.json`、`describe.json`），系统梳理真实城市地图、动态剧本、三端数字设备、迷你酒馆、跑团桌、电影片库与 NS/PS5/Xbox 主机独占等全部核心玩法。\n- 内置 3 张实机预览图（1. 虚拟手机、2. 16:9 Mac 电脑、3. 21:9 曲面带鱼屏客厅电视），支持 GitHub / npm / Coopanion 直接展示。",
     "5.3.0": "- 新增客厅云电视、三台原价主机与 24 款独占游戏，支持双人同玩、心愿同步和自主购买。\n- 新增六部内置电影、共享片库、JSON 导入、本地播放、与主人或同城室友观影及自主观后感。\n- 调整一级导航、虚拟 QQ 会话、16:9 电脑桌面和 21:9 电视界面，支持三端独立壁纸。\n- 测试加载器兼容 Node 22.14。",

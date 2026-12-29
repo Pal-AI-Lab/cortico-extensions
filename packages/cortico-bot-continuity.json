@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-bot-continuity",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "describe": {
     "tools": [
       {
@@ -13,6 +13,10 @@
             "path": {
               "type": "string",
               "description": "Workspace-relative path or log: attachment handle."
+            },
+            "original_image": {
+              "type": "boolean",
+              "description": "Set true only to inspect details missing from an image preview. Use the original log: handle or workspace path. This appends the full image to the conversation."
             },
             "offset": {
               "type": "integer",
@@ -803,7 +807,7 @@
       },
       {
         "name": "state_review_resolve",
-        "description": "Resolve a staged action in this session. cancel discards it; proceed requires a reason for proceeding and executes the unchanged action once. To revise, cancel then resubmit the original tool. Skipped later calls are never replayed automatically.",
+        "description": "Use proceed with a reason to execute the unchanged action once, or cancel to discard it. In main, when the receipt allows a rewrite, call the same sending tool in the very next response changing only text. This replaces the staged message and triggers a fresh review without cancel. For other changes, cancel first. Ending the turn discards pending actions. Skipped calls are never replayed.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -904,6 +908,7 @@
     ]
   },
   "changelog": {
+    "0.8.7": "- 简单闲聊时，主会话可以在一次模型响应中发送消息并结束回合，省去一次模型请求。发送失败或操作被 STATE 暂存时，主会话会先处理回执。\n- 如果 STATE 暂存消息的回执允许改稿，主会话可在下一次响应中用同一工具只改正文。新稿会替换旧稿并重新审核，无需先取消。\n- 主会话会为较大的静态图片生成 WebP 预览，并在后续请求中复用，减少上传量。「上下文图片质量」默认值为 82，设为 0 可关闭预览。原图仍可通过 `read_file` 设置 `original_image=true` 查看。",
     "0.8.6": "- 兼容可选的 QQ 机器人 World。按 AppID 和完整会话地址区分私聊、群聊和频道。认知帧只显示地址末六位和来信编号，发送历史按实际送达的会话和成功条数记录。\n- 控制台在线人数兼容进程内和独立进程两种运行方式。配置类型不再依赖内建 World 的源码目录。\n- 整理 QQ 图片和备忘清单、列出或搜索工作区时，跳过扫描期间被删除的条目，继续处理其余文件。",
     "0.8.4": "- 扩展自行解析 QQ 群聊和私聊地址，兼容限制扩展导入内建 World 文件的 Cortico 版本。已有会话历史和配置无需迁移。",
     "0.8.3": "- QQ 发言审核按目标群聊或私聊读取最近对话；确认发送成功的发言记入对应会话。支持内建 QQ、cortico-world-qq-promax-kpect、cortico-world-qq-final 和 cortico-world-astrbot。\n- 扩展中文显示名为「接续 Continuity」，英文为「Continuity」。README 改为用户指南，涵盖安装、决策模型配置、Dream 和子代理设置。\n- WebUI 的上下文预算和子代理配置说明现在指向「模型供应商」页。",

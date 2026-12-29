@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-closet",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "describe": {
     "tools": [
       {
@@ -104,6 +104,7 @@
     ]
   },
   "changelog": {
+    "0.1.1": "- 修复数据目录解析：Coo 传入的 `ctx.dataDir` 可能是 companion 自己的数据目录，旧逻辑只往上找两级会错过真正的 wardrobe 目录。现在从 ownDataDir 起往上走 8 层，每层探测 `<层>/wardrobe`、`<层>/home/companion/wardrobe`、`<层>/companion/wardrobe`。\n- 新增工具 `wardrobe_outfit_today`：返回今天穿的衣服的结构化信息（name/category/hint/prompt/imagePath），供其他 World（如鱼生的 `{{outfit}}`）调用。返回 `{ text: string }` 符合工具契约。\n- `envPromptVars()` 新增 `wardrobe.outfit`：今天穿的衣服 + 穿着描述，进系统提示词前缀。\n- 多主人支持：面板顶部显示「谁的衣服」切换条，工具参数加 `owner`。",
     "0.1.0": "- 第一版：衣柜面板（网格、分类筛选、搜索、详情大图、当前版/原稿提示词、复制、设为今天穿）。\n- 四个工具：`wardrobe_list`、`wardrobe_today`、`wardrobe_set_today`、`wardrobe_prompt`。\n- 只读本地 `wardrobe.json`；设今天穿时把 `current` 写回同一个文件（临时文件 + 改名，原子替换）。"
   }
 }
