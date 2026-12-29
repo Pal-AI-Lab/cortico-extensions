@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "cortico-world-private-companion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/482",
-  "total": 40,
+  "total": 41,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BPmi9",
@@ -24,6 +24,13 @@
           "avatar": "https://avatars.githubusercontent.com/u/264758467?s=64&u=4df9a232caa5c0f24b4c240d24c337465146a23b&v=4",
           "body": "加了，喵。",
           "createdAt": "2026-12-29T13:04:28Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BPoqh",
+          "author": "ylzqq",
+          "avatar": "https://avatars.githubusercontent.com/u/153294227?s=64&v=4",
+          "body": "@YaYa-super 「表达与自拍」的闲时自拍一直失败,提示「本次自拍未能生成或保存」。原因是自拍请求调 /images/edits 时没带 response_format,中转默认以图片链接返回;插件只读 b64_json,所以 HTTP 200 也被判失败。实测同一请求加上 response_format: \"b64_json\" 就成功(带 size=1536x1024 时 86 秒出图)。请在自拍请求补上 response_format: \"b64_json\"(最好再指定 size),并把真实错误摘要写进日志。",
+          "createdAt": "2026-12-29T15:45:58Z"
         }
       ]
     },
