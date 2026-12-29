@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-agent-bridge",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "describe": {
     "tools": [
       {
@@ -146,11 +146,12 @@
         "key": "worlds.agent-bridge.envPrompt",
         "title": "工坊传书提示词",
         "role": "envPrompt",
-        "content": "# 工坊传书（Agent Bridge）\n\n这里是桌面与外部 AI 编程工坊之间的双向传书信箱。\n\n**硬约束：**\n- **你只能看到工坊主动写进信箱的文字简报，看不到外部代码仓库、终端画面、报错日志或工坊是否在线；没写在简报里的细节绝不脑补。**\n- **收到工坊简报后，由你自己决定要不要回应、要不要记进长期记忆；普通进度同步若无需表态，直接静默消化即可，不要机械复读「收到」。**\n- **把便签放进发件箱只代表已投递，不代表外部工坊已开始执行；在收到「已被取走」回执前，不要假设对方已经处理。**\n- **信箱仅读取纯文本与 Markdown；若遇到图片或二进制附件提示，绝不编造其内容。**\n\n## 配合边界\n- 简报正文已随事件完整送达的，直接消化即可，无需再调读取工具重读。\n- 仅在有明确事项、任务或近期摘要需要转交外部工坊时才写外发便签，单次表达清楚，不要把普通闲聊拆成多封便签连发。\n"
+        "content": "# 工坊传书（Agent Bridge）\n\n这里是桌面与外部 AI 编程工坊之间的双向传书信箱。\n\n**硬约束：**\n- **你只能看到工坊主动写进信箱的文字简报，看不到外部代码仓库、终端画面、报错日志或工坊是否在线；没写在简报里的细节绝不脑补。**\n- **收到工坊简报后，由你自己决定要不要回应、要不要记进长期记忆；普通进度同步若无需表态，直接静默消化即可，不要机械复读「收到」。**\n- **把便签放进发件箱只代表已投递，不代表外部工坊已开始执行；在收到「已被取走」回执前，不要假设对方已经处理。**\n- **信箱仅读取纯文本与 Markdown；若遇到图片或二进制附件提示，绝不编造其内容。**\n\n## 配合边界\n- 独立专箱只由两端在本机工具中操作。你看不到专箱地址、信件或回执，不要代为读写、索要密钥或猜测内容。\n- 简报正文已随事件完整送达的，直接消化即可，无需再调读取工具重读。\n- 仅在有明确事项、任务或近期摘要需要转交外部工坊时才写外发便签，单次表达清楚，不要把普通闲聊拆成多封便签连发。\n"
       }
     ]
   },
   "changelog": {
+    "0.2.0": "- 增加自愿开启的本机一对一专箱。桌宠面板只登记两个公开地址，两端通过独立的 `coopani-mail` 工具验证各自密钥、核对短码和主动收发。工具需要 Node.js 24+。\n- 分开收妥、拆开与本页临时参考。并发取件仅产生一次回执，解绑后旧配对不能继续收发。专箱正文不会进入旧归档、宿主事件、模型工具或手账。\n- 面板资源更新为 `web/panel-0.2.0.{js,css}`。保留目录信箱、历史配置和旧面板文件。没有自动迁移、外部助手登录或云端同步。",
     "0.1.8": "- Adapted panel dark mode (`web/panel-0.1.8.{js,css}`): replaced 9 hardcoded `rgba(...)` status pills, banners, and active tab highlights with `color-mix()` derived from host CSS variables (`--ok`, `--warn`, `--danger`, `--accent`) and bumped versioned asset paths to refresh the immutable browser cache.",
     "0.1.7": "- Implemented `readFrontmatterSnippet` bounded snippet reader for `>2MB` notes in `listBoxEntries` and `processDone`, fixing `tsc` errors and missing large-file listings.\n- Added exponential backoff (`30s -> 300s`) when World receives `contextDelivery: 'archive-only'` (hidden mode), avoiding repeated `events.jsonl` disk write storms.\n- Added `withdrawAndClearPending()` invoking `host.withdrawPending(cursor)` on `stop()`, validation loss, and directory changes to stop post-restart duplicate deliveries.\n- Tightened `dailyInboundLimit` (accounting for in-flight `pendingSettlement`), deduplicated `daily-limit-warn` (plus hidden non-archival guard), and deferred `pushWarnWithDailyCap` counters until `'delivered'` settlement so `'discarded'` rolls back cleanly.\n- Fixed concurrency & FS hardening: kept `pendingInboxFiles` until async archive finishes with `size`/`mtimeMs` verification and `dirKey` tracking; made `handleSetBridgeDir` async with `dirGen` + `tickPromise` drain + lock-before-persist; added `runGen` & `while` archive drain in `stop()`; blocked mixed-slash Windows device/namespace paths (`\\\\./`, `//./`, `\\\\?/`, `//?/`) and checked `lstatSync` across all 7 dirs before `mkdirSync`; added `renameSyncWithRetry` and cold `wx` owner locking; preserved `inFlightPushed` across transient errors.\n- Upgraded panel assets to `web/panel-0.1.7.{js,css}` (`immutable` cache bust + post-`await` `dir-input` focus guard).",
     "0.1.6": "- Added plain-language usage explanations across every panel card, mailbox metric (`inbox` / `archived` / `outbox` / `done` / daily quota), and button group (`panel-0.1.6.{js,css}`).\n- Added an always-visible \"Feedback & Community\" card at the bottom of the panel with plain-text QQ group (`284525159`) & email (`623263325@qq.com`), one-click copy buttons (`已复制 ✓` 1.8s feedback), sanitized diagnostic copier, and structured feature-suggestion template copier (no `mailto:`).",

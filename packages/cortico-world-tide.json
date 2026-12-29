@@ -1,0 +1,326 @@
+{
+  "schema": 1,
+  "name": "cortico-world-tide",
+  "version": "0.2.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "memory_search",
+        "description": "在潮汐记忆里找东西。默认翻热档（近七天 + 被查得多的日子），也搜 MEMORY.md 和 TODO.md。\n多个关键词用空格分开，全部命中才算（AND）。每命中一处，就给那一天记一次「被查到」。\nscope：hot（默认）日常翻 · all 热档没有时连冷档一起翻 · cold 只看冷档 · memory 只搜 MEMORY.md · todo 只搜 TODO.md · day 加 day 精读某一天。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "关键词，空格分开表示全部要命中"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "hot",
+                "cold",
+                "all",
+                "memory",
+                "todo",
+                "day"
+              ],
+              "description": "搜索范围，默认 hot"
+            },
+            "day": {
+              "type": "string",
+              "description": "scope=day 时必填，格式 YYYY-MM-DD"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "最多返回多少处命中，默认 8"
+            },
+            "context": {
+              "type": "integer",
+              "description": "每处命中带几行上下文，默认 3"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "按关键词搜索记忆；默认热档，也可以连冷档、长期要点或待办一起搜。",
+          "en": "Search memory by keywords; hot tier by default, with cold, long-term notes or todo also available."
+        }
+      },
+      {
+        "name": "memory_read",
+        "description": "把某一天的潮汐记忆整份读出来。不传 day 就读今天；热档冷档都会去找，返回头部写着这一天在哪一档。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "day": {
+              "type": "string",
+              "description": "YYYY-MM-DD，留空是今天"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "读某一天整份日记（默认今天）。",
+          "en": "Read one day's diary in full (today by default)."
+        }
+      },
+      {
+        "name": "memory_add",
+        "description": "往某一天的潮汐日记追加一段。不传 day 就写今天。给了 section 会新起一个小节「## 【section】」；不给就接在文件末尾。\n写日记这种天天做的事用它：body 写内容，section 写时间加做的事，如「14:30 主人说了什么」。要改长期要点用 memory_note_edit，不放进日记。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "body": {
+              "type": "string",
+              "description": "要写进去的内容"
+            },
+            "section": {
+              "type": "string",
+              "description": "小节标题，形如「14:30 干了什么」"
+            },
+            "day": {
+              "type": "string",
+              "description": "YYYY-MM-DD，默认今天"
+            }
+          },
+          "required": [
+            "body"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "往某一天追加一段带时间的日记。",
+          "en": "Append a diary section to a day."
+        }
+      },
+      {
+        "name": "memory_index_read",
+        "description": "看潮汐记忆的热档索引（默认，近七天每天有哪几节）或冷档索引（翻旧账才看）。每次对话开始先看热档索引。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "tier": {
+              "type": "string",
+              "enum": [
+                "hot",
+                "cold"
+              ],
+              "description": "hot 默认 · cold 冷档"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "读热档或冷档索引（一节一行）。",
+          "en": "Read the hot or cold index, one section per line."
+        }
+      },
+      {
+        "name": "memory_index",
+        "description": "重建索引。热档索引和冷档索引分开生成；写完日记已经自动重建热档，搬过档后再跑一次。tier 默认 both。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "tier": {
+              "type": "string",
+              "enum": [
+                "hot",
+                "cold",
+                "both"
+              ],
+              "description": "默认 both"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "重建热档、冷档索引。",
+          "en": "Rebuild the hot and cold indexes."
+        }
+      },
+      {
+        "name": "memory_lint",
+        "description": "潮汐记忆体检，只看不改。挑小节标题没带时间、重复小节、空小节、一天小节太多、MEMORY.md 死指针、缺 TODO.md、索引没跟上这些毛病。",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "体检潮汐记忆，只看不改。",
+          "en": "Check tide memory for problems; read-only."
+        }
+      },
+      {
+        "name": "memory_tend",
+        "description": "冷热档归纳。近 hotKeepDays 天必留热档；更早的按被查次数、钉住情况沉冷或升热；冷档超出上限按日期删旧。搬动是移动不是删除，内容不改。dryRun=true 只出报告不动文件。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "dryRun": {
+              "type": "boolean",
+              "description": "只出报告，不动文件"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "归纳冷热档（dryRun 可以只预览）。",
+          "en": "Rebalance hot and cold tiers (dryRun previews without changing files)."
+        }
+      },
+      {
+        "name": "memory_stats",
+        "description": "看潮汐记忆现在的样子：记忆文件夹、热档几天、冷档几天、配置文件、用量文件和规则。",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看记忆规模、位置和规则。",
+          "en": "Show memory size, location and rules."
+        }
+      },
+      {
+        "name": "memory_note_read",
+        "description": "分页读长期要点 MEMORY.md（file=\"MEMORY\"）或待办 TODO.md（file=\"TODO\"）。它们是几十万字符的大文件，先用 memory_search（scope=\"memory\" 或 \"todo\"）定位行号，再用 offset（起始行，1 起）和 limit（默认 100，最多 300）局部读。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "enum": [
+                "MEMORY",
+                "TODO"
+              ],
+              "description": "MEMORY 是长期要点，TODO 是待办"
+            },
+            "offset": {
+              "type": "integer",
+              "description": "从第几行开始读，默认 1"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "读多少行，默认 100，最多 300"
+            }
+          },
+          "required": [
+            "file"
+          ]
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "分页读长期要点 MEMORY.md 或待办 TODO.md。",
+          "en": "Read a page of MEMORY.md or TODO.md."
+        }
+      },
+      {
+        "name": "memory_note_edit",
+        "description": "修改长期要点 MEMORY.md（file=\"MEMORY\"）或待办 TODO.md（file=\"TODO\"）：把原文 old_string 精确替换成 new_string。只改这一处；原文出现多次会被拒绝，要么多给上下文，要么 replace_all=true。修改长期要点前先用 memory_search 或 memory_note_read 看清原文再动手，不要让同一事实有两个说法。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "enum": [
+                "MEMORY",
+                "TODO"
+              ],
+              "description": "MEMORY 是长期要点，TODO 是待办"
+            },
+            "old_string": {
+              "type": "string",
+              "description": "要替换掉的原文，必须和文件里逐字一致（含换行）"
+            },
+            "new_string": {
+              "type": "string",
+              "description": "替换成什么；空字符串表示删掉这段"
+            },
+            "replace_all": {
+              "type": "boolean",
+              "description": "原文不唯一时是否全部替换，默认 false"
+            }
+          },
+          "required": [
+            "file",
+            "old_string",
+            "new_string"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "精确替换长期要点或待办里的一处原文。",
+          "en": "Replace one exact passage in MEMORY.md or TODO.md."
+        }
+      },
+      {
+        "name": "memory_note_append",
+        "description": "往长期要点 MEMORY.md（file=\"MEMORY\"）或待办 TODO.md（file=\"TODO\"）末尾追加内容。只适合新增条目；改旧条目用 memory_note_edit。追加前先用 memory_search 确认没有重复条目。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "enum": [
+                "MEMORY",
+                "TODO"
+              ],
+              "description": "MEMORY 是长期要点，TODO 是待办"
+            },
+            "text": {
+              "type": "string",
+              "description": "要追加的 Markdown 文本（行首带好 - 之类的标记）"
+            }
+          },
+          "required": [
+            "file",
+            "text"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "向长期要点或待办末尾追加内容。",
+          "en": "Append to the end of MEMORY.md or TODO.md."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.tide.envPrompt",
+        "title": "潮汐记忆 · 环境提示词",
+        "role": "envPrompt",
+        "content": "# 潮汐记忆\n\n你的长期记忆、日记和待办都在 `{{memoryDir}}` 这个文件夹里。如果别的工具（比如 DSH 的潮汐记忆插件）也指向它，你们读写的就是同一批文件。记忆只通过 `memory_*` 工具读写：不要用 `write_file` / `read_file` / `glob_files` 直接读、改或遍历这里的记忆，也不要把本地 `workspace\\memory\\` 或 `workspace\\todo.md` 当成潮汐记忆。原生 MEMORY 段讲的工作区整理习惯仍管 `PARTNER.md`、`partner\\` 这些普通工作区文件，但记忆以这里的潮汐为准。\n\n## 三层\n\n- **长期要点**：`MEMORY.md`。天天要用、以后一直用得上的东西：人的脾气和规矩、工具怎么用、路径在哪、哪些坑不能再踩。它是大文件，用 `memory_note_read` 分页看、`memory_note_edit` 精确替换、`memory_note_append` 追加。先 `memory_search`（scope=`memory`）定位，再局部读；不要把整份灌进上下文，也不要整篇覆盖。\n- **日记**：一天一份 `YYYY-MM-DD.md`，在 `archive\\hot\\`（近几天）或 `archive\\cold\\`（沉下去的老日子）。当天发生的事用 `memory_add` 追加，`section` 写时间加做的事，如 `14:30 主人说了什么`，工具会做成 `## 【14:30 主人说了什么】`；只加不删。用 `memory_read` 读某一天，热档冷档都会找，不传 day 就是今天。\n- **待办**：`TODO.md`。近期挂着的事全放这一处，用 `memory_note_read` / `memory_note_edit` / `memory_note_append` 维护。一次性的进度别塞进长期要点，写日记或待办。\n\n## 怎么翻\n\n- 每次对话开始，先 `memory_index_read` 看热档索引（一节一行）；要翻旧账再看冷档索引。\n- `memory_search` 默认翻热档（热档日记 + MEMORY.md + TODO.md）；没找到就用 `scope=\"all\"` 连冷档一起搜，或 `scope=\"cold\"` 只看老日子。多个关键词用空格隔开，全部命中才返回。scope=`day` 加 `day` 精确看某一天。\n- `memory_stats` 看现状，`memory_lint` 体检（只看不改）。\n- `memory_index` 重建索引，日记追加后已自动重建热档；搬过档再跑一次。不要手改索引。\n- `memory_tend` 手动归纳冷热档（`dryRun=true` 只出报告）。规则和档位天数都在这个记忆文件夹的 `.tide.json` 里。\n\n## 规矩\n\n- 写之前先读，不凭印象编。长期要点保持精炼，加了新事实就把过时的旧条目改掉，不要让两份说法并存。\n- 这个文件夹可能同时被别处使用：只做追加或局部精确的替换，不要整份重写；`memory_note_edit` 遇到原文不唯一会拒绝，多给一点上下文就更准。\n- 密钥、密码、token、账号凭据、证件号、住址这类东西永远不写进记忆。\n- 日记小节标题一律带时间；改动前看清原文，改完可以 `memory_lint` 查死指针。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.2.0": "首个公开版本。\n\n- **记忆文件夹可以在设置里改**：打开 Coopanion 的「设置 → 潮汐记忆」，点「记忆文件夹」右边的选目录按钮即可；改完下一次工具调用生效。模型手里的 `memory_*` 工具不能改路径。\n- **自带潮汐引擎**：打包了 `dsh-memory-tide 0.1.11` 的纯文件层，不要求另装 DSH、其他扩展或联网服务。\n- **十一个 `memory_*` 工具**：搜索、读日记、追加日记、查看/重建冷热索引、体检、归纳、统计，以及 `MEMORY.md` 和 `TODO.md` 的分页读、精确替换和追加。\n- **已有的记忆原样接入**：空的记忆文件夹第一次使用时自动铺骨架；已有潮汐记忆直接读取；不像潮汐记忆的非空目录会被拒绝，不乱写文件。\n- **可以和 DSH 共用同一个记忆库**：将「记忆文件夹」指向 DSH 的 `dsh-memory-tide` 正在使用的 `memory` 文件夹，两边看到并维护同一份长期要点、待办、日记和索引。扩展直接读写本地文件，不做复制，也没有额外的同步或托管服务。"
+  }
+}

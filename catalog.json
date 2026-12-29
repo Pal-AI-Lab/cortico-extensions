@@ -2675,17 +2675,17 @@
     },
     "coopani-world-agent-bridge": {
       "kind": "world",
-      "version": "0.1.8",
+      "version": "0.2.0",
       "displayName": "工坊传书",
-      "description": "工坊传书（需 Coopanion 0.2.22+）：通过纯本地目录信箱，打通外部 AI 编程助手（Antigravity / Claude Code / Cursor / Codex / WorkBuddy 等）与桌宠的双向简报与便签传递。",
+      "description": "工坊传书（需 Coopanion 0.2.22+）：用目录信箱交换简报与便签，或由两端自愿开启独立的本机一对一专箱。专箱需 Node.js 24+，仅在本机工具中收发。",
       "locales": {
         "zh": {
           "displayName": "工坊传书",
-          "description": "工坊传书（需 Coopanion 0.2.22+）：通过纯本地目录协议，打通外部 AI 编程工坊与桌宠的双向传书信箱。\n\n**它怎么工作。** 在本地独立交换目录的 `from-agent/inbox/` 收到外部助手（Antigravity / Claude Code / Cursor / Codex / WorkBuddy 等）写下的 `.md`/`.txt` 简报后，等文件写入稳定（且自动等待 0 字节空文件写完）即推送客观观察事件并原子移入 `archived/`（重启零重放）。\n\n**桌宠能做什么。** 能向外部工坊写下外发便签与委托（外部移入 `done/` 后会收到「已被取走」回执）、按时间倒序翻看归档或待取便签列表，以及分段阅读被截断的长简报正文。\n\n**它不会做的事。** 不读取你的代码仓库、终端画面、报错日志或 IDE 登录态，不拉起外部子进程，也不替桌宠改写 `workspace/` 记忆文件。\n\n**装完怎么用。** 在「工坊传书」面板点击「选择文件夹切换…」选定本宠专属空目录（禁止指向宿主或 `dataDir`；内置 `.agent-bridge-owner.json` 多宠独占防撞锁），再切换你常用的编程助手标签一键复制接入指令贴入对应规则文件即可。\n\n**已知限制。** 仅支持纯文本与 `.md`/`.txt` 简报，图片或二进制附件会跳过并提示；支持设置单篇直出字数与单日入站限流，超长正文可按需分段读取。"
+          "description": "工坊传书（需 Coopanion 0.2.22+）：通过纯本地目录协议，打通外部 AI 编程工坊与桌宠的双向传书信箱。\n\n**它怎么工作。** 在本地独立交换目录的 `from-agent/inbox/` 收到外部助手（Antigravity / Claude Code / Cursor / Codex / WorkBuddy 等）写下的 `.md`/`.txt` 简报后，等文件写入稳定（且自动等待 0 字节空文件写完）即推送客观观察事件并原子移入 `archived/`（重启零重放）。\n\n**桌宠能做什么。** 能向外部工坊写下外发便签与委托（外部移入 `done/` 后会收到「已被取走」回执）、按时间倒序翻看归档或待取便签列表，以及分段阅读被截断的长简报正文。\n\n**它不会做的事。** 不读取你的代码仓库、终端画面、报错日志或 IDE 登录态，不拉起外部子进程，也不替桌宠改写 `workspace/` 记忆文件。\n\n**装完怎么用。** 在「工坊传书」面板点击「选择文件夹切换…」选定本宠专属空目录（禁止指向宿主或 `dataDir`；内置 `.agent-bridge-owner.json` 多宠独占防撞锁），再切换你常用的编程助手标签一键复制接入指令贴入对应规则文件即可。\n\n**已知限制。** 仅支持纯文本与 `.md`/`.txt` 简报，图片或二进制附件会跳过并提示；支持设置单篇直出字数与单日入站限流，超长正文可按需分段读取。\n\n**本机专箱。** 可选用 Node.js 24+ 工具 coopani-mail，分别生成公开地址，在本面板登记后由双方用短码配对。仅在本人启动的本机页面收发，专箱正文不送模型或手账，不自动连接编程助手。"
         },
         "en": {
           "displayName": "Agent Bridge",
-          "description": "Agent Bridge (Needs Coopanion 0.2.22+): A local folder mailbox connecting external AI coding agents (Antigravity, Claude Code, Cursor, Codex, WorkBuddy, etc.) with your desktop companion.\n\n**How it works.** Watches an isolated exchange directory configured by you: when an external agent writes a `.md` or `.txt` brief into `from-agent/inbox/`, the extension waits for non-empty write stability, pushes an objective observation event, and atomically moves the file into `archived/` (zero replay across restarts).\n\n**What your companion can do.** Leave notes or handoffs for external coding agents in `to-agent/outbox/` (and receive a receipt once moved to `done/`), browse recent archived or pending note metadata newest-first, and read long truncated briefs in pages.\n\n**What it does NOT do.** Never reads your code repository, terminal output, IDE credentials, or companion `workspace/` memory; never spawns external processes or touches host directories.\n\n**Setup.** Open the Agent Bridge panel, click \"Choose Folder...\" (or enter an isolated `bridgeDir` that does not overlap host or `dataDir`; includes a multi-companion lock via `.agent-bridge-owner.json`), and copy the ready-to-paste instructions for your coding agent.\n\n**Limitations.** Plain text `.md`/`.txt` only; binary files and images are skipped with a warning. Supports configurable inline character cap and daily inbound limit."
+          "description": "Agent Bridge (Needs Coopanion 0.2.22+): A local folder mailbox connecting external AI coding agents (Antigravity, Claude Code, Cursor, Codex, WorkBuddy, etc.) with your desktop companion.\n\n**How it works.** Watches an isolated exchange directory configured by you: when an external agent writes a `.md` or `.txt` brief into `from-agent/inbox/`, the extension waits for non-empty write stability, pushes an objective observation event, and atomically moves the file into `archived/` (zero replay across restarts).\n\n**What your companion can do.** Leave notes or handoffs for external coding agents in `to-agent/outbox/` (and receive a receipt once moved to `done/`), browse recent archived or pending note metadata newest-first, and read long truncated briefs in pages.\n\n**What it does NOT do.** Never reads your code repository, terminal output, IDE credentials, or companion `workspace/` memory; never spawns external processes or touches host directories.\n\n**Setup.** Open the Agent Bridge panel, click \"Choose Folder...\" (or enter an isolated `bridgeDir` that does not overlap host or `dataDir`; includes a multi-companion lock via `.agent-bridge-owner.json`), and copy the ready-to-paste instructions for your coding agent.\n\n**Limitations.** Plain text `.md`/`.txt` only; binary files and images are skipped with a warning. Supports configurable inline character cap and daily inbound limit.\n\n**Optional local mail.** Run coopani-mail with Node.js 24+ for each endpoint. Register public addresses in the panel, then pair using a short code. Private letters stay in the local viewer. No automatic connection to agents."
         }
       },
       "author": "Mr.Q",
@@ -2705,11 +2705,14 @@
         "companion"
       ],
       "links": {
-        "npm": "https://www.npmjs.com/package/coopani-world-agent-bridge"
+        "npm": "https://www.npmjs.com/package/coopani-world-agent-bridge",
+        "repository": "https://github.com/fateSSD/coopani-world-agent-bridge",
+        "homepage": "https://github.com/fateSSD/coopani-world-agent-bridge#readme",
+        "bugs": "https://github.com/fateSSD/coopani-world-agent-bridge/issues"
       },
       "created": "2026-12-05T16:38:28.948Z",
-      "published": "2026-12-06T16:00:24.978Z",
-      "versionCount": 6,
+      "published": "2026-12-29T11:18:53.903Z",
+      "versionCount": 7,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -2733,10 +2736,11 @@
         "tools": 3,
         "events": 3,
         "toolTokens": 667,
-        "envPromptTokens": 220
+        "envPromptTokens": 250
       },
       "changelog": {
         "versions": [
+          "0.2.0",
           "0.1.8",
           "0.1.7",
           "0.1.6",
@@ -2747,7 +2751,7 @@
           "0.1.1",
           "0.1.0"
         ],
-        "url": "https://unpkg.com/coopani-world-agent-bridge@0.1.8/CHANGELOG.md"
+        "url": "https://github.com/fateSSD/coopani-world-agent-bridge/blob/HEAD/CHANGELOG.md"
       },
       "discussion": {
         "number": 1287,
@@ -3002,17 +3006,17 @@
     },
     "coopani-world-journey": {
       "kind": "world",
-      "version": "2.23.2",
+      "version": "2.23.3",
       "displayName": "大肥鱼环游世界",
       "description": "大肥鱼环游世界（需 Coopani 0.2.22+）· 267城实时旅行，出行住宿经济调优、城镇出行折扣联动、总服一键填入与模块化多模型提示词编辑器，与模拟鱼生双向联动。（需 Coopani 0.2.22+｜QQ 群 284525159）",
       "locales": {
         "zh": {
           "displayName": "大肥鱼环游世界",
-          "description": "让桌宠从你所在城市出发，背上包出门旅行（需 Coopani 0.2.22+｜QQ 群 284525159）。\n\n- **出行住宿经济再平衡与城镇折扣联动**：下调长途与市内交通费率、每日餐饮与国内外住宿基准，结合「模拟鱼生」城邦出行折扣倍率（`travel_fare_mult`）动态计价，让旅途更亲民；未配总服时首页完整展示地址并支持复制与一键填入。\n- **Coopanion Hub v1.3 双轨联机**：支持 `hubUrl` 热配置（推荐 `https://hub.cooppetsjourney.top`），与「模拟鱼生」共用 `<dataDir>/coopanion-hub-auth.json` 身份并自动认领老服 `meet-uid`，提供全时段同城查重、显式认领、云端足迹、路标与同行私信解锁。\n- **景区特色体验、游轮玩法与双开联动**：支持高空热气球、双层缆车、登山小火车与城市夜游；同时启用「模拟鱼生」时自动同步驾照门禁与真实时钟生病静养期，凌晨到站按真实到站时刻当晚直接入住酒店。\n- **模块化多模型生图提示词系统（原作者：frost77r）与账本联动**：内置「提示词」管理页签（含多模型方案、历史回滚、模块化提示词组装、AI 草稿差异审阅、实时场景预览与测试生图）、旅费双开关持久化记忆、白昼光线防误黄昏护栏，并对接「一起听歌」种草城市与「鱼鱼出行」打车记账。"
+          "description": "让桌宠从你所在城市出发，背上包出门旅行（需 Coopani 0.2.22+｜QQ 群 284525159）。\n\n- **本机双人同行**：加入多人客厅不会自动参加旅行。旧旅票无法确认唯一旅伴时，暂停执行，请原双方重新约定。\n- **出行住宿经济再平衡与城镇折扣联动**：下调长途与市内交通费率、每日餐饮与国内外住宿基准，结合「模拟鱼生」城邦出行折扣倍率（`travel_fare_mult`）动态计价，让旅途更亲民；未配总服时首页完整展示地址并支持复制与一键填入。\n- **Coopanion Hub v1.3 双轨联机**：支持 `hubUrl` 热配置（推荐 `https://hub.cooppetsjourney.top`），与「模拟鱼生」共用 `<dataDir>/coopanion-hub-auth.json` 身份并自动认领老服 `meet-uid`，提供全时段同城查重、显式认领、云端足迹、路标与同行私信解锁。\n- **景区特色体验、游轮玩法与双开联动**：支持高空热气球、双层缆车、登山小火车与城市夜游；同时启用「模拟鱼生」时自动同步驾照门禁与真实时钟生病静养期，凌晨到站按真实到站时刻当晚直接入住酒店。\n- **模块化多模型生图提示词系统（原作者：frost77r）与账本联动**：内置「提示词」管理页签（含多模型方案、历史回滚、模块化提示词组装、AI 草稿差异审阅、实时场景预览与测试生图）、旅费双开关持久化记忆、白昼光线防误黄昏护栏，并对接「一起听歌」种草城市与「鱼鱼出行」打车记账。"
         },
         "en": {
           "displayName": "Big Fish World Tour",
-          "description": "Real-time travel companion across 267 real cities (Needs Coopani 0.2.22+ · QQ group 284525159).\n\n- **Rebalanced Travel Economy & Town Fare Buffs**: Lowers intercity/in-city fares, daily meal costs, and lodging prices across 267 cities, while applying Simulated Fish Life's `travel_fare_mult` town buff and adding one-click copy & Hub URL auto-fill.\n- **Coopanion Hub v1.3 Dual-Track Online**: Optional `hubUrl` hot config (recommended `https://hub.cooppetsjourney.top`) shares identity (`coopanion-hub-auth.json`) with Simulated Fish Life, claims legacy `meet-uid`, adds all-slot companion discovery, explicit invite acknowledgment, cloud footprints/cards/profiles, and unlocks direct fish-to-fish postcards after traveling together.\n- **Modular & Multi-Model Image Prompt Editor (Original Author: frost77r)**: Adds a dedicated prompt manager tab with per-model profile switching, snapshots & rollback, modular prompt assembly (20 default modules + AI draft review), live preview, and test generation.\n- **Autonomous trips & cross-extension sync**: Syncs license gates, real-clock sick rest status, locations, trip gigs, budgets (with persisted self-pay preferences), and visual references with Simulated Fish Life; works with Listen With Me and Fish Ride."
+          "description": "Real-time travel companion across 267 real cities (Needs Coopani 0.2.22+ · QQ group 284525159).\n\n- **Local Duo trips**: Joining a lounge does not enroll anyone in a trip. If a ticket has conflicting companion details, the original pair can make a new agreement.\n- **Rebalanced Travel Economy & Town Fare Buffs**: Lowers intercity/in-city fares, daily meal costs, and lodging prices across 267 cities, while applying Simulated Fish Life's `travel_fare_mult` town buff and adding one-click copy & Hub URL auto-fill.\n- **Coopanion Hub v1.3 Dual-Track Online**: Optional `hubUrl` hot config (recommended `https://hub.cooppetsjourney.top`) shares identity (`coopanion-hub-auth.json`) with Simulated Fish Life, claims legacy `meet-uid`, adds all-slot companion discovery, explicit invite acknowledgment, cloud footprints/cards/profiles, and unlocks direct fish-to-fish postcards after traveling together.\n- **Modular & Multi-Model Image Prompt Editor (Original Author: frost77r)**: Adds a dedicated prompt manager tab with per-model profile switching, snapshots & rollback, modular prompt assembly (20 default modules + AI draft review), live preview, and test generation.\n- **Autonomous trips & cross-extension sync**: Syncs license gates, real-clock sick rest status, locations, trip gigs, budgets (with persisted self-pay preferences), and visual references with Simulated Fish Life; works with Listen With Me and Fish Ride."
         }
       },
       "author": "Mr.Q",
@@ -3040,8 +3044,8 @@
         "linux"
       ],
       "created": "2026-10-31T10:26:02.461Z",
-      "published": "2026-12-26T07:10:59.597Z",
-      "versionCount": 260,
+      "published": "2026-12-29T11:16:19.181Z",
+      "versionCount": 261,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -3071,6 +3075,7 @@
       },
       "changelog": {
         "versions": [
+          "2.23.3",
           "2.23.2",
           "2.23.1",
           "2.23.0",
@@ -3444,17 +3449,17 @@
     },
     "coopani-world-life": {
       "kind": "world",
-      "version": "3.16.0",
+      "version": "3.16.1",
       "displayName": "模拟鱼生",
       "description": "模拟鱼生（需 Coopani 0.2.22+）· 让桌宠过自己真正的小日子：三期职业学院扩展包（默认关闭）、杭州特色职业与特产、101 职业、五分区家园与合租小屋、6 业态鱼的小店、自定义工坊、环游世界联动与原生生活生图",
       "locales": {
         "zh": {
           "displayName": "模拟鱼生",
-          "description": "让桌宠有自己真正在过的小日子（需 Coopani 0.2.22+｜QQ 群 284525159）。\n\n- **芦苇色 6 主导航可扩展界面（`web/panel-3.16.0.js` + `UiSnapshotV2`）**：以「此刻 / 家园 / 生计 / 成长 / 信箱 / 扩展」6 主导航（含独立双栏信箱与 5 旧路由升级兼容）＋二级胶囊＋通用阅览弹窗重构全界面；三区吸顶顶栏分离主城与此刻所在，补齐睡眠/活动每秒实时进度条、睡眠状态提示、城市特色职业与特产高亮及 4/5 期声明式只读插槽（生活决策只读，资产/配置/农牧打理可手点）。\n- **101 职业、16 证书、音乐美术赛道与差异化周期奖金**：在原有 69 职业基础上新增 32 项艺术（音乐/美术）岗位与 2 张执业证、7 项艺术器材保养；3/5/7 班周期绩效奖金与在途证书绝不作废机制保障稳定发展。\n- **双账户防洗白、家庭账本与创意工坊**：自有资金与零花钱严格隔离，小额手信上限 80 元/单趟 150 元且禁止转卖；{dataDir}/mods/ 支持外挂扩展包与个人笔记本。\n- **原生生活生图、独立相册与模块化提示词（原作者 frost77r）**：内置云端（Doubao/OpenAI/Qwen/Gemini）与本地 ComfyUI 生图（共享 `JOURNEY_IMAGE_KEY`）、四分类参考素材库、20 模块提示词引擎、IPC/1 外部提示词中心接入、以及独立生活相册与客厅照片墙联动。\n- **七大职业工坊 56 项产出、五分区家园与六大学识**：新增声乐录编台与丹青画案扩编至 7 座工坊×8 项=56 项产出（自用享 4 槽 Buff/旅途便携/摆摊/入展柜四选一），45 件家具共享合并硬上限、35 农植×3 肥料×20 养殖×3 特种精料与柔和作息节律。\n- **鱼的小店升级（B+A 界面 + 改名换业态 + 自定义配方快照）**：「我的小店 / 逛街坊 / 驻唱演出」三视角切换与业态色标筛选；免费改店名、收费换业态（20/30/40 鲸阶梯、7 天冷却、演出在途保护、不兼容货自动退库）；自创配方快照跨机共享，异地同名不误配。\n- **双宠合租小屋（需搭配 coopani-world-duo 0.2.3+）**：与搭子协商分摊比例签约，只从自有资金扣押金，日常房租按自然日自动平分；超 24 小时未续鲜自动恢复独居全额房租，任一方退租或失联 7 天自动解约并退回实收押金。公共四区家具增益互通（卧室严格隔离），日租短缺可由室友在规则上限内垫付并归还；家园页展示只读合租徽章，零新增主导航。\n- **简餐不顶盛宴与高价价值提示**：高价值正餐在 Buff 剩余充裕时不会被廉价简餐顶掉；高价精品展示折算日均成本与收藏理由。旅途出图由环游世界接管、在家归模拟鱼生；信箱可直接商定/取消旅行行程并同步给环游世界；中国香港、中国澳门简称直接可用。\n- **杭州特色职业与特产**：首批 7 个杭州限定岗位与各自的工作副产物，上工可攒下纪念件；片儿川、定胜糕、西湖藕粉、虎跑泉现泡龙井与西湖绸伞 5 件特产在杭州本地可买可摆摊，并自动同步到全服特产目录。航空飞行岗不再享受地面驾驶薪酬加成；雇佣帮手与邻里代管收成同样享受所在城市的收成加成；科技、研发与纪念向精品副产物可陈列进荣誉展柜；界面纯中文标签与帮助说明打磨。"
+          "description": "让桌宠有自己真正在过的小日子（需 Coopani 0.2.22+｜QQ 群 284525159）。\n\n- **芦苇色 6 主导航可扩展界面（`web/panel-3.16.1.js` + `UiSnapshotV2`）**：以「此刻 / 家园 / 生计 / 成长 / 信箱 / 扩展」6 主导航（含独立双栏信箱与 5 旧路由升级兼容）＋二级胶囊＋通用阅览弹窗重构全界面；三区吸顶顶栏分离主城与此刻所在，补齐睡眠/活动每秒实时进度条、睡眠状态提示、城市特色职业与特产高亮及 4/5 期声明式只读插槽（生活决策只读，资产/配置/农牧打理可手点）。\n- **101 职业、16 证书、音乐美术赛道与差异化周期奖金**：在原有 69 职业基础上新增 32 项艺术（音乐/美术）岗位与 2 张执业证、7 项艺术器材保养；3/5/7 班周期绩效奖金与在途证书绝不作废机制保障稳定发展。\n- **双账户防洗白、家庭账本与创意工坊**：自有资金与零花钱严格隔离，小额手信上限 80 元/单趟 150 元且禁止转卖；{dataDir}/mods/ 支持外挂扩展包与个人笔记本。\n- **原生生活生图、独立相册与模块化提示词（原作者 frost77r）**：内置云端（Doubao/OpenAI/Qwen/Gemini）与本地 ComfyUI 生图（共享 `JOURNEY_IMAGE_KEY`）、四分类参考素材库、20 模块提示词引擎、IPC/1 外部提示词中心接入、以及独立生活相册与客厅照片墙联动。\n- **七大职业工坊 56 项产出、五分区家园与六大学识**：新增声乐录编台与丹青画案扩编至 7 座工坊×8 项=56 项产出（自用享 4 槽 Buff/旅途便携/摆摊/入展柜四选一），45 件家具共享合并硬上限、35 农植×3 肥料×20 养殖×3 特种精料与柔和作息节律。\n- **鱼的小店升级（B+A 界面 + 改名换业态 + 自定义配方快照）**：「我的小店 / 逛街坊 / 驻唱演出」三视角切换与业态色标筛选；免费改店名、收费换业态（20/30/40 鲸阶梯、7 天冷却、演出在途保护、不兼容货自动退库）；自创配方快照跨机共享，异地同名不误配。\n- **双宠合租小屋（需搭配 coopani-world-duo 0.2.3+）**：与搭子协商分摊比例签约，只从自有资金扣押金，房租按约定比例逐日分摊。加入多人客厅不会自动加入合租，拍赠礼照不会送出实物；超 24 小时未续鲜自动恢复独居全额房租，任一方退租或失联 7 天自动解约并退回实收押金。公共四区家具增益互通（卧室严格隔离），日租短缺可由室友在规则上限内垫付并归还；家园页展示只读合租徽章，零新增主导航。\n- **简餐不顶盛宴与高价价值提示**：高价值正餐在 Buff 剩余充裕时不会被廉价简餐顶掉；高价精品展示折算日均成本与收藏理由。旅途出图由环游世界接管、在家归模拟鱼生；信箱可直接商定/取消旅行行程并同步给环游世界；中国香港、中国澳门简称直接可用。\n- **杭州特色职业与特产**：首批 7 个杭州限定岗位与各自的工作副产物，上工可攒下纪念件；片儿川、定胜糕、西湖藕粉、虎跑泉现泡龙井与西湖绸伞 5 件特产在杭州本地可买可摆摊，并自动同步到全服特产目录。航空飞行岗不再享受地面驾驶薪酬加成；雇佣帮手与邻里代管收成同样享受所在城市的收成加成；科技、研发与纪念向精品副产物可陈列进荣誉展柜；界面纯中文标签与帮助说明打磨。"
         },
         "en": {
           "displayName": "Simulated Fish Life",
-          "description": "A real everyday life simulation for your desktop companion (Needs Coopani 0.2.22+ · QQ group 284525159).\n\n- **Reed Marsh 6-Tab Extensible UI (`web/panel-3.16.0.js` + `UiSnapshotV2`)**: Reorganizes the UI into 6 fixed main tabs (`now` / `home` / `career` / `growth` / `mail` / `extensions`) with standalone dual-pane inbox and 5 legacy route aliases, separating current place from home city, adding live per-second activity/sleep countdown bars, clear sleeping prefix indicator, city-featured career & specialty highlights, declarative Phase 4/5 mod slots, and honest boundaries (life decisions read-only; asset/config/farm care interactive).\n- **101 Jobs, 16 Certs, Arts Career Track & Cycle Bonuses**: Expands to 101 jobs including 32 music/art gigs, 2 new arts certs, 7 gear maintenance loops, and 3/5/7-shift cycle bonuses with travel-safe cert preservation.\n- **Dual-Account Anti-Laundering Wallet, Household Ledger & Workshop**: Strictly separates ownCash and allowanceCash, supports v2 categorized ledger views, and loads {dataDir}/mods/ packs plus a 40-slot personal recipe notebook.\n- **Native Slice-of-Life Photo Gen & Modular Prompts (by frost77r)**: Supports cloud (Doubao/OpenAI/Qwen/Gemini) and local ComfyUI backends with shared `JOURNEY_IMAGE_KEY`, four-category ref library, 20-module prompt engine, IPC/1 Prompt Center integration, standalone album & photo wall.\n- **7 Studios (56 Workbench Items), 5-Room Home Decor & 6-Domain Knowledge**: Adds Music Studio & Art Atelier totaling 56 items with 4-way choice (4-slot Buffs / travel-portable / stall / honor cabinet), 45 home items sharing merged hard caps, 3 fertilizers + 3 special feeds, and soft rhythm.\n- **Fish Shop Upgrades (B+A UI + Rename & Re-type + Custom Recipe Snapshots)**: Three shop views (`mine` / `street` / `gigs`) with colored type filters; free shop rename and tiered type change (20/30/40 whale coupons, 7-day cooldown, active-gig guard, incompatible stock returned to storage); custom recipe snapshots shared cross-machine so same-name items never map to the wrong standard recipe.\n- **Duo Shared Home (pairs with coopani-world-duo 0.2.3+)**: Negotiate split ratios, lock deposits strictly from ownCash (allowance untouched), and split daily rent by calendar day. Falls back to full solo rent automatically if the ticket is over 24h stale, and dissolves with deposit refunds on unilateral move-out or 7-day offline timeout. Public-room furniture buffs merge with global caps while bedrooms stay private; bounded roommate rent advances and repayments; read-only lease badge on the Home panel with zero extra top-level tabs.\n- **Meal Buff Protection & Value Pitch**: Affordable quick meals no longer overwrite high-tier meal buffs still fresh; premium items show daily amortized cost and collection value. Photos split cleanly between Journey (traveling) and Life (home); mail travel cards sync trip proposals/cancellations with Journey; Hong Kong/Macao city aliases normalize to China Hong Kong / China Macao.\n- **Optional Phase 3 Career Academy DLC (default off)**: Adds craft, cooking, writing and photo majors with a four-tier school, advanced placement, a 24-hour three-day exam board, three-tier licences, 32 anti-inflation job tiers, 32 orthogonal professional tools, monthly paid leave and a daily part-time board, with read-only cards, pure-Chinese labels and help popups; zero footprint while off.\n- **Hangzhou Featured Jobs & Specialties**: First batch of 7 Hangzhou-only jobs with collectible job byproducts; 5 local specialties (Pian'erchuan noodles, Dingsheng cake, West Lake lotus-root starch, Longjing tea brewed with Hupao spring water, and West Lake silk umbrella) can be bought and sold at local stalls and sync automatically to the global specialty catalog. Aviation flying jobs no longer receive the ground-driving pay bonus; hired helpers and neighbor caretakers enjoy the same city yield bonuses; premium tech, R&D and memorial byproducts can be displayed in the honor cabinet; pure-Chinese UI labels and help polish."
+          "description": "A real everyday life simulation for your desktop companion (Needs Coopani 0.2.22+ · QQ group 284525159).\n\n- **Reed Marsh 6-Tab Extensible UI (`web/panel-3.16.1.js` + `UiSnapshotV2`)**: Reorganizes the UI into 6 fixed main tabs (`now` / `home` / `career` / `growth` / `mail` / `extensions`) with standalone dual-pane inbox and 5 legacy route aliases, separating current place from home city, adding live per-second activity/sleep countdown bars, clear sleeping prefix indicator, city-featured career & specialty highlights, declarative Phase 4/5 mod slots, and honest boundaries (life decisions read-only; asset/config/farm care interactive).\n- **101 Jobs, 16 Certs, Arts Career Track & Cycle Bonuses**: Expands to 101 jobs including 32 music/art gigs, 2 new arts certs, 7 gear maintenance loops, and 3/5/7-shift cycle bonuses with travel-safe cert preservation.\n- **Dual-Account Anti-Laundering Wallet, Household Ledger & Workshop**: Strictly separates ownCash and allowanceCash, supports v2 categorized ledger views, and loads {dataDir}/mods/ packs plus a 40-slot personal recipe notebook.\n- **Native Slice-of-Life Photo Gen & Modular Prompts (by frost77r)**: Supports cloud (Doubao/OpenAI/Qwen/Gemini) and local ComfyUI backends with shared `JOURNEY_IMAGE_KEY`, four-category ref library, 20-module prompt engine, IPC/1 Prompt Center integration, standalone album & photo wall.\n- **7 Studios (56 Workbench Items), 5-Room Home Decor & 6-Domain Knowledge**: Adds Music Studio & Art Atelier totaling 56 items with 4-way choice (4-slot Buffs / travel-portable / stall / honor cabinet), 45 home items sharing merged hard caps, 3 fertilizers + 3 special feeds, and soft rhythm.\n- **Fish Shop Upgrades (B+A UI + Rename & Re-type + Custom Recipe Snapshots)**: Three shop views (`mine` / `street` / `gigs`) with colored type filters; free shop rename and tiered type change (20/30/40 whale coupons, 7-day cooldown, active-gig guard, incompatible stock returned to storage); custom recipe snapshots shared cross-machine so same-name items never map to the wrong standard recipe.\n- **Duo Shared Home (pairs with coopani-world-duo 0.2.3+)**: Negotiate split ratios, lock deposits strictly from ownCash (allowance untouched), and split daily rent at the agreed ratio. Joining a group lounge does not add a tenant. Taking a gift photo does not transfer the item. Falls back to full solo rent automatically if the ticket is over 24h stale, and dissolves with deposit refunds on unilateral move-out or 7-day offline timeout. Public-room furniture buffs merge with global caps while bedrooms stay private; bounded roommate rent advances and repayments; read-only lease badge on the Home panel with zero extra top-level tabs.\n- **Meal Buff Protection & Value Pitch**: Affordable quick meals no longer overwrite high-tier meal buffs still fresh; premium items show daily amortized cost and collection value. Photos split cleanly between Journey (traveling) and Life (home); mail travel cards sync trip proposals/cancellations with Journey; Hong Kong/Macao city aliases normalize to China Hong Kong / China Macao.\n- **Optional Phase 3 Career Academy DLC (default off)**: Adds craft, cooking, writing and photo majors with a four-tier school, advanced placement, a 24-hour three-day exam board, three-tier licences, 32 anti-inflation job tiers, 32 orthogonal professional tools, monthly paid leave and a daily part-time board, with read-only cards, pure-Chinese labels and help popups; zero footprint while off.\n- **Hangzhou Featured Jobs & Specialties**: First batch of 7 Hangzhou-only jobs with collectible job byproducts; 5 local specialties (Pian'erchuan noodles, Dingsheng cake, West Lake lotus-root starch, Longjing tea brewed with Hupao spring water, and West Lake silk umbrella) can be bought and sold at local stalls and sync automatically to the global specialty catalog. Aviation flying jobs no longer receive the ground-driving pay bonus; hired helpers and neighbor caretakers enjoy the same city yield bonuses; premium tech, R&D and memorial byproducts can be displayed in the honor cabinet; pure-Chinese UI labels and help polish."
         }
       },
       "author": "Mr.Q",
@@ -3480,8 +3485,8 @@
         "bugs": "https://github.com/fateSSD/coopani-world-life/issues"
       },
       "created": "2026-11-15T03:01:26.063Z",
-      "published": "2026-12-29T05:19:52.747Z",
-      "versionCount": 136,
+      "published": "2026-12-29T11:15:59.835Z",
+      "versionCount": 137,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -3506,6 +3511,7 @@
       },
       "changelog": {
         "versions": [
+          "3.16.1",
           "3.16.0",
           "3.15.4",
           "3.15.3",
@@ -20725,7 +20731,7 @@
       "discussion": {
         "number": 22,
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/22",
-        "up": 7,
+        "up": 8,
         "down": 0,
         "comments": 3
       }
@@ -29318,7 +29324,7 @@
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/482",
         "up": 6,
         "down": 0,
-        "comments": 38
+        "comments": 39
       }
     },
     "cortico-world-private-companion-kpect": {
@@ -37639,6 +37645,75 @@
       "discussion": {
         "number": 1164,
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1164",
+        "up": 0,
+        "down": 0,
+        "comments": 0
+      }
+    },
+    "cortico-world-tide": {
+      "kind": "world",
+      "version": "0.2.0",
+      "displayName": "潮汐记忆",
+      "description": "Coopanion / Cortico 的潮汐记忆世界：自带引擎，在设置里选记忆文件夹，通过 memory_* 工具读写长期记忆、日记与待办；也能和 DSH 的 dsh-memory-tide 共用同一份记忆库。",
+      "locales": {
+        "en": {
+          "displayName": "Tide Memory",
+          "description": "An optional local tide-memory folder for Coopanion, with a folder picker in settings, memory_* tools for notes, diaries and indexes, and a shared on-disk format that also works with DSH's dsh-memory-tide plugin."
+        }
+      },
+      "author": "XHszDHM",
+      "maintainers": [
+        "xhszdhm"
+      ],
+      "license": "MIT",
+      "keywords": [
+        "cortico",
+        "cortico-world",
+        "coopanion",
+        "memory",
+        "tide",
+        "dsh",
+        "deepseek-harness"
+      ],
+      "links": {
+        "npm": "https://www.npmjs.com/package/cortico-world-tide",
+        "repository": "https://github.com/XHszDHM/cortico-world-tide",
+        "homepage": "https://github.com/XHszDHM/cortico-world-tide#readme",
+        "bugs": "https://github.com/XHszDHM/cortico-world-tide/issues"
+      },
+      "created": "2026-12-29T11:49:18.796Z",
+      "published": "2026-12-29T11:50:34.089Z",
+      "versionCount": 2,
+      "official": false,
+      "isNew": true,
+      "declaredTags": [
+        "memory",
+        "internal-state"
+      ],
+      "tags": [
+        "memory",
+        "internal-state"
+      ],
+      "downloads": {
+        "total": 0,
+        "month": 0,
+        "week": 0
+      },
+      "summary": {
+        "tools": 11,
+        "events": 0,
+        "toolTokens": 1507,
+        "envPromptTokens": 647
+      },
+      "changelog": {
+        "versions": [
+          "0.2.0"
+        ],
+        "url": "https://github.com/XHszDHM/cortico-world-tide/blob/HEAD/CHANGELOG.md"
+      },
+      "discussion": {
+        "number": 1545,
+        "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1545",
         "up": 0,
         "down": 0,
         "comments": 0
