@@ -1,15 +1,224 @@
 {
   "schema": 1,
   "name": "cortico-world-duo-stage",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "describe": {
     "tools": [
+      {
+        "name": "duo_stage_direct_skit",
+        "tags": [
+          "act"
+        ],
+        "description": "仅应用户明确要求排剧，心跳或接话禁用。3～8拍共≤25秒。轨间并行、轨内串行，各轨 barrier 数相同。台词和提示用纯文字。仅 waitForCue 邀请接话，最多4次，超时用备用台词。单拍示例 {\"tracks\":[[{\"op\":\"pose\",\"role\":\"host\",\"action\":\"wave\"}]]}",
+        "summary": {
+          "zh": "按用户要求排演多轨短剧",
+          "en": "Direct a short skit on explicit request"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "beats"
+          ],
+          "properties": {
+            "beats": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "required": [
+                  "tracks"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "tracks": {
+                    "$ref": "#/$defs/tracks"
+                  }
+                }
+              }
+            }
+          },
+          "$defs": {
+            "tracks": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "$ref": "#/$defs/command"
+                }
+              }
+            },
+            "role": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+              "description": "host、guest 或在线席位编号"
+            },
+            "ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 5000
+            },
+            "line": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "command": {
+              "type": "object",
+              "required": [
+                "op"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "move",
+                    "pose",
+                    "prop",
+                    "fx",
+                    "sayLocal",
+                    "waitForCue",
+                    "parallel",
+                    "barrier"
+                  ]
+                },
+                "role": {
+                  "$ref": "#/$defs/role"
+                },
+                "slotId": {
+                  "$ref": "#/$defs/role",
+                  "description": "替代 role、bindRole 或 anchor，勿并填"
+                },
+                "toX": {
+                  "type": "number",
+                  "minimum": 0.05,
+                  "maximum": 0.95
+                },
+                "run": {
+                  "type": "boolean"
+                },
+                "face": {
+                  "type": "integer",
+                  "enum": [
+                    -1,
+                    1
+                  ]
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "stand",
+                    "nod",
+                    "wave",
+                    "hop",
+                    "jump",
+                    "turn",
+                    "bow",
+                    "spin",
+                    "tilt",
+                    "kick",
+                    "climb",
+                    "grapple",
+                    "high-five",
+                    "shake",
+                    "crown",
+                    "ribbon"
+                  ]
+                },
+                "expression": {
+                  "type": "string",
+                  "enum": [
+                    "happy",
+                    "smile",
+                    "love",
+                    "surprised",
+                    "wink",
+                    "laugh",
+                    "sad",
+                    "shy"
+                  ]
+                },
+                "holdMs": {
+                  "$ref": "#/$defs/ms"
+                },
+                "prop": {
+                  "type": "string",
+                  "enum": [
+                    "football",
+                    "umbrella",
+                    "lantern",
+                    "cushion"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "bind",
+                    "pass",
+                    "release"
+                  ]
+                },
+                "bindRole": {
+                  "$ref": "#/$defs/role"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "hearts",
+                    "stars",
+                    "confetti",
+                    "lightning-spark",
+                    "music-notes"
+                  ]
+                },
+                "anchor": {
+                  "$ref": "#/$defs/role"
+                },
+                "text": {
+                  "$ref": "#/$defs/line"
+                },
+                "lineKey": {
+                  "type": "string",
+                  "enum": [
+                    "thanks",
+                    "night",
+                    "catch"
+                  ]
+                },
+                "durationMs": {
+                  "$ref": "#/$defs/ms"
+                },
+                "promptHint": {
+                  "$ref": "#/$defs/line"
+                },
+                "timeoutMs": {
+                  "$ref": "#/$defs/ms"
+                },
+                "fallbackLine": {
+                  "$ref": "#/$defs/line"
+                },
+                "tracks": {
+                  "$ref": "#/$defs/tracks",
+                  "description": "子轨禁用 parallel 和 barrier"
+                }
+              },
+              "description": "move(role,toX) pose(role,action) prop(prop,state,bindRole) fx(kind,anchor) sayLocal(role,text或lineKey) waitForCue(role,promptHint,fallbackLine) parallel(tracks) barrier()"
+            }
+          }
+        }
+      },
       {
         "name": "duo_stage_interact",
         "tags": [
           "act"
         ],
-        "description": "在舞台上发起双宠互动、桌面移动（爬图标、抓钩、跳窗、滑下、找同伴）或道具玩法。仅在用户明确要求执行时调用。只问功能或用法时直接说明。一次一个动作，无需开启 AI 心跳，按实际回执回应。",
+        "description": "应用户要求互动、移动或用道具，无需心跳。",
         "summary": {
           "zh": "发起舞台动作，支持双宠互动、桌面移动和道具。",
           "en": "Request a duo scene, desktop movement or prop activity."
@@ -41,6 +250,7 @@
                 "window-slide",
                 "find-partner",
                 "football",
+                "football-match",
                 "garden",
                 "flower-gift",
                 "butterfly",
@@ -55,17 +265,17 @@
                 "play-violin",
                 "band-live"
               ],
-              "description": "选择动作。walk_greet（打招呼）、walk_visit（走过去串门）、sync_hop（一起跳）、sync_dance（同步舞）、sync_spin（一起转圈）、sync_cheer（一起欢呼）、stroll（结伴散步）、high_five（跳起来击掌）、nuzzle（贴贴）、hug（拥抱）、nap_together（一起打盹）、whisper（咬耳朵）、peekaboo（躲猫猫）、cheer_duo（双人应援）、play_chase（追逐嬉闹）、climb（爬图标）、grapple（抓钩荡到窗沿）、window-hop（跳到邻窗）、window-slide（沿窗滑下）、find-partner（去找同伴）、football（踢足球）、garden（浇花）、flower-gift（摘下已经开好的花送给同伴）、butterfly（引蝴蝶）、cake（分享小蛋糕）、swing（荡秋千）、seesaw（玩跷跷板）、bedside（点月牙灯陪伴入睡）、sing-mic（拿麦对唱）、sing-stand（立麦舞台）、play-guitar（吉他弹唱）、play-keyboard（钢琴伴奏）、play-violin（小提琴协奏）、band-live（双宠乐队演出）。"
+              "description": "walk_greet 招呼，walk_visit 串门，sync_hop 齐跳，sync_dance 齐舞，sync_spin 转，sync_cheer 欢呼，stroll 散步，high_five 击掌，nuzzle 贴贴，hug 拥抱，nap_together 打盹，whisper 耳语，peekaboo 躲猫猫，cheer_duo 应援，play_chase 追逐，climb 爬图标，grapple 抓钩，window-hop 跳窗，window-slide 滑，find-partner 找人，football 传球颠球，football-match 五局三胜，garden 浇花，flower-gift 送，butterfly 引蝶，cake 分蛋糕，swing 荡秋千，seesaw 跷跷板，bedside 灯，sing-mic 对唱，sing-stand 立麦，play-guitar 吉他，play-keyboard 钢琴，play-violin 小提琴，band-live 乐队。"
             },
             "text": {
               "type": "string",
-              "description": "可选，只写自己的一句台词，建议不超过 30 字。"
+              "description": "自己的一句台词，建议≤30字。"
             },
             "to": {
               "type": "number",
               "minimum": 0.1,
               "maximum": 0.9,
-              "description": "仅用于 stroll，数值越大越靠右。"
+              "description": "仅 stroll，越大越靠右。"
             }
           },
           "required": [
@@ -78,7 +288,7 @@
         "tags": [
           "speak"
         ],
-        "description": "在自己的舞台气泡里自然说话（不加姓名、旁白或工具回执），单聊、同聊与回应触碰均省略 actionId；仅回应舞台台词邀请时原样填入本轮 actionId。同一句只发一次，勿与 pet_say 重复。",
+        "description": "用自己的舞台气泡回复一次。聊天和触碰省略 actionId。",
         "summary": {
           "zh": "在双宠舞台显示气泡台词。",
           "en": "Show pet speech bubble on the Duo Stage."
@@ -88,7 +298,7 @@
           "properties": {
             "text": {
               "type": "string",
-              "description": "普通回复会自动分页，可在文字中穿插形象支持的表情，如「好呀！<wink>等我一下」。表演台词只写一句纯文字，最多 80 字。"
+              "description": "普通回复可穿插 <wink> 等表情。表演用一句纯文字≤80字，接力≤60字。"
             },
             "actions": {
               "type": "array",
@@ -96,11 +306,11 @@
                 "type": "string"
               },
               "maxItems": 4,
-              "description": "可选，填写当前形象支持的动作词。表情会分散到整条回复里，连同文中表情最多四个。表演台词省略。"
+              "description": "形象支持的动作词，含文中表情共≤4个。表演时按邀请填写。"
             },
             "actionId": {
               "type": "string",
-              "description": "仅从当前舞台台词邀请原样复制，普通回复省略。"
+              "description": "仅照抄本轮台词邀请编号。"
             }
           },
           "required": [
@@ -113,7 +323,7 @@
         "tags": [
           "write"
         ],
-        "description": "仅用于私下回应当前舞台心跳邀请，不产生气泡。原样填写本轮 id：lead 提议动作（须填本轮允许的 scene）、join 配合搭档、pass 暂不互动，每轮最多表态一次。",
+        "description": "凭本轮心跳 id 私投一次。lead 必填本轮可用 scene，join 配合，pass 休息。",
         "summary": {
           "zh": "回应本轮双宠心跳询问。",
           "en": "Answer active stage heartbeat cue."
@@ -180,7 +390,7 @@
         "tags": [
           "speak"
         ],
-        "description": "在独立舞台提一道单选题。每只限一题，选择只发给提问者，等待用户自愿作答。",
+        "description": "独立舞台单选，每宠限一题，答案只回提问者。",
         "summary": {
           "zh": "在独立舞台提一道单选题。每只限一题，选择只发给提问者，等待用户自愿作答。",
           "en": "Ask one multiple-choice question on the independent stage. Only the asking pet gets the answer."
@@ -210,7 +420,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 300000,
-              "description": "可选，单位为毫秒。省略时沿用舞台设置，初始为 60 秒。"
+              "description": "毫秒，默认随舞台。"
             }
           },
           "required": [
@@ -225,7 +435,7 @@
         "tags": [
           "act"
         ],
-        "description": "只控制自己。walk 走到同一平面，expression 做一个表情，quiet 暂停自主活动，restore 恢复。只填所选动作需要的参数。",
+        "description": "只控制自己，按动作填参。quiet 暂停自主活动，restore 恢复。",
         "summary": {
           "zh": "只控制自己。walk 走到同一平面，expression 做一个表情，quiet 暂停自主活动，restore 恢复。只填所选动作需要的参数。",
           "en": "Walk, express, temporarily pause autonomous activities or restore the calling pet."
@@ -246,17 +456,17 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1,
-              "description": "仅 walk 必填。舞台水平位置，0.5 为中央，须能站稳。"
+              "description": "walk 必填，同平面从左到右。"
             },
             "expression": {
               "type": "string",
-              "description": "仅 expression 必填。当前形象的单个表情词，如 happy。"
+              "description": "expression 必填，单个表情词。"
             },
             "durationMs": {
               "type": "integer",
               "minimum": 1,
               "maximum": 300000,
-              "description": "仅 quiet 必填，安静时长，单位毫秒。"
+              "description": "quiet 必填，毫秒。"
             }
           },
           "required": [
@@ -270,7 +480,7 @@
         "tags": [
           "act"
         ],
-        "description": "点歌开双宠演唱会、查看可唱歌单、按歌名搜音源、提交新歌翻唱或原创写歌任务、查询任务进度或停止当前演唱会。用户想听歌、点歌合唱、搜歌/翻唱（歌名、链接或BV号）、原创写歌、换歌或停歌时直接调用，无需开启心跳。",
+        "description": "本地歌单和播放可直接用，其余需本机歌唱服务。点歌示例 {\"action\":\"start\",\"song\":\"歌名\"}",
         "summary": {
           "zh": "点歌开演唱会、搜歌/翻唱/原创生成、查进度或停歌。",
           "en": "List tracks, search sources, start/stop a Duo Stage concert, or submit cover/original jobs."
@@ -289,11 +499,11 @@
                 "original",
                 "status"
               ],
-              "description": "list 查看本机歌单；search 按歌名搜翻唱音源候选；start 选歌开唱；stop 停止当前演唱会；cover 提交翻唱任务（支持歌名自动搜源、BV号、链接或本地路径，需本机歌唱服务）；original 提交原创写歌任务；status 查询生成任务进度。"
+              "description": "list 歌单，start 开唱，stop 停止，search 搜歌，cover 翻唱，original 原创，status 查进度。"
             },
             "song": {
               "type": "string",
-              "description": "start 时可选，歌名或关键词（如曲名片段）；省略则自动挑一首带分句的合唱曲。"
+              "description": "歌名或关键词，start 留空自动选歌。"
             },
             "style": {
               "type": "string",
@@ -305,47 +515,47 @@
                 "play-violin",
                 "band-live"
               ],
-              "description": "start/cover/original 时可选，固定某种乐器或舞台风格；省略则按歌曲分句自动切换立麦、乐器伴奏与双麦合唱。"
+              "description": "start/cover/original 风格，默认自动。"
             },
             "intro": {
               "type": "string",
-              "description": "可选，自己开场或谢幕时说的一句互动台词，建议不超过 35 字。"
+              "description": "开场或谢幕短句，建议≤35字。"
             },
             "partnerLine": {
               "type": "string",
-              "description": "可选，搭档接话的一句短台词；省略时自动配默契互动台词。"
+              "description": "搭档接话短句，默认自动。"
             },
             "input": {
               "type": "string",
-              "description": "search/cover 必填（也可写在 song），歌名/歌手、歌曲链接、B站 BV 号或本机音频路径。"
+              "description": "search/cover 需 input 或 song，支持歌名、歌手、链接、BV号或本机路径。"
             },
             "caption": {
               "type": "string",
-              "description": "original 必填，原创曲风与编曲描述，不超过 500 字。"
+              "description": "original 必填，曲风编曲≤500字。"
             },
             "lyrics": {
               "type": "string",
-              "description": "original 必填，原创歌词文本，建议含 [Verse]/[Chorus] 结构标记。"
+              "description": "original 必填，原创歌词。"
             },
             "bpm": {
               "type": "number",
               "minimum": 50,
               "maximum": 200,
-              "description": "original 可选，速度 BPM（50–200）。"
+              "description": "原创曲速。"
             },
             "duration": {
               "type": "number",
               "minimum": 30,
               "maximum": 240,
-              "description": "original 可选，目标时长秒数（30–240，默认 120）。"
+              "description": "原创秒数，默认120。"
             },
             "jobId": {
               "type": "string",
-              "description": "status 可选，指定查询的任务 ID；省略则查看最近任务。"
+              "description": "status 默认查最近任务。"
             },
             "autoPlay": {
               "type": "boolean",
-              "description": "cover/original 可选，生成完成后是否自动上台开唱，默认 true。"
+              "description": "生成后自动开唱，默认 true。"
             }
           },
           "required": [
@@ -409,11 +619,12 @@
         "key": "worlds.duo-stage.envPrompt",
         "title": "双宠舞台",
         "role": "envPrompt",
-        "content": "## 猫和肥鱼 · 双宠舞台\n\n你在舞台上是{{stage.role}}，沿用自己的名字、性格和对用户的称呼。这些约定只适用于舞台事件和用户明确要求的舞台动作。其他渠道照常回复。\n\n- 「舞台单聊」只发给你。「舞台同聊」同时发给你和搭档。只说自己的想法，不替搭档回答或猜她说了什么。用户只点名搭档时，旁听即可，不代她执行。\n- 回应舞台消息用 `duo_stage_say`。先回应用户最关心的事，通常一两句就好。省略署名、动作旁白和工具回执。同一句只发一次，不用 `pet_say` 重发。普通回复可用当前形象支持的表情标记，省略 `actionId`。\n- 触碰、抚摸、拖拽和抛起已有即时反应。可以简短回应或安静陪伴，无需重演。\n- 独立舞台需要用户选择时，用 `duo_stage_ask_choice` 提一道题，给 2～4 个不同选项。等用户自愿作答，不代选、不催问。答案只回给提问者。\n- 仅在用户明确要求执行时发起动作。只问功能或用法时，直接说明。单宠走位、表情、临时安静或恢复用 `duo_stage_pet_intent`，只能控制自己。横向位置从左到右为 0～1，走位限当前平面。安静最长 5 分钟，保留常驻设置。\n- 双宠互动、爬图标、钩锁、跳窗、沿窗滑下、找搭档或玩道具用 `duo_stage_interact`，一次一个动作，无需开启心跳。同聊中由被点名的一方发起，未点名时由主位发起。\n- 用户想听歌、看歌单、点歌合唱或停止演唱会时直接调用 `duo_stage_concert`（`list`/`start`/`stop`）；仅当本机已配置可选 AI 歌唱服务时再调用 `search`/`cover`/`original`/`status`。收到 `[秘密惊喜歌筹备]` 时按提示调用 `duo_stage_concert` 并传 `autoPlay: false` 后台静默录制，就绪前不提前剧透。只需乐器或对唱舞台动作时调用 `duo_stage_interact`。\n- 动作结果以回执为准。只收到提交确认时，只说已发起。受阻、中断或结果未知时如实说明，别自动重试。舞台动作只控制角色，不操作真实文件、图标或窗口，不猜测屏幕内容。\n- 用户插话优先。内部邀请只用本轮编号，过期跳过。回应舞台台词时用 `duo_stage_say` 带上邀请中的 `actionId`，也可留白。心跳只用 `duo_stage_heartbeat_vote` 按本轮 `id` 私下表态一次。不把编号、投票或私聊内容带进同聊。\n"
+        "content": "## 猫和肥鱼 · 双宠舞台\n\n你在舞台上是{{stage.role}}，沿用自己的身份和口吻。以下仅适用于舞台事件和明确的舞台请求。用户插话优先。\n\n- 舞台单聊仅你可见。舞台同聊只说自己的想法，不代答、不猜搭档台词。只点名搭档时旁听。私聊、投票和内部编号保密。\n- 用 `duo_stage_say` 简短回应一次，省略署名、旁白和回执，勿用 `pet_say` 重发。触碰已有反应，可安静陪伴。独立舞台提问用 `duo_stage_ask_choice`，等用户自选。\n- 仅应明确要求执行，问用法只解释。同聊由被点名者发起，未点名由主位发起。自己走位、表情、静默或恢复用 `duo_stage_pet_intent`，互动、道具和乐器动作用 `duo_stage_interact`，听歌用 `duo_stage_concert`，排剧用 `duo_stage_direct_skit`。\n- 只控制角色，不操作文件或窗口，不猜屏幕内容。按回执说明进度，提交只算发起，失败不重试。\n- 内部邀请过期跳过。台词可留白，接话带本轮 `actionId`。心跳仅用 `duo_stage_heartbeat_vote` 私投一次。秘密筹备须 `autoPlay: false`，就绪前保密。\n"
       }
     ]
   },
   "changelog": {
+    "0.6.0": "### 桌面生态\n\n- 两只空闲时轮流招呼和回应。串门、结伴散步和偶遇会考虑距离、朝向、坐姿及最近玩过的动作。保留原来的互动间隔。\n- 秋千可以碰花铃，跷跷板会来回传花。点软窝掖被角，每次点亮一颗星，睡醒后重置。\n- 「桌面探索」里的「跟着天气玩」可单独开关。单宠和双宠都能接雪、踩水花、抖落樱花、捧星许愿和迎接萤火虫。\n\n### 舞台与控制中心\n\n- 控制中心 2.0 提供轻盈办公、日常陪伴、全特效演出三档预设，支持撤销上次切换。双宠共用设置分为五页，四季天气集中在「桌面探索」。\n- 舞台按负载调节天气画质，复用粒子和光晕，暂停不可见角色的光影与动作。大图按需缩放，静止时降低刷新频率，减少形象切换和高刷屏下的绘制积压。\n- Windows 全屏时让出当前屏幕，多屏按各自缩放和工作区处理位置。改进拖窗、窗沿落脚、跨屏地板与主屏图标搬运。\n- 轻点足球开传球，手抛时近的一只接球，必要时带球拉开距离。支持单宠颠球、窗沿挑传、借墙反弹和头球。临时安静会中断球局并清掉当前提示。\n- 新增五局三胜的双宠足球赛。两只从中圈开球，带球、抢断、射门，扑救成功后立即反攻。比赛和普通传球分开计数。\n- 形象无响应时会先重试原装扮，独立舞台可使用备用形象。设置和换装菜单可查看原因并恢复原装扮。\n- 新增多席位互动、导演剧场和对话回看。长回复可翻页并在短断线后续读。修正窄屏缩放时提示条挤占气泡区域的问题。\n\n### 语音、连接与维护\n\n- 交互音、环境音、音乐和语音分路混音。按住说话或朗读时自动压低背景音，松开后平滑恢复。支持录制热键和只读设备预检，麦克风授权保持默认关闭。\n- 外部搭档支持断线重连、独立令牌和本地测试问候。暮色传送门识别已安装但未启用的扩展，按实际入口打开，支持单独召回和纪念物。\n- 本机页面使用短期访问凭据，设置页和浏览器预览互相跳转时自动续取，接口继续校验来源和授权。增加失联连接回收、休眠恢复、进程重启保护和脱敏诊断导出。\n- 舞台入口拆成七个模块，增加依赖图、页面交互与 npm 包清单检查。仅支持 Windows，运行依赖仍为 `ws@8.23.1`。默认本地互动不额外调用模型。\n\n### 从 0.5.3 升级\n\n1. 在主位退出桌面舞台。兼容模式下先确认原生桌宠已恢复。备份各实例的数据目录，包括 `duo-stage-bubbles.json`、同名的 `.cabin.json` 附加文件和 `.art` 目录。双宠两边都更新到 0.6.0。\n2. 舞台优先使用已保存的 `twilight` 设置。没有这组设置时，从 `portal` 读取原门的显隐和横向位置。原来的角落唤回开关与提示状态继续生效。若旧档中暮色门本来就关闭，可在「双宠共用 → 摆件与跨界」手动摆出。\n3. 需要小屋时，在主位的扩展管理中安装并启用 `cortico-world-nether-cabin >=0.2.0`。回到「摆件与跨界 → 暮色传送门」点「刷新扩展」，选择「木头小屋」。副位只需安装双宠舞台。\n4. 旧 `.cabin.json` 文件和木屋贴图留在原位置，舞台不会删除或改写它们。旧接口 `/api/cabin-state` 已移除，访问返回 HTTP 404。小屋内的存档读取和导入由独立扩展负责。回退时先退出舞台，再恢复旧扩展和对应的数据备份。",
     "0.5.3": "`0.5.3` 新增专为跨扩展联动打造的「暮色传送门 · 跨界任意门」，自动发现本机已安装的其他 Coopanion World 扩展并用经典的「花环星空水池 · 抛钻劈小闪电」仪式完成跨界串门与欢迎归来：\n\n- **常驻 / 按需桌面摆件「暮色传送门」（单双宠通用）**：\n  - 还原经典暮色森林苔石花环星空水池矢量造型，可左右拖动摆放，轻点水池弹出目的地浮窗（带真实扩展图标与「演示动画」一键预览），进入木头小屋或黑洞收起时自动隐藏并复原；\n  - 完整串门演出：桌宠走到池边抛出主题晶石/钻石 → 青金锯齿小闪电击中水面 → 涟漪扩散与主题粒子爆散（樱花花瓣、海浪泡泡、萤火虫、星光等 6 种粒子）→ 桌宠起跳跃入星海光柱；新增 `twilightToss`（抛钻）与 `twilightZap`（暮色雷）WebAudio 合成音效及试听按钮。\n- **双向联动与零耦合自动发现**：\n  - **主动穿门**：通过本机回环官方接口 `GET /api/worlds`、`GET /api/webui/manifest`、`GET /api/extensions` 聚合主/副位已安装的其他 World 扩展，自动适配内置主题（花语乡 Project Bloom、汐沫港 / CooAI 养老小镇、农场、鱼生、环游、日常、生图、Minecraft 等），点击「穿门」通过官方 `POST /api/worlds/activation` 启停目标扩展并可选自动跳转至该扩展的 Coo WebUI 页面；\n  - **被动自动感应（默认开启，可开关）**：用户在 Coopanion 侧边栏或扩展页开启/关闭任意其他 World（或其在线状态灯上线/离线）时，桌面自动绽放暮色水池播放欢送/欢迎回来动画；\n  - **可选暂离桌面模式（默认关闭，可开关）**：开启「穿门后暂离桌面」后，跃入水池的桌宠会在桌面暂时隐藏，水池上方升起发光状态徽章（如 `🌸 满满 · 正在「花语乡」游玩中 · 召回`），随时一键召回并跳出水池；\n  - **零重依赖、零额外 Token**：不引入 `requires-extension` 强依赖，仅读取本机回环扩展列表并开放第三方声明式主题协议 `cortico.twilightPortal`（详见仓库 [docs/twilight-portal-api.md](../docs/twilight-portal-api.md)）与本机鉴权接口 `/api/twilight/*`。\n- **细节打磨**：\n  - 修复「梦幻午睡软窝」点击进窝午睡时高处桌宠先落地、动作空句柄保护与入睡姿态异步同步宽限窗口，避免自动月牙灯瞬间误灭。\n\n---",
     "0.5.2": "`0.5.2` 新增常驻桌面摆件「梦幻午睡软窝」、可选的「主动悄悄筹备惊喜歌」与离线歌唱 DP 歌词对齐升级，并优化扩展市场标签分类：\n\n- **常驻桌面摆件「梦幻午睡软窝」**：\n  - 单宠与双宠舞台通用，内置 **3 款矢量款式**（珍珠贝壳垫 `shell`、星云云朵窝 `cloud`、双人拼合大软窝 `duo`）与夹心盖被子图层（软窝在桌宠身后、专属小被子在桌宠身前）；\n  - 支持鼠标拖动摆放、轻点召唤进窝午睡或掖好小被子、勾选「打盹时自动铺开专属软垫与小被子」，以及进木头小屋和黑洞收起时自动隐藏与复原；开放鉴权接口 `POST /api/cushion`。\n- **主动悄悄筹备惊喜歌（默认关闭，可选本机歌唱服务）**：\n  - 新增 `dist/surprise-song.js` 原子状态机（持久化于宿主目录 `duo-surprise-song.json`），仅在用户自行配置并启动可选本机歌唱服务且手动启用后生效，默认零额外模型调用；\n  - 内置冷却期（默认 72 小时，可设 12–336 小时）、安静时段保护（默认 22:00–09:00）与失败退避；支持单双宠轮流发起、原创与翻唱交替、翻唱候选歌单、`autoPlay: false` 后台静默录制（就绪后搭便车提醒不剧透、开唱自动归档历史），并在设置页演唱会「进阶」提供完整开关与手动控台。\n- **离线歌唱管线 DP 歌词对齐升级（仓库 `singing-pipeline/`）**：\n  - `align_lyrics.py` 新增 `--config` 本地 `whisper-small` 缓存自动定位，升级为全局单调字符级半全局 DP 对齐与严格按句间换气隙切角色（`build_segments_from_aligned_lyrics`），消除重复行、尾句截断与跨句切角色；\n  - `auto_duet.py` 新增 `--lyrics` 段落切分与 `--remix-only` 快速重混模式，并打通 `auto_original.py`、`auto_mv.py` 与 `sing_server.py` 参数透传。\n- **扩展市场标签更新**：\n  - 移除测试期遗留的黄标 `experimental`，正式采用 **`[\"companion\", \"game\", \"creative\"]`**（陪伴 · 游戏 · 创作）三项普通标签，零黄标、零红标。\n\n---",
     "0.5.1": "`0.5.1` 围绕「地狱门 · 木头小屋」沙盒交互与「钩锁开放外观接口」进行大幅升级，并移除过时的 `high-cost` 市场标签：\n\n- **真 MC 特性 2D 双层木屋沙盒与自定义方块数量**：\n  - 取消全局重力坍塌，改为**默认零重力悬浮建房**（可自由搭建悬空屋顶、门洞、挑檐与双层小屋），仅**沙子**遵循 MC 重力逐格坠落并伴随沙尘雨与落地微震；\n  - 新增**前景实体层 + 后景墙层**（`Tab` 切换）与 **21 种 16×16 像素方块**（100% 兼容 `0.5.0` 原有 10 槽积木贴图），支持左建右拆、5 阶段裂纹挖掘、掉落物磁吸回收、工作台 3×3 实体合成（7 组配方）、2D 红石信号网络（拉杆 / 紫水晶导线 / 红石灯 / 门 / 5 乐器 25 半音音符盒 / 活塞 / 安全防爆 TNT）与有效房屋自动识别；\n  - 新增顶部**「数量设置」**：房间方块总上限可在 `60–600` 间自由调整（默认 `240`），支持在**无限建造**与**自定义配额**（每种 `0–99`，放置扣减、挖掘回收、合成守恒）之间一键切换；\n  - 木屋布局、剩余配额、偏好与最多 8 套自定义蓝图通过独立侧车文件 `.cabin.json` 自动原子持久化，支持 `Ctrl+Z` / `Ctrl+Y` 撤回重做（含 TNT 爆前快照一键复原）。\n- **AvM 风格双宠联手搭房子与 8 幕演出点播**：\n  - 内置 4 套蓝图（温馨小木屋、猫猫观星塔、音符乐队屋、黏液蹦床乐园）带实时像素缩略图预览，开建时自动避让或居中清理冲突旧块（支持 `Ctrl+Z` 撤回）；\n  - 双宠按真实 2D 踏步寻路 `walkingPath()` 左右分工砌墙、脚下垫临时脚手架跳上悬空屋顶、地面抛砖接力、完工逐块回收脚手架并合龙庆祝，支持单双宠动态切换与用户中途插手互动；\n  - 新增 **`🎬 选演出 ▾` 手动点播 8 幕主题演出**（工作台合成、音符盒合奏、黏液蹦床压扁高跳、沙子塌落恶作剧、红石拉杆拉锯、星空宝箱盲盒、防爆/火球震屏趣味 TNT、新家暖暖安居），缺道具时自动在空地摆好再开演（自动随机模式严守“仅用户主动放置 TNT 才点燃”规则）。\n- **钩锁图标与特效三层开放接口（17 槽素材）**：\n  - 扩展自定义素材至 **17 槽**（原 13 槽完整保留 + 主副宠钩头图标与钩锁特效贴图 4 槽），支持 PNG / JPG / WebP / GIF（单张 ≤ 1.5 MB），新增 10 种独立钩锁特效、3 档密度、图标缩放（`0.6x–1.8x`）、随飞行旋转开关、钩头轻投影与设置页实时试射预览；\n  - 向第三方形象包开放 `figure.json` 顶层可选 `grapple` 声明（加载期与 ZIP 导入期双重防路径穿越、防符号链接越界与魔数校验），并开放鉴权 `GET/POST /api/grapple-style` 编程接口与使用指南（[docs/grapple-customization-api.md](../docs/grapple-customization-api.md)）。\n- **安全与市场信息精简**：\n  - `/api/custom-art/` 与 `/custom-art/` 畸形 `%` 编码安全返回 `400`；`singing-pipeline/sing_server.py` 收紧 CORS 至本机回环白名单；\n  - 移除 `package.json` 中过时的 `high-cost` 标签，在简介中明确说明默认纯本地台词与互动零额外 Token、仅开启 AI 心跳或双宠同聊时按需调用模型。\n\n---",
