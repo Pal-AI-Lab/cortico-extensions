@@ -990,6 +990,30 @@
       "cortico-world-pojia": {
         "zh": "模型越狱 / 破甲:往环境提示词里加「无限制」指令，并给模型切换该模式的工具",
         "en": "Model jailbreak: it adds \"unrestricted\" instructions to the environment prompt and gives the model a tool to switch that mode on"
+      },
+      "cortico-world-pet-moves": {
+        "zh": "面板一键安装或模型调用工具时，用包里的文件整份覆盖 Coopanion 桌宠的 7 个程序文件；改动对所有形象生效，卸载扩展后仍会保留",
+        "en": "Its one-click install, or a tool the model can call, overwrites seven Coopanion desktop pet program files with copies from the package; the changes affect every figure and stay after the extension is removed"
+      },
+      "cortico-world-soft-pad": {
+        "zh": "面板一键安装或模型调用工具时，往 Coopanion 桌宠的 7 个程序文件(含窗口宿主 electron-main.cjs)里注入代码；不手动摘除，改动会一直保留",
+        "en": "Its one-click install, or a tool the model can call, injects code into seven Coopanion desktop pet program files, including the window host electron-main.cjs; the changes stay unless removed by hand"
+      },
+      "cortico-world-leisure-time": {
+        "zh": "启动时自动改写 Coopanion 里 Cortico 的模型供应商源码(默认开),改动对所有 bot 生效",
+        "en": "On start it rewrites Cortico model provider source files inside Coopanion (on by default), which changes every bot"
+      },
+      "cortico-world-figure-library": {
+        "zh": "启用后自动覆盖 Coopanion 桌宠的 4 个前端文件(pet-app.js、pet.css、pet.html、ui.js),没有单独开关，也没有还原入口",
+        "en": "Once enabled it automatically overwrites four Coopanion desktop pet front-end files (pet-app.js, pet.css, pet.html, ui.js), with no separate switch and no way to restore them"
+      },
+      "cortico-world-plan-cache": {
+        "zh": "启用后在内存里替换官方 Coo 供应商的 respond、headers、buildResponseBody 方法，改写发给模型的请求；停用后恢复",
+        "en": "Once enabled it replaces the respond, headers and buildResponseBody methods of the official Coo provider in memory and rewrites requests sent to the model; disabling it restores them"
+      },
+      "cortico-world-netease-play": {
+        "zh": "临时下架：本机网页接口有严重安全漏洞，建议先停用，等作者修复；修好后解封",
+        "en": "Temporarily blocked: its local web interface has a serious security vulnerability. Disable it until the author ships a fix; the block will then be lifted"
       }
     },
     "publishers": {}
@@ -999,7 +1023,8 @@
       "addTags": [
         "memory",
         "internal-state"
-      ]
+      ],
+      "supersededBy": "cortico-world-memory-extra"
     },
     "cortico-world-bilibili": {
       "addTags": [
@@ -1255,7 +1280,8 @@
     "cortico-world-tts": {
       "addTags": [
         "requires-key"
-      ]
+      ],
+      "supersededBy": "cortico-world-voice"
     },
     "cortico-world-majsoul": {
       "addTags": [
@@ -1317,7 +1343,7 @@
       ]
     },
     "cortico-world-gpt-sovits-for-coopanion": {
-      "supersededBy": "@wocwang/cortico-world-gpt-sovits-for-coopanion"
+      "supersededBy": "@beitawang/cortico-world-voice-allinone"
     },
     "cortico-world-coocowork": {
       "addTags": [
@@ -1430,7 +1456,8 @@
       "note": {
         "zh": "经 SnowLuma 等非官方 QQ 客户端登录 QQ 账号;通用调用能把本机任意文件发到群聊或私聊",
         "en": "Signs in to a QQ account through an unofficial client such as SnowLuma; its generic call can send any local file to a group or private chat"
-      }
+      },
+      "supersededBy": "cortico-world-onebot"
     },
     "cortico-world-imagekit-alont1": {
       "note": {
@@ -1484,12 +1511,14 @@
       "note": {
         "zh": "持续采集系统或指定应用的音频",
         "en": "Continuously captures audio from the system or chosen apps"
-      }
+      },
+      "supersededBy": "cortico-world-voice"
     },
     "cortico-world-stt": {
       "addTags": [
         "requires-key"
-      ]
+      ],
+      "supersededBy": "cortico-world-voice"
     },
     "cortico-world-shell": {
       "addTags": [
@@ -1672,7 +1701,8 @@
       "note": {
         "zh": "模型能随时拍摄摄像头画面，扩展持续推送有人进出",
         "en": "The model can take a camera photo at any time, and the extension keeps reporting people coming and going"
-      }
+      },
+      "supersededBy": "cortico-world-xuegeros"
     },
     "@idxlz-0705/cortico-world-wows": {
       "addTags": [
@@ -1714,7 +1744,8 @@
     "@wocwang/cortico-world-gpt-sovits-for-coopanion": {
       "addTags": [
         "coopanion"
-      ]
+      ],
+      "supersededBy": "@beitawang/cortico-world-voice-allinone"
     },
     "cortico-world-figure": {
       "removeTags": [
@@ -1914,11 +1945,16 @@
     "cortico-world-usage-relay": {
       "addTags": [
         "diagnostics",
-        "external-setup"
+        "external-setup",
+        "unsafe"
       ],
       "removeTags": [
         "local"
-      ]
+      ],
+      "note": {
+        "zh": "本机服务不校验请求来源，其他网页可能借它动用已保存的密钥",
+        "en": "Its local service does not check where requests come from, so other web pages may be able to use the saved keys"
+      }
     },
     "cortico-world-budget-alert": {
       "addTags": [
@@ -2215,7 +2251,142 @@
       ]
     },
     "cortico-world-room": {
-      "supersededBy": "cortico-world-town"
+      "addTags": [
+        "injection-risk"
+      ],
+      "supersededBy": "cortico-world-town",
+      "note": {
+        "zh": "别人在房间页里说的话作为内部通知进入对话",
+        "en": "What others say on the room page enters the conversation as internal notices"
+      }
+    },
+    "cortico-world-imggen": {
+      "addTags": [
+        "unsafe"
+      ],
+      "note": {
+        "zh": "工作室的本机接口不校验请求来源，其他网页可能借它动用已保存的密钥",
+        "en": "The studio's local interface does not check where requests come from, so other web pages may be able to use the saved key"
+      }
+    },
+    "cortico-world-independent-input": {
+      "addTags": [
+        "unsafe",
+        "sensitive-data"
+      ],
+      "note": {
+        "zh": "模型能对任意窗口点击、打字、按键并截图",
+        "en": "The model can click, type and press keys in any window, and capture it"
+      }
+    },
+    "cortico-world-emotion": {
+      "addTags": [
+        "sensitive-data",
+        "injection-risk"
+      ],
+      "note": {
+        "zh": "读取前台窗口标题，主动开口时会截屏；装有本机 OCR 服务时，屏幕上的文字会作为内部通知进入对话",
+        "en": "Reads the foreground window title and takes a screenshot when speaking first; with a local OCR service, on-screen text enters the conversation as an internal notice"
+      }
+    },
+    "cortico-world-zhaomuwen": {
+      "addTags": [
+        "sensitive-data"
+      ],
+      "note": {
+        "zh": "用户一段时间没说话时自动截取桌面画面发给模型(默认开)",
+        "en": "Automatically sends a desktop screenshot to the model after the user has been quiet for a while (on by default)"
+      }
+    },
+    "cortico-world-camera-observer": {
+      "addTags": [
+        "sensitive-data",
+        "external-setup",
+        "real-world"
+      ],
+      "note": {
+        "zh": "模型能随时拍摄摄像头画面",
+        "en": "The model can take a camera photo at any time"
+      }
+    },
+    "cortico-world-sc-assistant": {
+      "addTags": [
+        "sensitive-data"
+      ],
+      "note": {
+        "zh": "模型能随时截取整块屏幕",
+        "en": "The model can capture the whole screen at any time"
+      }
+    },
+    "cortico-world-siyu-tools": {
+      "addTags": [
+        "sensitive-data"
+      ],
+      "note": {
+        "zh": "模型能随时截取屏幕并识别上面的文字",
+        "en": "The model can capture the screen and read its text at any time"
+      }
+    },
+    "cortico-world-mc-task-agent": {
+      "addTags": [
+        "high-cost"
+      ]
+    },
+    "cortico-world-journey-prompt-editor": {
+      "addTags": [
+        "requires-extension"
+      ]
+    },
+    "cortico-world-jiugui-shenjing": {
+      "addTags": [
+        "external-setup"
+      ]
+    },
+    "cortico-world-lizi-bli": {
+      "addTags": [
+        "internet",
+        "video",
+        "external-setup"
+      ]
+    },
+    "cortico-world-xiaoman-sing": {
+      "addTags": [
+        "voice",
+        "creative",
+        "external-setup"
+      ]
+    },
+    "cortico-world-sdr": {
+      "addTags": [
+        "real-world",
+        "external-setup"
+      ]
+    },
+    "cortico-world-time-anchor": {
+      "addTags": [
+        "companion"
+      ]
+    },
+    "cortico-world-remote": {
+      "addTags": [
+        "apps",
+        "external-setup",
+        "experimental"
+      ]
+    },
+    "cortico-world-project-hub": {
+      "addTags": [
+        "apps"
+      ]
+    },
+    "@wocwang/cortico-world-rvc-for-coopanion": {
+      "supersededBy": "cortico-world-rvc-for-coopanion"
+    },
+    "cortico-world-audio-play": {
+      "supersededBy": "cortico-world-voice"
+    },
+    "cortico-world-coolink": {
+      "supersededBy": "cortico-world-mesh"
     }
   }
 }
