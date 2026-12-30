@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "name": "cortico-world-step4-advisory",
+  "version": "4.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "step4_advise",
+        "description": "Read-only. brief + stats, route + events, measure + metrics.",
+        "parameters": {
+          "$defs": {
+            "n": {
+              "type": "number",
+              "minimum": 0
+            },
+            "s": {
+              "type": "object",
+              "properties": {
+                "stream": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "build": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "stream",
+                "model",
+                "unit",
+                "build"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "supplied",
+                "trace",
+                "estimate",
+                "synthetic",
+                "model",
+                "unknown"
+              ]
+            }
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "string",
+              "enum": [
+                "brief",
+                "route",
+                "measure"
+              ]
+            },
+            "stats": {
+              "type": "object",
+              "required": [
+                "summary",
+                "repairLoop",
+                "waste"
+              ],
+              "properties": {
+                "summary": {
+                  "type": "object",
+                  "properties": {
+                    "totalCalls": {
+                      "$ref": "#/$defs/n"
+                    },
+                    "realFailedCalls": {
+                      "$ref": "#/$defs/n"
+                    }
+                  },
+                  "required": [
+                    "totalCalls",
+                    "realFailedCalls"
+                  ]
+                },
+                "repairLoop": {
+                  "type": "object",
+                  "properties": {
+                    "callsInLoops": {
+                      "$ref": "#/$defs/n"
+                    }
+                  },
+                  "required": [
+                    "callsInLoops"
+                  ]
+                },
+                "waste": {
+                  "type": "object",
+                  "properties": {
+                    "duplicateCalls": {
+                      "$ref": "#/$defs/n"
+                    },
+                    "emptyTail0bCount": {
+                      "$ref": "#/$defs/n"
+                    }
+                  },
+                  "required": [
+                    "duplicateCalls",
+                    "emptyTail0bCount"
+                  ]
+                },
+                "source": {
+                  "$ref": "#/$defs/source"
+                }
+              }
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string"
+                  },
+                  "receipt": {
+                    "type": [
+                      "string",
+                      "object"
+                    ]
+                  },
+                  "phase": {
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "ok": {
+                    "type": "boolean"
+                  },
+                  "failed": {
+                    "type": "boolean"
+                  },
+                  "cancelled": {
+                    "type": "boolean"
+                  },
+                  "empty": {
+                    "type": "boolean"
+                  },
+                  "running": {
+                    "type": "boolean"
+                  },
+                  "duplicate": {
+                    "type": "boolean"
+                  },
+                  "sameVersion": {
+                    "type": "boolean"
+                  },
+                  "error": {
+                    "type": "string",
+                    "enum": [
+                      "edit-mismatch",
+                      "arg-error",
+                      "probe",
+                      "precheck",
+                      "syntax",
+                      "dependency",
+                      "cwd",
+                      "timeout",
+                      "python",
+                      "hard-error",
+                      "other"
+                    ]
+                  }
+                }
+              }
+            },
+            "metrics": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "taskId",
+                "digest",
+                "topic",
+                "baseCalls",
+                "baseHits",
+                "baseFailures",
+                "calls",
+                "hits",
+                "failures",
+                "hours"
+              ],
+              "properties": {
+                "taskId": {
+                  "type": "string"
+                },
+                "digest": {
+                  "type": "string"
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "baseCalls": {
+                  "$ref": "#/$defs/n"
+                },
+                "baseHits": {
+                  "$ref": "#/$defs/n"
+                },
+                "baseFailures": {
+                  "$ref": "#/$defs/n"
+                },
+                "calls": {
+                  "$ref": "#/$defs/n"
+                },
+                "hours": {
+                  "$ref": "#/$defs/n"
+                },
+                "hits": {
+                  "$ref": "#/$defs/n"
+                },
+                "failures": {
+                  "$ref": "#/$defs/n"
+                },
+                "minCalls": {
+                  "$ref": "#/$defs/n"
+                },
+                "minHours": {
+                  "$ref": "#/$defs/n"
+                },
+                "minFloor": {
+                  "$ref": "#/$defs/n"
+                },
+                "source": {
+                  "$ref": "#/$defs/source"
+                },
+                "overlap": {
+                  "type": "boolean"
+                },
+                "policy": {
+                  "type": "string",
+                  "enum": [
+                    "either",
+                    "both"
+                  ]
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "stream": {
+                      "type": "string"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    },
+                    "build": {
+                      "type": "string"
+                    },
+                    "baseBuild": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "stream",
+                    "model",
+                    "unit",
+                    "build",
+                    "baseBuild"
+                  ]
+                },
+                "baseScope": {
+                  "$ref": "#/$defs/s"
+                },
+                "sampleScope": {
+                  "$ref": "#/$defs/s"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "只读统计、回执分类与同范围变更评估。",
+          "en": "Read-only Step 4 change review."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "step4.started",
+        "description": {
+          "zh": "Step 4 只读建议 World 已挂载（单一 step4_advise 合口，含脱敏与样本下限守卫）。",
+          "en": "Step 4 read-only advisory World mounted (unified step4_advise with redaction and floor guards)."
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.step4.envPrompt",
+        "title": "Step 4 · Advisory",
+        "role": "envPrompt",
+        "content": "Step 4 read-only. Use step4_advise with brief (stats), route (events), or measure (metrics). For review supply trace counts, overlap=false and matching scope/baseScope/sampleScope. Check referenceWindow.comparable. Advice never applies changes.\n"
+      }
+    ]
+  },
+  "changelog": {
+    "4.1.0": "- The API 6 World and `cortico-self-evo/review` now share a synchronous, typed `reviewStep4` implementation. Use `cortico-world-step4-advisory/review` in an application without mounting a World.\n- Preserve the tool schema, scope checks, local floors and historical ESM helpers. The separate Step 4/5 World retains its descriptive output.\n- Register the `diagnostics` market tag and verify the bundled Step 4/5 notices when checking the package.",
+    "4.0.0": "- Step 4 retains the standalone API 6 World, one read-only tool, startup event and named ESM helpers. Startup records no longer wake a model.\n- Compare baseline and trial within the same stream, model and counting unit. Verify each declared build and mark missing provenance, overlap, estimates and unscoped legacy records explicitly. The reference uses 1,000 calls or 24 unrounded hours. Local floors and stricter host policies still apply.\n- Enable `requireScope` to keep legacy inputs in observation. Unknown metric fields, missing identifiers and mismatched operation payloads fail validation.\n- Rank candidate counters and distinguish pending, refused, failed and unconfirmed device results. Routing hints remain advisory.\n- Expand the schema for both sample identities and required counters. Validate generated metadata before packing and retain the notices for adapted Step 4/5 code.",
+    "0.2.0-beta.4": "- Recorded the component licensing baseline and contribution terms.",
+    "0.2.0-beta.3": "- **Razor slim (3 → 1 tool)**: merged `step4_brief`, `step4_route`, and `step4_measure` into a single read-only tool `step4_advise` (`op: \"brief\" | \"route\" | \"measure\"`, 4 top-level parameters), keeping all pure JS exports (`buildBriefFromStats`, `routeAdvice`, `evaluateMeasure`, etc.) intact for direct ESM imports.\n- **Schema & prompt compaction**: trimmed redundant field descriptions while preserving nested JSON Schemas, `minimum: 0`, and the fixed 9-value `error` enum; slimmed `src/ENV_PROMPT.md` from 613 B to 236 B.\n- **Strict op dispatch**: `step4_advise` throws clear `TypeError` when `op` is unsupported or its matching payload (`stats` / `events` / `metrics`) is missing.\n- **Security parity**: retained all W-840 P1 guards (`CATEGORY_CODES` redaction + `Object.hasOwn`, signal/partial-step failure precedence, non-`workspace_run` explicit success guard, `minFloor` + raise-only threshold overrides + `lowVolume`, and `envPromptVars()`).",
+    "0.2.0-beta.2": "- **Security & Redaction (`step4_route`)**: mapped `events[].error` strictly into fixed `CATEGORY_CODES` (`probe`, `precheck`, `syntax`, `dependency`, `cwd`, `timeout`, `python`, `hard-error`, `other`) so raw error strings or objects are never echoed, and hardened `ROUTE_ADVICE` lookup with `Object.hasOwn` against prototype keys (`constructor`, `toString`, `__proto__`).\n- **Fix (receipt-header failure precedence)**: expanded `isFailedReceipt()` to recognize signal exits (`RUN exit=SIGKILL`, `RUN exit=SIGTERM`, etc.) and partial step failures (`RUN steps a/b ok, k failed`), ensuring terminal failure headers override `ok: true` / `failed: false` flags.\n- **Fix (non-`workspace_run` explicit success)**: cleared keyword false positives on non-`workspace_run` tools (`workspace_read`, `workspace_search`, etc.) when `ok: true` or `failed: false` is present without a failure header.\n- **Fix (`step4_measure` floor & override direction)**: added configurable `minFloor` (default `30`) for both `calls` and `baseCalls`, prevented tool arguments from lowering deployment `minCalls`/`minHours`/`minFloor` thresholds, added `lowVolume: calls < minCalls` to outputs, and added `preflight` config validation.\n- **Schema & Cortico `0.3.0` Docs**: added full nested JSON Schemas (`stats`, `events`, `minimum: 0`, `error` enum) in `src/index.mjs` and `describe.json`, implemented `envPromptVars()`, refined `src/ENV_PROMPT.md`, and updated `README.md` and `TEST_CHECKLIST.md` for Cortico `0.3.0` WebUI / `extensions` (`corepack pnpm`) installation and rollback.",
+    "0.2.0-beta.1": "- **Scope (Step 4 only)**: initial standalone read-only Step 4 advisory World (`step4_brief`, `step4_route`, `step4_measure`) with `enabled: false` by default and `step4.started` lifecycle event.\n- **Fix (receipt-aware routing & zero baseline)**: handled `RUN exit=0` / `RUN steps N/N ok` keyword false positives in `routeAdvice()` and `baseCalls === 0` (`insufficient_sample`) in `evaluateMeasure()`.\n- **Docs**: added initial `README.md` and `TEST_CHECKLIST.md` installation, feedback, and rollback documentation."
+  }
+}
