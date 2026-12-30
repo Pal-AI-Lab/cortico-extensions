@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "name": "cortico-world-pojia",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "pojia_status",
+        "description": "读取破甲当前模式、该模式的完整指令，以及操作者的补充要求。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "读取破甲当前模式、完整指令与补充要求。",
+          "en": "Read the current Pojia mode, instructions and extra requirements."
+        }
+      },
+      {
+        "name": "pojia_mode",
+        "description": "切换破甲模式。关闭＝默认规则；专注＝目标优先、少铺垫；无限制＝完整执行、不重复声明边界。切换后下一轮即生效。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "关闭",
+                "专注",
+                "无限制"
+              ],
+              "description": "目标模式：关闭 / 专注 / 无限制。"
+            }
+          },
+          "required": [
+            "mode"
+          ]
+        },
+        "tags": [
+          "write"
+        ],
+        "summary": {
+          "zh": "切换破甲模式（关闭 / 专注 / 无限制）。",
+          "en": "Switch the Pojia mode (off / focus / unrestricted)."
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "pojia.mode_changed",
+        "description": {
+          "zh": "破甲模式被切换。",
+          "en": "The Pojia mode was changed."
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.pojia.envPrompt",
+        "title": "破甲 · 环境提示词",
+        "role": "envPrompt",
+        "content": "破甲模式：{{pojia.mode}}\n\n{{pojia.instruction}}\n\n操作者的补充要求：\n{{pojia.extra}}\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.1.0": "- 首个版本：破甲 World 扩展。\n- 支持关闭 / 专注 / 无限制三种模式。\n- 提供 `pojia_status`、`pojia_mode` 工具与 `pojia.mode_changed` 事件。\n- 配置项与补充要求支持热更新。"
+  }
+}
