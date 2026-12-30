@@ -2,8 +2,31 @@
   "schema": 1,
   "name": "cortico-world-private-companion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/482",
-  "total": 42,
+  "total": 45,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BP0Cn",
+      "author": "YuYinDaJiang",
+      "avatar": "https://avatars.githubusercontent.com/u/36914633?s=64&u=43d37a9b29ac64839c103ad167f7b0b1f35fccb0&v=4",
+      "body": "大佬，我是今天才接上的，我的情况应该比较特殊，之前用的是cortico-world-qqbot@0.4.2进行qq聊天的，qqbot的qqbot_send_message 有 image 字段，把 log: 句柄丢进去就行，可以让我把其他插件生成的内容通过句柄的方式发过来。新通道的 qq_send 只有 text/voice，没图片位；不过它这边还能调 OneBot 的 send_msg，但是我的ws是部署在nas的docker上的，nas的docker既读不到我本机的文件，也读不到NAS的文件，导致啥也干不了了，不知能否救一下",
+      "createdAt": "2026-12-30T19:52:49Z",
+      "replies": [
+        {
+          "id": "DC_kwDOVLPtGM4BP0EL",
+          "author": "YuYinDaJiang",
+          "avatar": "https://avatars.githubusercontent.com/u/36914633?s=64&u=43d37a9b29ac64839c103ad167f7b0b1f35fccb0&v=4",
+          "body": "主要是想问问大佬能不能加一个搞通qq-official类型的消息，这条线发的消息肥鱼不会主动识别，需要肥鱼自己调companion_remember ，这条线是通的但是感觉不能靠ai自己去记这件事",
+          "createdAt": "2026-12-30T19:57:10Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BP0Ms",
+          "author": "YuYinDaJiang",
+          "avatar": "https://avatars.githubusercontent.com/u/36914633?s=64&u=43d37a9b29ac64839c103ad167f7b0b1f35fccb0&v=4",
+          "body": "DSH那边给我整了个折中的办法让我先用着了，\n\nqq_send_image 桥接工具\ncortico-world-private-companion 中已加入：\nqq_send_image\n\n调用示例：\njson\n{\n  \"target_type\": \"private\",\n  \"target_id\": \"QQ号\",\n  \"image\": \"H:\\\\Program Files\\\\download\\\\comfyui\\\\output\\\\ComfyUI_00334_.png\",\n  \"text\": \"刚才那张图\"\n}\n内部流程：\n模型只传绝对路径\n→ Coopanion 宿主机读取文件\n→ 内存中转 base64\n→ OneBot 发送给 SnowLuma\n→ SnowLuma 从 OneBot 消息缓存/容器内处理\n→ 工具只返回“已发送图片”\nbase64 不会作为工具参数或返回值进入模型上下文。",
+          "createdAt": "2026-12-30T20:21:01Z"
+        }
+      ]
+    },
     {
       "id": "DC_kwDOVLPtGM4BPmi9",
       "author": "ylzqq",
