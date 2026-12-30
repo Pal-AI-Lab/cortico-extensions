@@ -2,8 +2,15 @@
   "schema": 1,
   "name": "cortico-world-qq-final",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/46",
-  "total": 45,
+  "total": 46,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BPxXc",
+      "author": "YuukiTanuku",
+      "avatar": "https://avatars.githubusercontent.com/u/367664555?s=64&v=4",
+      "body": "自己的鱼最近老引用错，交给DSH分析，得出以下结论：\n\n---\n\n**标题：`qq_inbox read` 批量查收时图片附件丢失与消息的对应关系，导致模型配错图、引用错消息（QQ 扩展 0.8.5）**\n\n**复现/现场**\n\n2026-12-30，群 `434399887`：\n\n- 20:06:04 牛D 发图 `#342593248`，内容是「LLM == 技师 / 本地部署 == 娶技师」的梗图。\n- 20:23:16 哥布林先知发图 `#874213841`，实际是一张高达模型板件图。\n- 20:29:18 小鲤鱼调用 `qq_inbox(action=read, conversation=group:434399887, limit=10)`，一次读回 9 条消息（19:38–20:23），其中 6 条是图片消息。\n- 20:30:37 小鲤鱼调用 `qq_send`：`reply_message_id: 874213841`，文字「本地部署=娶技师，这张谁写的，太懂了」。\n\nQQ 数据库确认实际发出的消息 `#698764634` 是 `[reply id=874213841]`，**引用 ID 和模型传入的一致，发送链路没有错位**。但 `#874213841` 是模型板件图，模型评论用的却是 `#342593248` 的“技师”梗图内容，引用卡片与文字完全对不上。\n\n**根因**\n\n这次 `qq_inbox read` 的返回里，`context.blobs` 只有一个附件：\n\n```\nhandle: log:69f448aed83fb4da5f89.jpg\nname: qq-image-1\nfallbackText: [图片第 1 部分，按从上到下顺序]\n```\n\n该图片的实际来源是 **20:06:04 牛D 的 #342593248**，不是最后一条图片消息 #874213841。\n\n而 `src/world.ts` 的批量查收逻辑是：\n\n```ts\nconst body = events.map((e) => JSON.stringify({ type: e.type, at: e.ts, conversation: e.senderKey, meta: e.meta, text: e.text })).join('\\n');\nconst blobs = events.flatMap((e) => e.blobs ?? []);\nreturn { text: ..., ...(blobs.length ? { blobs } : {}) };\n```\n\n问题：\n\n1. 所有消息的附件被 `flatMap` 到同一个顶层 `blobs` 数组；消息正文里只有 `[图片]`，没有 `platformMessageId ↔ blob` 的绑定。\n2. 回执正文里 `[blob log:...] [图片第 1 部分，按从上到下顺序]` 只统一附在所有消息和结束标记之后，看不出属于哪条消息。\n3. 本次 9 条消息里 6 条带图，最终只返回 1 个 blob（其它静态图片处理失败时也没有在对应消息上标注“图片未附/下载失败”）。\n4. 模型把唯一可见的图片当成了最后一条图片消息 #874213841 的画面，于是用“技师”图的文案去引用了模型板件图。后来用户指出引用错，模型只查文字历史（看不到图），还坚持“引用没错”。\n\n**建议修复**\n\n- 按事件分别输出附件：把每条消息自己的 blob handle 写在该消息文本里（如 `[图片附件 log:...]`），或给 JSON 消息项增加 `blobHandles` 字段。\n- 不能只返回一个全局 `blobs` 数组让模型猜归属。\n- 静态图片下载/解码失败时也必须在对应消息上明确标出，并带 `platformMessageId`。\n- 加回归测试：一次 `read` 里含多条图片消息（其中部分下载失败）时，每条消息的文本/句柄必须能唯一对应回自己的 `platformMessageId`。\n\n**影响**：所有用 `qq_inbox read` 批量读图的场景；这次是“引用了正确编号，但模型把别的图当成这条消息的内容”，表现成引用错消息。",
+      "createdAt": "2026-12-30T13:11:18Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BPB3T",
       "author": "yangleigpt030729-lab",
