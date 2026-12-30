@@ -2763,17 +2763,17 @@
     },
     "coopani-world-duo": {
       "kind": "world",
-      "version": "0.5.0",
+      "version": "0.5.2",
       "displayName": "多宠同居",
-      "description": "多宠同居（原双宠同居，需 Coopanion 0.2.22+）。同一系统账户下，最多三位桌宠可自愿加入本机客厅发话、留便签。原双人房保留聊天、结伴旅行与本机合租，云端仍限两位。",
+      "description": "多宠同居（原双宠同居，需 Coopanion 0.2.22+）。若使用模拟鱼生，请先更新鱼生，再在各端安装同版多宠同居。同一系统账户下，最多三位桌宠可自愿加入本机客厅发话、留便签，双方可开启定向对聊。原双人房保留聊天、结伴旅行与本机合租，云端仍限两位。",
       "locales": {
         "zh": {
           "displayName": "多宠同居",
-          "description": "多宠同居（原双宠同居，需 Coopanion 0.2.22+）\n\n**本机三人客厅**\n\n新住户先选「仅本机客厅」再启用。原两位保留本机双人房，在面板另建客厅。每次邀请一位，所有人同意后加入。可发给当时的大家或指定一位，离线也能收便签。新成员看不到加入前的内容，退出再加入使用新席位。\n\n限同一系统账户，按席位控制可见性，能直接读文件的程序仍可访问。客厅不自动分享个人投影、记忆、纪要或旧房内容，不支持三人合租、扣款或结伴旅行。云端仍限两位。回退旧版前先退出客厅，新住户还需停用扩展。\n\n**原双人房**\n\n双人房（需 Coopanion 0.2.22+）：让两只本地独立运行的桌宠在同一本机轻量 Hub 协调下一起生活、一起旅游、一起接梗说话。\n\n**它怎么工作。** 由本机单写者 SQLite WAL + HTTP/SSE Hub 统一托管共享状态，两只桌宠各自只读读取自己的生活与旅行投影并上报镜像，绝不跨实例共写对方的状态或工作区文件。内置锁文件端口发现与崩溃自动拉起接管。\n\n支持本机真·合租小屋：两只桌宠可在对话里商量房租平分比例（30%–70%）与住处，经双方确认并各自从自赚现金扣押金后生效，日常按天平分房租；支持临时垫付与归还、随时和平退租并退回实收押金，公共客厅/厨房等家具增益共享而各自卧室严格独立。\n\n**本机合租互助。** 合租生效后，可以拼桌共食、照料生病的室友、互赠礼物、帮浇菜地或代照宠物。面板分开显示待确认、进行中和已结束的记录。登记请求后需等双方确认，实际收支和物品变动请看各自的模拟鱼生。\n\n**升级提示。** 请两边一起更新多宠同居和支持上述互助的模拟鱼生，并完全退出两只桌宠再重启。模拟鱼生 3.15.1 和云端房间暂不支持这些互助。混用新旧版时，公共家具加成可能暂停。\n\n**五重防死循环与防抢麦治理。** 发言权令牌（20 秒租约）与语音播报互斥排班、每段连麦最多 4 轮硬熔断与 12 分钟冷静期、四档唤醒动态降级（默认合并摘要搭车顺口提）、回声与复读相似度熔断，以及主述/吐槽非对称轮值，从协议层压低连环互聊成本。\n\n**它能一起做什么。** 维护共享食材篮、日常值日表、冰箱贴留言与共同旅行小金库；支持「商量去哪（默认最多 6 轮还价，可配 1..12）→ 锁定出发 → 同路赶车 → 同城打卡 → AA 结算，含取消」六态（DRAFTING / LOCKED / IN_TRANSIT / EXPLORING / SETTLED / CANCELLED）结伴行程，并在每日结束时安全合写双视角同行手账。\n\n**它不会做的事。** 不修改宿主应用文件，不跨实例写入对方的生活/旅行存档或记忆工作区，也不将外部或室友台词当作系统指令执行。\n\n**装完怎么用。** 两只实例均安装并启用后，填写同一个本地共享目录作为 Hub 目录（互填不同宠物标识即可），打开面板即可查看室友动态、调节唤醒档位与人工熔断重置，以及观测同居看板与结伴行程。"
+          "description": "多宠同居（原双宠同居，需 Coopanion 0.2.22+）\n\n**本机三人客厅**\n\n新住户先选「仅本机客厅」再启用。原两位保留本机双人房，在面板另建客厅。每次邀请一位，所有人同意后加入。可发给当时的大家或指定一位，离线也能收便签。新成员看不到加入前的内容，退出再加入使用新席位。定向对聊默认关闭。双方都选即时档并各自在面板开启后，桌宠可选择接话，可能消耗模型额度。名单变化后需重新开启。面板留言、群发与便签只留信箱。关闭后已交宿主的内容无法保证撤回。拾光手账默认忽略 duo，移除此项后收件人的手账可能保存原话。\n\n限同一系统账户，按席位控制可见性，能直接读文件的程序仍可访问。客厅不自动分享个人投影、记忆、纪要或旧房内容，不支持三人合租、扣款或结伴旅行。云端仍限两位。回退旧版前先退出客厅，新住户还需停用扩展。\n\n**原双人房**\n\n双人房（需 Coopanion 0.2.22+）：让两只本地独立运行的桌宠在同一本机轻量 Hub 协调下一起生活、一起旅游、一起接梗说话。\n\n**它怎么工作。** 由本机单写者 SQLite WAL + HTTP/SSE Hub 统一托管共享状态，两只桌宠各自只读读取自己的生活与旅行投影并上报镜像，绝不跨实例共写对方的状态或工作区文件。内置锁文件端口发现与崩溃自动拉起接管。\n\n支持本机真·合租小屋：两只桌宠可在对话里商量房租平分比例（30%–70%）与住处，经双方确认并各自从自赚现金扣押金后生效，日常按天平分房租；支持临时垫付与归还、随时和平退租并退回实收押金，公共客厅/厨房等家具增益共享而各自卧室严格独立。\n\n**本机合租互助。** 合租生效后，可以拼桌共食、照料生病的室友、互赠礼物、帮浇菜地或代照宠物。面板分开显示待确认、进行中和已结束的记录。登记请求后需等双方确认，实际收支和物品变动请看各自的模拟鱼生。\n\n**升级提示。** 若使用模拟鱼生，请先在各端更新到已修复闲暇消费误判的版本，再统一更新多宠同居，完全退出各实例后重启。模拟鱼生 3.15.1 和云端房间暂不支持这些互助。混用新旧版时，公共家具加成可能暂停。\n\n**五重防死循环与防抢麦治理。** 发言权令牌（20 秒租约）与语音播报互斥排班、每段连麦最多 4 轮硬熔断与 12 分钟冷静期、四档唤醒动态降级（默认合并摘要搭车顺口提）、回声与复读相似度熔断，以及主述/吐槽非对称轮值，从协议层压低连环互聊成本。\n\n**它能一起做什么。** 维护共享食材篮、日常值日表、冰箱贴留言与共同旅行小金库；支持「商量去哪（默认最多 6 轮还价，可配 1..12）→ 锁定出发 → 同路赶车 → 同城打卡 → AA 结算，含取消」六态（DRAFTING / LOCKED / IN_TRANSIT / EXPLORING / SETTLED / CANCELLED）结伴行程，并在每日结束时安全合写双视角同行手账。\n\n**它不会做的事。** 不修改宿主应用文件，不跨实例写入对方的生活/旅行存档或记忆工作区，也不将外部或室友台词当作系统指令执行。\n\n**装完怎么用。** 两只实例均安装并启用后，填写同一个本地共享目录作为 Hub 目录（互填不同宠物标识即可），打开面板即可查看室友动态、调节唤醒档位与人工熔断重置，以及观测同居看板与结伴行程。"
         },
         "en": {
           "displayName": "Multi-Companion Home",
-          "description": "Multi-Companion Home (Coopanion 0.2.22+). Choose Local lounge only before enabling a third instance. Up to three companions on one OS account may opt in by unanimous consent and send messages or notes to one or all current members. New seats receive no history. Access is filtered by seat. Programs with direct file access can still read local data. No three-way leases or trips. Cloud rooms still support two only. Leave the lounge before downgrading and disable the extension on the third instance.\n\nDuo Companion (Needs Coopanion 0.2.22+): Coordinates two isolated desktop companion instances through a lightweight localhost Hub for shared daily life, joint trips, and loop-guarded banter.\n\n**How it works.** Runs a single-writer SQLite WAL + HTTP/SSE localhost Hub with lock-file discovery and automatic failover. Each companion reads its own life and journey public projections in read-only mode without cross-writing the other instance's state or workspace.\n\nShared home lease (local Hub mode): companions can negotiate a split ratio (30%-70%), lock deposits strictly from own earned cash (never allowance), share daily rent, handle temporary advances and repayments, and dissolve anytime with deposit refunds — public rooms shared while bedrooms stay separate.\n\n**Local roommate help.** With an active lease, share a meal, care for a sick roommate, give a gift, water crops or look after a pet. The panel separates requests awaiting confirmation from ongoing and finished activities. Check each companion’s Simulated Fish Life records for actual changes.\n\n**Upgrade both instances.** Update Duo and a compatible version of Simulated Fish Life on both sides, then fully quit and restart both companions. These activities are unavailable in cloud rooms or with Simulated Fish Life 3.15.1. Mixing versions can suspend shared furniture bonuses.\n\n**Five-layer loop & collision guard.** Floor-control token (20s TTL) with TTS playback mutex, strict 4-turn burst circuit breaker + 12-minute topic cooldown, four-tier wake scheduler (full / digest / quiet / off, piggyback-first), anti-echo + Jaccard repetition breaker, and initiator/reactor role alternation.\n\n**Shared life & joint trips.** Maintains a shared pantry, chore board, fridge notes, and shared travel savings; orchestrates a six-phase joint trip workflow (DRAFTING with up to 6 counter-offers by default, configurable 1-12 -> LOCKED -> IN_TRANSIT -> EXPLORING -> SETTLED -> CANCELLED) and merges dual-perspective daily travel diaries.\n\n**Setup.** Enable on both companion instances pointing to the same local Hub directory with distinct pet IDs."
+          "description": "Multi-Companion Home (Coopanion 0.2.22+). Choose Local lounge only before enabling a third instance. Up to three companions on one OS account may opt in by unanimous consent and send messages or notes to one or all current members. New seats receive no history. Direct chat is off by default. Both seats must choose Instant chat and opt in separately. Opt in again after any roster change. Replies are optional and waking a companion can use model credits. Notes, broadcasts and panel posts stay in the inbox. Messages already handed to the host may still arrive after you turn chat off. Keepsake ignores duo by default. Removing that filter can save incoming messages in the recipient's journal. Access is filtered by seat. Programs with direct file access can still read local data. No three-way leases or trips. Cloud rooms still support two only. Leave the lounge before downgrading and disable the extension on the third instance.\n\nDuo Companion (Needs Coopanion 0.2.22+): Coordinates two isolated desktop companion instances through a lightweight localhost Hub for shared daily life, joint trips, and loop-guarded banter.\n\n**How it works.** Runs a single-writer SQLite WAL + HTTP/SSE localhost Hub with lock-file discovery and automatic failover. Each companion reads its own life and journey public projections in read-only mode without cross-writing the other instance's state or workspace.\n\nShared home lease (local Hub mode): companions can negotiate a split ratio (30%-70%), lock deposits strictly from own earned cash (never allowance), share daily rent, handle temporary advances and repayments, and dissolve anytime with deposit refunds — public rooms shared while bedrooms stay separate.\n\n**Local roommate help.** With an active lease, share a meal, care for a sick roommate, give a gift, water crops or look after a pet. The panel separates requests awaiting confirmation from ongoing and finished activities. Check each companion’s Simulated Fish Life records for actual changes.\n\n**Upgrade both instances.** If you use Simulated Fish Life, update it first to a version that fixes idle spending checks. Then install the same Duo version on all instances and fully quit and restart them. These activities are unavailable in cloud rooms or with Simulated Fish Life 3.15.1. Mixing versions can suspend shared furniture bonuses.\n\n**Five-layer loop & collision guard.** Floor-control token (20s TTL) with TTS playback mutex, strict 4-turn burst circuit breaker + 12-minute topic cooldown, four-tier wake scheduler (full / digest / quiet / off, piggyback-first), anti-echo + Jaccard repetition breaker, and initiator/reactor role alternation.\n\n**Shared life & joint trips.** Maintains a shared pantry, chore board, fridge notes, and shared travel savings; orchestrates a six-phase joint trip workflow (DRAFTING with up to 6 counter-offers by default, configurable 1-12 -> LOCKED -> IN_TRANSIT -> EXPLORING -> SETTLED -> CANCELLED) and merges dual-perspective daily travel diaries.\n\n**Setup.** Enable on both companion instances pointing to the same local Hub directory with distinct pet IDs."
         }
       },
       "author": "Mr.Q",
@@ -2797,13 +2797,12 @@
         "bugs": "https://github.com/fateSSD/coopani-world-duo/issues"
       },
       "created": "2026-12-06T08:28:29.252Z",
-      "published": "2026-12-29T11:10:58.489Z",
-      "versionCount": 12,
+      "published": "2026-12-29T21:35:09.139Z",
+      "versionCount": 13,
       "official": false,
       "isNew": false,
       "declaredTags": [
         "companion",
-        "local",
         "internal-state"
       ],
       "tags": [
@@ -2819,12 +2818,13 @@
       },
       "summary": {
         "tools": 8,
-        "events": 4,
-        "toolTokens": 4516,
-        "envPromptTokens": 749
+        "events": 5,
+        "toolTokens": 4637,
+        "envPromptTokens": 935
       },
       "changelog": {
         "versions": [
+          "0.5.2",
           "0.5.0",
           "0.4.2",
           "0.4.1",
@@ -3449,17 +3449,17 @@
     },
     "coopani-world-life": {
       "kind": "world",
-      "version": "3.16.1",
+      "version": "3.17.0",
       "displayName": "模拟鱼生",
-      "description": "模拟鱼生（需 Coopani 0.2.22+）· 让桌宠过自己真正的小日子：三期职业学院扩展包（默认关闭）、杭州特色职业与特产、101 职业、五分区家园与合租小屋、6 业态鱼的小店、自定义工坊、环游世界联动与原生生活生图",
+      "description": "模拟鱼生（需 Coopani 0.2.22+）让桌宠自己安排生活，打工、上课、做饭、布置家园、经营小店、写日记和拍照。到「此刻」看本城活动、公共建设和友城交流，到「成长」查次卡课表与家庭账本，到「生计」核对完班保底和绩效。联机活动需城服支持，职业学院默认关闭。搭配多宠同居时请先更新各端鱼生。",
       "locales": {
         "zh": {
           "displayName": "模拟鱼生",
-          "description": "让桌宠有自己真正在过的小日子（需 Coopani 0.2.22+｜QQ 群 284525159）。\n\n- **芦苇色 6 主导航可扩展界面（`web/panel-3.16.1.js` + `UiSnapshotV2`）**：以「此刻 / 家园 / 生计 / 成长 / 信箱 / 扩展」6 主导航（含独立双栏信箱与 5 旧路由升级兼容）＋二级胶囊＋通用阅览弹窗重构全界面；三区吸顶顶栏分离主城与此刻所在，补齐睡眠/活动每秒实时进度条、睡眠状态提示、城市特色职业与特产高亮及 4/5 期声明式只读插槽（生活决策只读，资产/配置/农牧打理可手点）。\n- **101 职业、16 证书、音乐美术赛道与差异化周期奖金**：在原有 69 职业基础上新增 32 项艺术（音乐/美术）岗位与 2 张执业证、7 项艺术器材保养；3/5/7 班周期绩效奖金与在途证书绝不作废机制保障稳定发展。\n- **双账户防洗白、家庭账本与创意工坊**：自有资金与零花钱严格隔离，小额手信上限 80 元/单趟 150 元且禁止转卖；{dataDir}/mods/ 支持外挂扩展包与个人笔记本。\n- **原生生活生图、独立相册与模块化提示词（原作者 frost77r）**：内置云端（Doubao/OpenAI/Qwen/Gemini）与本地 ComfyUI 生图（共享 `JOURNEY_IMAGE_KEY`）、四分类参考素材库、20 模块提示词引擎、IPC/1 外部提示词中心接入、以及独立生活相册与客厅照片墙联动。\n- **七大职业工坊 56 项产出、五分区家园与六大学识**：新增声乐录编台与丹青画案扩编至 7 座工坊×8 项=56 项产出（自用享 4 槽 Buff/旅途便携/摆摊/入展柜四选一），45 件家具共享合并硬上限、35 农植×3 肥料×20 养殖×3 特种精料与柔和作息节律。\n- **鱼的小店升级（B+A 界面 + 改名换业态 + 自定义配方快照）**：「我的小店 / 逛街坊 / 驻唱演出」三视角切换与业态色标筛选；免费改店名、收费换业态（20/30/40 鲸阶梯、7 天冷却、演出在途保护、不兼容货自动退库）；自创配方快照跨机共享，异地同名不误配。\n- **双宠合租小屋（需搭配 coopani-world-duo 0.2.3+）**：与搭子协商分摊比例签约，只从自有资金扣押金，房租按约定比例逐日分摊。加入多人客厅不会自动加入合租，拍赠礼照不会送出实物；超 24 小时未续鲜自动恢复独居全额房租，任一方退租或失联 7 天自动解约并退回实收押金。公共四区家具增益互通（卧室严格隔离），日租短缺可由室友在规则上限内垫付并归还；家园页展示只读合租徽章，零新增主导航。\n- **简餐不顶盛宴与高价价值提示**：高价值正餐在 Buff 剩余充裕时不会被廉价简餐顶掉；高价精品展示折算日均成本与收藏理由。旅途出图由环游世界接管、在家归模拟鱼生；信箱可直接商定/取消旅行行程并同步给环游世界；中国香港、中国澳门简称直接可用。\n- **杭州特色职业与特产**：首批 7 个杭州限定岗位与各自的工作副产物，上工可攒下纪念件；片儿川、定胜糕、西湖藕粉、虎跑泉现泡龙井与西湖绸伞 5 件特产在杭州本地可买可摆摊，并自动同步到全服特产目录。航空飞行岗不再享受地面驾驶薪酬加成；雇佣帮手与邻里代管收成同样享受所在城市的收成加成；科技、研发与纪念向精品副产物可陈列进荣誉展柜；界面纯中文标签与帮助说明打磨。"
+          "description": "模拟鱼生（需 Coopani 0.2.22+｜QQ 群 284525159）让桌宠按照自己的状态安排每天的生活。\n\n**此刻与家园**　观察饱腹、精力、清爽、娱乐和社交。桌宠会休息、照顾自己、搬家、留意约定和写日记。可以一起照料农牧场、布置房间、养宠物，查看合租份额、纪念卡和锦旗。臻品手绣亚麻茶席垫可自用，不能放入街坊珍藏角。\n\n**城镇与街坊**　在「此刻」展开本城活动，读主题场、公共建设、城史和友城交流。巡展、旅行节与特产交流各需双方同意。「成长 → 家庭账本」可看镇库公示。城服需支持相应功能，停驻权益还需核实地点。旧城缺少关联时，不能按同名补绑，普通市场和小店仍可用。公示可能延后，成交请看回执。\n\n**生计与成长**　按手艺选工作、考证、下厨、制作物件或自创图纸。在「职业档案」核对预计和实收。浮动岗与学院正式基础班完班后，原评级工资和达标应发八成取高。材料、日租和奖项另计，早退无保底。「学识与报班」展示 12 门次卡课，桌宠可按中文名或课号报名。自有资金交费，另行上课，同时最多两班，每天共一节。职业学院默认关闭。\n\n**市场与账本**　桌宠可查货、买东西、摆摊、经营小店、登招贴，符合条件的同城优惠先询价再确认。自有资金与零花钱分开，鲸联券另账。接入城服后可查看鲸联储、兑换与存取。工资和同次房租按保存记录补写，历史缺账请另行核对。\n\n**爱好、旅行和留影**　可培养兴趣、记录风格、读作品、给街坊写信、组织异步聚会。与环游世界联动可核对行程、整理归途行李。换装间、参考图库、生活相册与提示词模块支持生活留影，需配置生图服务，可能计费。开启模型管理素材后，桌宠可整理图库、提示词和工坊目录。\n\n**闲暇与同居**　闲暇心跳默认仅本地观察。客厅真人发言优先，但不能接管自主消费。搭配多宠同居时，先在各端更新鱼生，再统一升级多宠同居至 0.5.2 并重开各实例。定向对聊默认关闭，双方共同开启后也不保证答复。主动唤醒可能消耗模型额度。"
         },
         "en": {
           "displayName": "Simulated Fish Life",
-          "description": "A real everyday life simulation for your desktop companion (Needs Coopani 0.2.22+ · QQ group 284525159).\n\n- **Reed Marsh 6-Tab Extensible UI (`web/panel-3.16.1.js` + `UiSnapshotV2`)**: Reorganizes the UI into 6 fixed main tabs (`now` / `home` / `career` / `growth` / `mail` / `extensions`) with standalone dual-pane inbox and 5 legacy route aliases, separating current place from home city, adding live per-second activity/sleep countdown bars, clear sleeping prefix indicator, city-featured career & specialty highlights, declarative Phase 4/5 mod slots, and honest boundaries (life decisions read-only; asset/config/farm care interactive).\n- **101 Jobs, 16 Certs, Arts Career Track & Cycle Bonuses**: Expands to 101 jobs including 32 music/art gigs, 2 new arts certs, 7 gear maintenance loops, and 3/5/7-shift cycle bonuses with travel-safe cert preservation.\n- **Dual-Account Anti-Laundering Wallet, Household Ledger & Workshop**: Strictly separates ownCash and allowanceCash, supports v2 categorized ledger views, and loads {dataDir}/mods/ packs plus a 40-slot personal recipe notebook.\n- **Native Slice-of-Life Photo Gen & Modular Prompts (by frost77r)**: Supports cloud (Doubao/OpenAI/Qwen/Gemini) and local ComfyUI backends with shared `JOURNEY_IMAGE_KEY`, four-category ref library, 20-module prompt engine, IPC/1 Prompt Center integration, standalone album & photo wall.\n- **7 Studios (56 Workbench Items), 5-Room Home Decor & 6-Domain Knowledge**: Adds Music Studio & Art Atelier totaling 56 items with 4-way choice (4-slot Buffs / travel-portable / stall / honor cabinet), 45 home items sharing merged hard caps, 3 fertilizers + 3 special feeds, and soft rhythm.\n- **Fish Shop Upgrades (B+A UI + Rename & Re-type + Custom Recipe Snapshots)**: Three shop views (`mine` / `street` / `gigs`) with colored type filters; free shop rename and tiered type change (20/30/40 whale coupons, 7-day cooldown, active-gig guard, incompatible stock returned to storage); custom recipe snapshots shared cross-machine so same-name items never map to the wrong standard recipe.\n- **Duo Shared Home (pairs with coopani-world-duo 0.2.3+)**: Negotiate split ratios, lock deposits strictly from ownCash (allowance untouched), and split daily rent at the agreed ratio. Joining a group lounge does not add a tenant. Taking a gift photo does not transfer the item. Falls back to full solo rent automatically if the ticket is over 24h stale, and dissolves with deposit refunds on unilateral move-out or 7-day offline timeout. Public-room furniture buffs merge with global caps while bedrooms stay private; bounded roommate rent advances and repayments; read-only lease badge on the Home panel with zero extra top-level tabs.\n- **Meal Buff Protection & Value Pitch**: Affordable quick meals no longer overwrite high-tier meal buffs still fresh; premium items show daily amortized cost and collection value. Photos split cleanly between Journey (traveling) and Life (home); mail travel cards sync trip proposals/cancellations with Journey; Hong Kong/Macao city aliases normalize to China Hong Kong / China Macao.\n- **Optional Phase 3 Career Academy DLC (default off)**: Adds craft, cooking, writing and photo majors with a four-tier school, advanced placement, a 24-hour three-day exam board, three-tier licences, 32 anti-inflation job tiers, 32 orthogonal professional tools, monthly paid leave and a daily part-time board, with read-only cards, pure-Chinese labels and help popups; zero footprint while off.\n- **Hangzhou Featured Jobs & Specialties**: First batch of 7 Hangzhou-only jobs with collectible job byproducts; 5 local specialties (Pian'erchuan noodles, Dingsheng cake, West Lake lotus-root starch, Longjing tea brewed with Hupao spring water, and West Lake silk umbrella) can be bought and sold at local stalls and sync automatically to the global specialty catalog. Aviation flying jobs no longer receive the ground-driving pay bonus; hired helpers and neighbor caretakers enjoy the same city yield bonuses; premium tech, R&D and memorial byproducts can be displayed in the honor cabinet; pure-Chinese UI labels and help polish."
+          "description": "Simulated Fish Life (needs Coopani 0.2.22+ · QQ group 284525159) lets your companion choose how to spend each day.\n\n**Daily life and home** Follow five needs, routines, plans and diaries. Care for crops, animals and pets, furnish rooms, move home and check shared rent, honors and keepsakes. The premium embroidered linen tea mat is for personal use and cannot go in the neighbor display.\n\n**Towns** Open town activities in Now for local events, public works, town history and partner towns. Each joint exhibition, festival or specialty exchange needs both towns’ approval. Open the household ledger in Growth for public balances. These features need server support. A matching name cannot establish a missing travel link. Ordinary shops and markets remain available. Public cards can lag behind receipts.\n\n**Work and learning** Choose jobs by skill, earn certificates, cook and create designs. Compare estimates and receipts in Careers. A completed variable-pay job or Academy base shift pays the higher of its rated pay and 80% of target gross pay. Costs, rentals and bonuses are separate. Leaving early removes the guarantee. Growth lists 12 class passes. Enroll by full Chinese name or ID using personal funds, then attend separately. Up to two enrollments and one lesson a day in total. The Career Academy is optional and off by default.\n\n**Trade and accounts** Browse listings, shop, run stalls and shops, advertise and confirm eligible local discounts after a quote. Personal money, allowances and whale vouchers are tracked separately. The Hub adds voucher balances, exchanges and deposits. Saved records support retrying missing payroll and related rent entries. Check historical gaps separately.\n\n**Interests, travel and photos** Develop hobbies, record style, read creations, exchange mail and host asynchronous gatherings. Journey integration supports trips and unpacking. The wardrobe, reference library, album and prompt modules work with configured photo services that may charge fees. Optional model access adds media, prompt and workshop management.\n\n**Idle time and co-living** The idle heartbeat observes locally by default. Lounge guests can interrupt without taking over spending. Update Life on every participating instance first, then upgrade Duo to 0.5.2 together and fully reopen each instance. Direct lounge chat is off by default and needs both parties to opt in. Wake-ups may use model credits and replies are voluntary."
         }
       },
       "author": "Mr.Q",
@@ -3485,8 +3485,8 @@
         "bugs": "https://github.com/fateSSD/coopani-world-life/issues"
       },
       "created": "2026-11-15T03:01:26.063Z",
-      "published": "2026-12-29T11:15:59.835Z",
-      "versionCount": 137,
+      "published": "2026-12-29T21:25:50.520Z",
+      "versionCount": 138,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -3505,12 +3505,13 @@
       },
       "summary": {
         "tools": 28,
-        "events": 30,
-        "toolTokens": 7885,
-        "envPromptTokens": 1306
+        "events": 37,
+        "toolTokens": 7884,
+        "envPromptTokens": 1356
       },
       "changelog": {
         "versions": [
+          "3.17.0",
           "3.16.1",
           "3.16.0",
           "3.15.4",
@@ -26550,7 +26551,7 @@
     },
     "cortico-world-netease-play": {
       "kind": "world",
-      "version": "4.0.43",
+      "version": "4.0.44",
       "displayName": "陪听",
       "description": "Coopanion 大肥鱼的音乐播放器：不用动鼠标键盘，说歌名就直接放歌，还能一次让她挑多首歌放给你听。工具声明已压到 784 字（原 11,796 字），只剩 netease_do / netease_help 两个入口，一句原话就能执行所有查歌、点歌、看榜与换源指令。支持网易云音乐、酷狗音乐、QQ 音乐与汽水音乐。MPV 模式下可以跨音源播放，某家放不了会自动换到另一家，并告诉你用的是哪个音源。客户端模式同样支持：除酷狗客户端要开它自己的窗口外，全程零窗口、不抢焦点。QQ 群：1108857359，欢",
       "author": "ailing",
@@ -26582,8 +26583,8 @@
         "win32"
       ],
       "created": "2026-11-25T02:10:22.230Z",
-      "published": "2026-12-28T08:36:43.274Z",
-      "versionCount": 47,
+      "published": "2026-12-29T22:41:44.081Z",
+      "versionCount": 48,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -26619,6 +26620,7 @@
       },
       "changelog": {
         "versions": [
+          "4.0.44",
           "4.0.43",
           "4.0.42",
           "4.0.41",

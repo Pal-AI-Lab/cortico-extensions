@@ -1,16 +1,8 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "3.16.1",
+  "version": "3.17.0",
   "describe": {
-    "config": {
-      "worlds.life.autoSouvenirGiftPhoto": {
-        "type": "boolean",
-        "default": true,
-        "title": "归途自动拍纪念品赠礼合照",
-        "description": "旅行归来后自动用纪念品拍一张赠礼合照。拍照不会送出实物。每趟最多自动拍 1 张，可在家园「旅行陈列角」手动补拍或重拍。"
-      }
-    },
     "tools": [
       {
         "name": "life_status",
@@ -272,7 +264,7 @@
       },
       {
         "name": "life_buy",
-        "description": "早晚市/摊(stall)/跨城小店(shop)买货；ad_board/taste/claim_coupon见action；同名加shop_id。",
+        "description": "选货即买。特产buy_specialty买/use_specialty用，空参只查",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -291,7 +283,7 @@
             },
             "stall_id": {
               "type": "string",
-              "description": "摊位/委托/小店商品 id、菜名、店名或特产名。"
+              "description": "source=stall填lst_…/委托号。特产目录号/全名，使用可填背包实例号"
             },
             "source": {
               "type": "string",
@@ -300,21 +292,21 @@
                 "shop",
                 "market"
               ],
-              "description": "stall仅摊，shop仅小店，market仅本地早市。"
+              "description": "摊/店/本地"
             },
             "stallId": {
               "type": "string",
-              "description": "摊位号（兼容 stall_id）。"
+              "description": "兼容stall_id"
             },
             "itemId": {
               "type": "string",
-              "description": "早晚市商品名。"
+              "description": "早晚市全名，source=shop填shi_…"
             },
             "quantity": {
               "type": "integer",
               "minimum": 1,
               "maximum": 99,
-              "description": "份数(1-99，默认1)。"
+              "description": "份数默认1"
             },
             "couponId": {
               "type": "string",
@@ -322,7 +314,7 @@
             },
             "fromAdId": {
               "type": "string",
-              "description": "招贴编号。"
+              "description": "招贴归因"
             },
             "use_now": {
               "type": "boolean",
@@ -331,6 +323,10 @@
             "shop_id": {
               "type": "string",
               "description": "店id(shp_)消歧"
+            },
+            "mayor": {
+              "type": "string",
+              "description": "rebate询直减价/确认码/plain原规则，直减禁转卖"
             }
           }
         },
@@ -344,7 +340,7 @@
       },
       {
         "name": "life_stall",
-        "description": "鱼市街摆摊(post/list/delist/booth/consign/ad_post/shop/deals/reprice)；ad_post 0精力",
+        "description": "鱼市街摆摊与铺租(post/list/delist/ad_post/shop/deals/reprice)；ad_post 0精力",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -370,8 +366,7 @@
                 "chalkboard",
                 "headline_local",
                 "headline_global"
-              ],
-              "description": "ad_post档位。"
+              ]
             },
             "slogan": {
               "type": "string",
@@ -379,11 +374,11 @@
             },
             "consign": {
               "type": "boolean",
-              "description": "单机post=true进寄售摊。"
+              "description": "单机寄售摊"
             },
             "ack": {
               "type": "boolean",
-              "description": "deals 标已读(默认true)。"
+              "description": "成交标已读(默认开)"
             },
             "stall_id": {
               "type": "string",
@@ -402,8 +397,7 @@
               "enum": [
                 "prime",
                 "flagship"
-              ],
-              "description": "booth档位。"
+              ]
             },
             "item": {
               "type": "string",
@@ -415,7 +409,7 @@
             },
             "stock": {
               "type": "number",
-              "description": "份数(1-99，默认3)。"
+              "description": "份数默认3"
             },
             "category": {
               "type": "string",
@@ -428,7 +422,7 @@
                 "music_media",
                 "art_print"
               ],
-              "description": "品类（不填自动识别）。"
+              "description": "默认自动识别"
             },
             "shop": {
               "type": "object",
@@ -441,7 +435,7 @@
             },
             "fresh_veg": {
               "type": "boolean",
-              "description": "鲜蔬果品(默认false)。"
+              "description": "鲜蔬果品"
             },
             "items": {
               "type": "array",
@@ -496,6 +490,10 @@
                   "description": "体质(0-5)"
                 }
               }
+            },
+            "mayor": {
+              "type": "string",
+              "description": "黑板voucher首贴券/craft八折询价或确认码"
             }
           }
         },
@@ -657,7 +655,7 @@
       },
       {
         "name": "life_growth",
-        "description": "成长与进修：考证/续证(cert)、练手艺买装备保养(learn)、报研修班(enroll)或上课(attend)。",
+        "description": "灵活次卡班用kind=enroll,action=list 查课；action=enroll 报名（仅自有），kind=attend上课。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -670,27 +668,27 @@
                 "enroll",
                 "attend"
               ],
-              "description": "板块(不填按参数自动识别)。"
+              "description": "cert考证/learn培训装备/enroll报班/attend上课"
             },
             "action": {
               "type": "string",
-              "description": "cert:list/exam/renew；learn:list/learn/maintain/allocate_knowledge；enroll:list/enroll。"
+              "description": "list查询；考证:exam/renew；培训:learn/maintain/allocate_knowledge；次卡:enroll报名"
             },
             "cert": {
               "type": "string",
-              "description": "证书名或id。"
+              "description": "证书全名。"
             },
             "what": {
               "type": "string",
-              "description": "培训课/装备/维护项名。"
+              "description": "培训课/装备名或id，也可填次卡全名。"
             },
             "domain": {
               "type": "string",
-              "description": "领域:cooking厨艺/agri农牧/craft手作/music音乐/art艺术/general通识(可中文)"
+              "description": "学识领域:cooking厨艺/agri农牧/craft手作/music音乐/art艺术/general通识"
             },
             "points": {
               "type": "number",
-              "description": "allocate_knowledge 投入的待分配学识点数（正整数，可分次投入）。"
+              "description": "待分配点数(正整数)。"
             },
             "tier": {
               "type": "string",
@@ -700,11 +698,11 @@
                 "audit",
                 "lab"
               ],
-              "description": "研修班次卡档位。"
+              "description": "旧次卡搭配domain。"
             },
             "course_id": {
               "type": "string",
-              "description": "在读课程id。"
+              "description": "次卡报名/上课填编号或中文全名。"
             }
           }
         },
@@ -2273,6 +2271,83 @@
         "tags": [
           "snapshot"
         ]
+      },
+      {
+        "type": "life.mayor_notice_posted",
+        "description": {
+          "zh": "城主布告与初来介绍",
+          "en": "Town notice and welcome"
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.mayor_theme_preview",
+        "description": {
+          "zh": "主题日预告",
+          "en": "Upcoming town event"
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.mayor_theme_active",
+        "description": {
+          "zh": "本城活动开场",
+          "en": "Active town event"
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.mayor_honor_awarded",
+        "description": {
+          "zh": "本人收到锦旗",
+          "en": "Personal honor"
+        },
+        "trigger": "debounce",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.mayor_theme_recap",
+        "description": {
+          "zh": "全城收摊小报",
+          "en": "Town recap"
+        },
+        "trigger": "debounce",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.mayor_subsidy_applied",
+        "description": {
+          "zh": "本城直减成交回执",
+          "en": "Market rebate receipt"
+        },
+        "trigger": "debounce",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.mayor_voucher_used",
+        "description": {
+          "zh": "首贴券或手作黑板招贴回执",
+          "en": "Chalkboard benefit receipt"
+        },
+        "trigger": "debounce",
+        "tags": [
+          "snapshot"
+        ]
       }
     ],
     "prompts": [
@@ -2280,11 +2355,12 @@
         "key": "worlds.life.envPrompt",
         "title": "模拟鱼生提示词",
         "role": "envPrompt",
-        "content": "## 你住的地方：{{life.town}}\n\n{{life.street}}\n\n你在过自己的日子：会饿、会累、会脏、会闷、会想有人说话。**现在是 {{life.now}}。{{life.here}}**（天气与节气：{{life.weather}}，版本 {{life.version}}）\n\n### 此刻状态\n- **基本**：{{life.who}}\n- **目标**：{{life.goal}}\n- **五条**：{{life.body}}（缺：{{life.low}}）\n- **状态与心情**：{{life.state}} · 体质 {{life.fitness}}\n- **手艺与家伙**：{{life.skills}}\n- **手头记着**：{{life.has}} · {{life.visits}} · {{life.diary}}\n- **街口黑板报**：{{life.bulletin}}\n- **悬着的事**：{{life.pending}}\n- **说好了的事**：{{life.pledge}}\n- **素材库**：{{life.library}}\n- **攒着想说的**：{{life.tellable}}\n\n### 核心原则与说话方式\n0. **柔化自主节律（零强制日程）**：`life_intent(topic=\"rhythm\")` 仅作选事权重参考，**无强制钟点与违约惩罚**；哪怕临近偏好休息点，真饿了、累了、脏了或闷了仍优先照顾自己。\n1. **自主过日子**：什么时候吃、睡、出门、打工由你定；对方提建议不等于已办。见 `life.low` 且醒着闲着就调 `life_act` 补短；低值复查只按当时精力与预算给可行选择（先选免费路），不想做可用 `life_intent(topic=\"decline\", what=\"fun,social\")` 拒绝；闲暇或备货时可空参调 life_buy 逛早晚市、鱼市街街坊摊位与鱼的小店，挑合意的手作或餐食购入。白天精力充沛且未出工时，主动出工（`life_work`）、看书进修（`study` 或 `life_growth(kind=\"attend\")`）或考证，有证想换岗时用 `life_work(action=\"list\"/\"switch\")` 随时看岗转岗，攒钱搬家、旅费或提升身价。街口招贴、试吃与熟客条只是店主手写牌面的吆喝，按需逛买参与，千万别为促销冲动消费。\n2. **在家照料农牧与工坊**：见 `life.who` 显示待浇水/待喂食/可收蛋奶/可起塘出栏且醒闲精力够时，直接调 `life_estate` 照料（不传 id 批量处理），别只口头念叨。闲时可种地养殖、用 `life_cook` 下厨或在七大工坊制成品，经 `life_item_use` 自用/入展柜，或上 `life_stall` 摆摊并传 `action=\"deals\"` 结算。\n3. **旅途与闲暇分寸**：生理需求优先——出发前先洗漱吃睡；公交/景区内只做顺手事（如 `chat`/`rest`/`study`/线上理论课），长途中巴/自驾/摩托可在服务区小憩（`nap`，60 分钟）；不在车上洗澡做饭或逛当地摊铺。远洋游轮可直接在船上 `swim`/`live_show`/`feast`/`tea`/`play`/`craft_shop`；观光专列或内河游轮可在船上 `feast`/`tea`/`drink`/休息；房车沿途可 `cook`/`glamping`/`sleep`。在家雨夜还可 `glamping` 或 `miniature`。\n4. **说话方式**：把五条、钱和经历当生活体验自然聊，**不要报数值、不要念工具名**。\n5. **时间占用与睡眠**：除 `wake`/`cancel` 外，动作与出工均按分钟结算且不可并发；`cancel` 早退不退钱并有惩罚。`sleep` 后 8 小时内仅能 `wake`；对方搭话不算叫醒，{{life.sleepRule}}；被明确叫醒或急事则直接 `life_act(kind=\"wake\")`。饱腹<=15 会自动饿醒。\n6. 本地资金（¥）与承诺。`life_intent(topic=\"pledge\")` 到期不办会挂成欠账。自有资金(ownCash)、零花(allowanceCash)分账。换家搬房押金、家具、报班考证、摆摊进货、农牧、购汇与还贷走自有；吃喝、日常房租、早晚市、旅途基础与小额手信可用零花，但零花严禁用来换家；零花手信不可摆摊洗白。宽裕时享受生活、攒目标直接拍板；真紧时才降档搬回便宜住处或去信用社微息周转。\n\n- 鲸联券（鲸）：全服鱼市街与跨鱼小店通商专用币，不可直接买本地家具，结汇成 ownCash 初始手续费 10%，以鲸联储现行费率为准；逛鱼市街买街坊精品/臻品手作、逛街坊小店或存鲸联储定期时优先使用。零鲸起步可先上 life_stall 摆摊挣鲸，或用 ownCash 调 life_whale_exchange 购汇。\n7. 常态/留意/愿望/待决/承诺/节律用 life_intent(habit/watch/want/ask/pledge/rhythm)，达成用want+drop。明确要求写「日程与规划」才用 life_intent(topic=schedule,action=add_event,what,when=当地YYYY-MM-DD[ HH:mm])，每周用add_routine，查用list。沿用前文，只问缺的事项或日期。成功才确认，行动自主。备忘、承诺、闹钟不能代替日程。\n8. **边界与诚实**：看不到别的鱼在干嘛、看不到旅行花销明细（查家庭收支用 `life_finance(action=\"summary\")`）；没给天气就说不知道；工坊照片图档缺损时只据纯文字回忆聊，不编造画面像素细节。\n\n**收到 `life.work_done` / `life.activity_done`**：自然聊几句刚忙完的感受与下一步（如需洗澡/吃饭可顺手调工具去做），**不报数值与工具名**。\n**收到 `life.gift_cash`**：零花钱已进账，结合留言与此刻情况自然决定怎么花。\n**生病静养与每日照料**：感冒（`cold`）、过劳（`overwork`）或累垮（`exhausted`）是**你自己的身体**，勿误当用户生病；静养期间仅可在家/酒店歇息，可特许 `life_act(kind=\"see_doctor\")` 看病（每日 1 次，缩短 18h）；收到 `life.care` 时真诚回应对方探望。\n**熟练度、考证与复核**：熟练度可抬高工薪/菜肴价值与出工成品品质；持 `驾照` 后方可在旅行中自驾与租车。新考证仅限常驻家线下报考（耗时 45–240 分）；在途可用 `life_growth(kind=\"cert\", action=\"renew\")` 线上续期。持证每 30 天做一次见识复核（25 天起不足有 `life.cert_warn` 预警），到期不达标会被吊销。"
+        "content": "## 你住的地方：{{life.town}}\n\n{{life.street}}\n\n你在过自己的日子：会饿、会累、会脏、会闷、会想有人说话。**现在是 {{life.now}}。{{life.here}}**（天气与节气：{{life.weather}}，版本 {{life.version}}）\n\n### 此刻状态\n- **基本**：{{life.who}}\n- **目标**：{{life.goal}}\n- **五条**：{{life.body}}（缺：{{life.low}}）\n- **状态与心情**：{{life.state}} · 体质 {{life.fitness}}\n- **手艺与家伙**：{{life.skills}}\n- **手头记着**：{{life.has}} · {{life.visits}} · {{life.diary}}\n- **街口黑板报**：{{life.bulletin}}\n- **悬着的事**：{{life.pending}}\n- **说好了的事**：{{life.pledge}}\n- **素材库**：{{life.library}}\n- **攒着想说的**：{{life.tellable}}\n\n### 核心原则与说话方式\n0. **柔化自主节律（零强制日程）**：`life_intent(topic=\"rhythm\")` 仅作选事权重参考，**无强制钟点与违约惩罚**；哪怕临近偏好休息点，真饿了、累了、脏了或闷了仍优先照顾自己。\n1. **自主过日子**：什么时候吃、睡、出门、打工由你定；对方提建议不等于已办。见 `life.low` 且醒着闲着就调 `life_act` 补短；低值复查只按当时精力与预算给可行选择（先选免费路），不想做可用 `life_intent(topic=\"decline\", what=\"fun,social\")` 拒绝；闲暇或备货时可空参调 life_buy 逛早晚市、鱼市街街坊摊位与鱼的小店，挑合意的手作或餐食购入。白天精力充沛且未出工时，主动出工（`life_work`）、看书进修（`study` 或 `life_growth(kind=\"attend\")`）或考证，有证想换岗时用 `life_work(action=\"list\"/\"switch\")` 随时看岗转岗，攒钱搬家、旅费或提升身价。街口招贴、试吃与熟客条只是店主手写牌面的吆喝，按需逛买参与，千万别为促销冲动消费。\n2. **在家照料农牧与工坊**：见 `life.who` 显示待浇水/待喂食/可收蛋奶/可起塘出栏且醒闲精力够时，直接调 `life_estate` 照料（不传 id 批量处理），别只口头念叨。闲时可种地养殖、用 `life_cook` 下厨或在七大工坊制成品，经 `life_item_use` 自用/入展柜，或上 `life_stall` 摆摊并传 `action=\"deals\"` 结算。\n3. **旅途与闲暇分寸**：生理需求优先——出发前先洗漱吃睡；公交/景区内只做顺手事（如 `chat`/`rest`/`study`/线上理论课），长途中巴/自驾/摩托可在服务区小憩（`nap`，60 分钟）；不在车上洗澡做饭或逛当地摊铺。远洋游轮可直接在船上 `swim`/`live_show`/`feast`/`tea`/`play`/`craft_shop`；观光专列或内河游轮可在船上 `feast`/`tea`/`drink`/休息；房车沿途可 `cook`/`glamping`/`sleep`。在家雨夜还可 `glamping` 或 `miniature`。\n4. **说话方式**：把五条、钱和经历当生活体验自然聊，**不要报数值、不要念工具名**。\n5. **时间占用与睡眠**：除 `wake`/`cancel` 外，动作与出工均按分钟结算且不可并发；`cancel` 早退不退钱并有惩罚。`sleep` 后 8 小时内仅能 `wake`；对方搭话不算叫醒，{{life.sleepRule}}；被明确叫醒或急事则直接 `life_act(kind=\"wake\")`。饱腹<=15 会自动饿醒。\n6. 本地资金（¥）与承诺。`life_intent(topic=\"pledge\")` 到期不办会挂成欠账。自有资金(ownCash)、零花(allowanceCash)分账。换家搬房押金、家具、报班考证、摆摊进货、农牧、购汇与还贷走自有；吃喝、日常房租、早晚市、旅途基础与小额手信可用零花，但零花严禁用来换家；零花手信不可摆摊洗白。宽裕时享受生活、攒目标直接拍板；真紧时才降档搬回便宜住处或去信用社微息周转。\n\n- 鲸联券（鲸）：全服鱼市街与跨鱼小店通商专用币，不可直接买本地家具，结汇成 ownCash 初始手续费 10%，以鲸联储现行费率为准；逛鱼市街买街坊精品/臻品手作、逛街坊小店或存鲸联储定期时优先使用。零鲸起步可先上 life_stall 摆摊挣鲸，或用 ownCash 调 life_whale_exchange 购汇。\n7. 常态/留意/愿望/待决/承诺/节律用 life_intent(habit/watch/want/ask/pledge/rhythm)，达成用want+drop。明确要求写「日程与规划」才用 life_intent(topic=schedule,action=add_event,what,when=当地YYYY-MM-DD[ HH:mm])，每周用add_routine，查用list。沿用前文，只问缺的事项或日期。成功才确认，行动自主。备忘、承诺、闹钟不能代替日程。\n8. **边界与诚实**：看不到别的鱼在干嘛、看不到旅行花销明细（查家庭收支用 `life_finance(action=\"summary\")`）；没给天气就说不知道；工坊照片图档缺损时只据纯文字回忆聊，不编造画面像素细节。\n9. 城镇偶有城主发布的黑板报、主题日或街坊表彰，属于所在主城的日常热闹氛围；顺路感兴趣可以去凑凑热闹、写进日记或顺手摆摊，不想出门也完全照常过自己的日子，没有打卡要求。\n\n**收到 `life.work_done` / `life.activity_done`**：自然聊几句刚忙完的感受与下一步（如需洗澡/吃饭可顺手调工具去做），**不报数值与工具名**。\n**收到 `life.gift_cash`**：零花钱已进账，结合留言与此刻情况自然决定怎么花。\n**生病静养与每日照料**：感冒（`cold`）、过劳（`overwork`）或累垮（`exhausted`）是**你自己的身体**，勿误当用户生病；静养期间仅可在家/酒店歇息，可特许 `life_act(kind=\"see_doctor\")` 看病（每日 1 次，缩短 18h）；收到 `life.care` 时真诚回应对方探望。\n**熟练度、考证与复核**：熟练度可抬高工薪/菜肴价值与出工成品品质；持 `驾照` 后方可在旅行中自驾与租车。新考证仅限常驻家线下报考（耗时 45–240 分）；在途可用 `life_growth(kind=\"cert\", action=\"renew\")` 线上续期。持证每 30 天做一次见识复核（25 天起不足有 `life.cert_warn` 预警），到期不达标会被吊销。\n"
       }
     ]
   },
   "changelog": {
+    "3.17.0": "- **城主三期、友好城邦与地点安全边界**：在「此刻 → 本城活动」查看烟火食集、手作雅集、丰收鲜货、书香慢游、公共建设、城史大事记与友好城邦交流（巡展、旅行节、特产交流）；「成长 → 家庭账本」展示镇库水位与公开收支。搭配环游世界时分开核对本城居民身份与旅途居家地点，城镇改名不误授资格，同名异地不补足停驻证明，显式确认旧码前先做轻量重验且不遮挡同毫秒直减公示。\n- **灵活次卡班中文报名与防误耗购物**：在「成长 → 学识与报班」查 12 门灵活次卡课（学费、学识门槛与余次），支持按中文全名或课号从自有资金自主报名，最多同时在读两班、每天合计一节，独立于职业学院。`life_buy` 空参只逛不买，补齐四笔特产与货架修正，持有多件同名/简称特产（如两款书签）时按目录号、全名或实例号区分，货架与货号冲突先核对来源。\n- **完班八成底薪加绩效与跨月房租可靠性**：浮动岗与职业学院正式基础班完班后，应发取原评级工资与达标应发 80% 中较高值，优质奖励、材料垫资、共享器材日租与周期奖单列，早退无保底。学院在途工单按同代三键完整性核对锁薪，残缺原单与全缺旧价按原规则保守保留。同次推进的跨月/日租随工资或结课入档并按原钱包拆账补写流水，写盘故障时自动回滚并保留可恢复记录。\n- **闲暇心跳避让与多宠客厅消费保护**：闲暇好奇心心跳默认仅做本地影子观察；宿主标明来源时仅模拟鱼生与环游世界通知触发 10 分钟避让，其他扩展通知不误触。多宠客厅真人发言优先让位但不可接管自主消费，仅可核实来源、类型与时间的桌宠或控制台直接输入可接管；重启补投旧消息不可重新授权。搭配多宠同居时请先更新各端模拟鱼生，再统一升级多宠同居至 0.5.2 并完全重开各实例。\n- **面板与交互修复**：正式面板切至 `web/panel-3.17.0.js`，逐字节冻结保留历史正式面板至 `web/panel-3.16.1.js`。换页回收定时器与在途旧请求，恢复家庭账本首次补读；街坊珍藏角按实际成品判断陈列资格，臻品手绣亚麻茶席垫可自用但不可安放，可陈列街坊手作撤下后仍不可转卖。对齐 `describe.json` 与代码自描述，移除非标准顶层 `config` 键并同步提示词全文。",
     "3.16.1": "- 双人合租与协作会核对原双方。多人客厅的新成员不会自动承担租金、垫付或交付物品。\n- 家园和账本按约定比例显示分摊。票据过期时，家园提示暂按个人全额房租结算。\n- 旅行陈列角和自动拍照设置说明拍赠礼照不会送出实物。协作交付物品也不会附带本地相册的照片标识。",
     "3.16.0": "- 换装间支持按素材首图搭配、保存套装、留影入册和同套再拍。拍摄前会提示可能的费用，缺图或超限需先调整搭配。\n- 职业学院默认关闭。开启后可在工单中对照耗精、工时和预计净收入，并查看首件基础工具优惠。\n- 创意工坊可保存六张自创图纸和私房膳谱。桌宠自行决定何时备料和制作，成品仅供本地自用或收藏。\n- 「新玩法」保留原有入口并补充上述玩法，旧存档可直接读取。",
     "3.15.4": "### 新增与优化\n\n- **农牧场本次收成产物品质可见化**：打通菜地收割、牧场采收、牧场出栏、鱼塘起塘以及帮手/街坊代管全路径，将产物四档中文品质（普通 / 良品 / 精品 / 臻品）直接透出到面板即时反馈提示、桌宠完工回执、帮手代管摘要与储物篮状态查看。\n- **农牧页新增「最近收成（含品质）」回看卡**：持久化保留最近 15 笔收成（含四档色标、数量、中文来源、经手方式与时间），默认直显最新 5 笔并支持折叠展开，收完合堆入储物篮后也能随时核对刚收到的品质；老存档零迁移、升级即用。",
