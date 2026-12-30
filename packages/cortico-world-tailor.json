@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "name": "cortico-world-tailor",
+  "version": "0.4.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "wardrobe_list",
+        "description": "List existing outfits only (does NOT create new ones). 只列已有衣服，不生成新衣服。",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "description": "Category name, e.g. 日常 / 女仆. Omit for all."
+            },
+            "query": {
+              "type": "string",
+              "description": "Substring of the outfit name or one of its tags."
+            },
+            "owner": {
+              "type": "string",
+              "description": "Whose wardrobe: owner id or display name. Defaults to the first owner."
+            }
+          }
+        },
+        "summary": {
+          "zh": "列出衣柜里的衣服：名字、分类、场合，以及今天穿的是哪套。",
+          "en": "Lists the outfits with name, category, occasion and which one is worn today."
+        }
+      },
+      {
+        "name": "wardrobe_today",
+        "description": "Which outfit is worn today, with its category. If it maps to a desktop look, the figure/scheme applied to the desktop pet is included.",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "owner": {
+              "type": "string",
+              "description": "Whose wardrobe: owner id or display name. Defaults to the first owner."
+            }
+          }
+        },
+        "summary": {
+          "zh": "今天穿的是哪套衣服。",
+          "en": "Which outfit is worn today."
+        }
+      },
+      {
+        "name": "wardrobe_generate",
+        "description": "CREATE/GENERATE/DRAW a brand-new outfit and add it to the wardrobe. 用户说「做一套 / 弄一套 / 生成一套 / 画一套 / 自己做 / 试新功能 / 做件自己喜欢的装扮」时必须调用本工具，不要只调用 wardrobe_set_today 换已有衣服。It does NOT restart Coo — tell the user to restart or refresh the dress-up page.",
+        "tags": [
+          "write"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "description": "What the outfit looks like: garment type, colours, patterns, length."
+            },
+            "name": {
+              "type": "string",
+              "description": "What to call it, e.g. 夜航. Defaults to the first characters of the prompt."
+            },
+            "category": {
+              "type": "string",
+              "description": "Category shown in the wardrobe, e.g. 外套 / 女仆."
+            },
+            "owner": {
+              "type": "string",
+              "description": "Whose wardrobe: owner id or display name. Defaults to the first owner."
+            }
+          },
+          "required": [
+            "prompt"
+          ]
+        },
+        "summary": {
+          "zh": "用提示词生成一套衣服：调生图接口、按骨架切件、装进形象包并记进衣柜；不重启 Coo。",
+          "en": "Generates an outfit from a prompt, slices it into the rig's parts, registers it and adds it to the wardrobe; does not restart Coo."
+        }
+      },
+      {
+        "name": "wardrobe_set_today",
+        "description": "WEAR an EXISTING outfit from the wardrobe only (does NOT create new clothes). 仅从已有衣柜挑一套穿上；想新做衣服请用 wardrobe_generate。",
+        "tags": [
+          "write"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "outfit": {
+              "type": "string",
+              "description": "Outfit id or name."
+            },
+            "owner": {
+              "type": "string",
+              "description": "Whose wardrobe: owner id or display name. Defaults to the first owner."
+            }
+          },
+          "required": [
+            "outfit"
+          ]
+        },
+        "summary": {
+          "zh": "把某套衣服设为今天穿的，会存进衣柜文件。",
+          "en": "Picks the outfit worn today and saves it into the wardrobe file."
+        }
+      },
+      {
+        "name": "wardrobe_prompt",
+        "description": "The drawing prompt of one outfit; variant current is the prompt under the current conventions, original is the original script text.",
+        "tags": [
+          "read"
+        ],
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "outfit": {
+              "type": "string",
+              "description": "Outfit id or name."
+            },
+            "variant": {
+              "type": "string",
+              "enum": [
+                "current",
+                "original"
+              ],
+              "description": "Default \"current\"."
+            },
+            "owner": {
+              "type": "string",
+              "description": "Whose wardrobe: owner id or display name. Defaults to the first owner."
+            }
+          },
+          "required": [
+            "outfit"
+          ]
+        },
+        "summary": {
+          "zh": "取某套衣服的画图提示词，可以要当前版或原稿。",
+          "en": "Returns the drawing prompt of one outfit, current or original."
+        }
+      }
+    ]
+  },
+  "changelog": {
+    "0.4.0": "独立发布版「裁缝 / Tailor」（从 cortico-world-closet fork 并本地化改造）：\n\n- 改名为「裁缝」，脱离扩展市场版本锁定，可独立发布安装。\n- 按提示词中的衣物类型自动选择基线剪影，配合更高 denoise，让不同风格的衣服轮廓真正不同。\n- 生成 id 符合 Coo 形象包选项 id 规则（纯小写字母数字），写入完整 axes scheme，避免新衣服显示成默认女仆装或破坏形象包。\n- 新增 WebUI 生图配置组（imageBaseUrl / imageModel / imageKey / imageMode / imageSize / baseline / figuresDir 等）。\n- 修复数据目录与 figures 目录推断、写盘回滚、多主人、搜索、懒加载、并发等问题。\n- 附带 outfit-kit 命令行工具、figure-papercloset 形象包与 OpenAI 兼容 ComfyUI 桥接脚本。",
+    "0.3.4": "第二轮复审（N-001 ~ N-003 与几条 P3）：\n\n- N-001 `wardrobe_generate` 的 id 现在同时避开衣柜里已有的 id；生成失败时**衣柜目录**下这次新写的 `images/<id>.png`、`thumbs/<id>.png` 也一并回滚。\n- N-002 `pack-outfit --axis top/bottom` 会把预设里的 `set` 让位成 `none`，新上衣/下装不会再被整套 `maid` 顶掉。\n- N-003 `pack-outfit` 自动创建 `thumbs/`，并把缩略图提前到 JSON 之前写；后续任何一步失败都会撤回缩略图、从备份还原 JSON。\n- 并发：生图结束后重读形象包再定 id，缩短“读包 → 写包”之间被装扮页改写的窗口。\n- 英文模式：列表输出的 `分类：` / `未分类` / `今天穿` / `桌面:` 改走 i18n（`Categories:` / `uncategorized` / `worn today` / `desktop:`）。\n- 文案：市场描述不再写死“6～7 个分件”，改成“与基线同样多的分件”；`draw.js` 注释说明调用方只接受 PNG。",
+    "0.3.3": "复审报告（0.3.2 → 0.3.3）：\n\n- R-001 面板载入成功时 `reload()` 返回 `null` 而不是 `true`，不再一打开就显示「衣柜没打开 true」；失败仍返回错误对象。\n- R-002 缩略图观察者改用视口当根（原来拿不自带裁剪的 grid 当根，导致所有卡片立刻被判可见）；重绘前断开旧观察者。\n- R-003 `wardrobe_generate` 先确认数据目录存在，再去碰形象包和衣柜，避免 `dataDir` 为空时把文件写到进程 cwd。\n- R-004 生成前先校验 `axis` 在 `figure.json` 里、非 `set` 轴要求 `set` 有 `none` 选项；写盘阶段任何失败都回滚本次新建的 `outfits/<id>/` 和缩略图。\n- R-005 `pack-outfit` 修掉缩略图挑 `source.png` 的死代码；补上 id 冲突检查（`--force` 覆盖），旧版只有 `id`、没有 `parts` 的条目会就地补全。\n- R-006 `gen-outfit` 的 `command` 后端校验失败时删掉外部命令写出的文件。\n- R-007 `pet.js` 文档改成「谁先答就用谁」，并提示多实例时配 `petUrl`。\n- R-008 README 的 `imageSize` 说明、`package.json` 描述与中英文市场文案补上「生成会写形象包和图片」。",
+    "0.3.2": "性能（审查报告 P3 里值得做的三项）：\n\n- 网格缩略图改成按可见区域加载（IntersectionObserver，提前 160px），衣服多时不再一次性发起上百次读图；重绘前会断开旧的观察者。\n- 详情打开时登记 blob URL，关闭/切换时立即 `revokeObjectURL`，长时间反复查看不再泄漏整身图内存。\n- 读不到的缩略图记进失败集合，不再每次重绘都重试。\n- 桌宠端口探测改成就近返回：任一端口答上来就中止其余请求（有卡死端口时从 1.2 秒降到 ~45 毫秒）。",
+    "0.3.1": "代码审查修复：\n\n- 登记新衣服时写入完整的 `parts` 元数据，桌宠不再回退成默认女仆装（W-001）。\n- 参考画布按基线套装自己的 `parts` 收层，不再重复叠加默认服装（W-002；cape 从 46 层降到 30 层）。\n- 生成 id 避开保留值与包内已有的套装、选项、预设，不再覆盖内置配置（W-003）。\n- 指定主人时不再跨主人匹配衣服，`current` 不会写到别的主人名下（W-004）。\n- 生图接口返回非 PNG 时直接说清楚，不会写出坏文件（W-005）；默认尺寸按画布比例映射到常用档位（W-006）。\n- 面板搜索框绑定输入事件（W-009）；单主人时主人栏真正隐藏（W-017）；toast 定时器与提示词请求竞态修正（W-018 / W-019）。\n- 没有 `owners` 时写入会实体化主人列表，第二个主人的「今天穿」能存住（W-010）。\n- 生成时按显示名解析主人，不再新建重复主人（W-011）；衣柜缩略图改用 256px 小图（W-012）。\n- 注册到非 `set` 轴时预设把 `set` 置为 `none`，上衣/下装才会真正参与拼装（W-013）。\n- 路径判断改用 `isAbsolute`，空数据目录不再读写 cwd（W-015 / W-016）。\n- `outfit-kit`：Windows 路径改用 `fileURLToPath`（W-007）；整图模式保留用户提示词（W-008）；封面优先整身图（W-020）；`pack-outfit` 写完整 `parts`（W-021）；`wardrobe-entry` 建目录且 `--force` 保留未知字段（W-022）；分件先在内存校验再落盘（W-023）；基线里 `_canvas.png` / `source.png` 不再当槽位（W-024）；补 `package.json` 声明 `sharp`（W-025）。",
+    "0.3.0": "- 新增工具 `wardrobe_generate`：给一句提示词就画一套，按形象包骨架切成一套分件（数量随套装，例如 autumn 6 个、cape 20 个），登记进包并写进衣柜。\n- 配套配置：`imageBaseUrl` / `imageModel` / `imageKey` / `imageSize` / `imageMode` / `figuresDir` / `packId` / `baseline` / `axis`。\n- 只写文件、不重启 Coo；回执会明确说新衣服要重开或刷新装扮页才会出现在桌面。\n- 新增 `src/png.js`（纯 JS PNG 编解码，无第三方依赖）、`src/outfit.js`（几何 / 拼画布 / 切片 / 登记）、`src/draw.js`（OpenAI 兼容生图）。",
+    "0.2.0": "- 空衣柜会说清原因：没 `wardrobe.json`、JSON 写坏、`items` 缺 `id`、`owner` 对不上，并列出实际检查过的目录。\n- 衣服可以写 `look`（`figure` / `scheme` / `pick`），「设为今天穿」时顺手把桌面形象换过去。\n- 新增配置 `petUrl`：默认从 `127.0.0.1:7797` 起自动找桌宠，只接受回环地址；桌面没换成功不影响衣柜写入。\n- 详情面板显示这套的桌面打扮，设为今天穿的回执说明换了哪几维。\n- 工具自描述补上 `owner` 参数。",
+    "0.1.0": "- 第一版：衣柜面板（网格、分类筛选、搜索、详情大图、当前版/原稿提示词、复制、设为今天穿）。\n- 四个工具：`wardrobe_list`、`wardrobe_today`、`wardrobe_set_today`、`wardrobe_prompt`。\n- 只读本地 `wardrobe.json`；设今天穿时把 `current` 写回同一个文件（临时文件 + 改名，原子替换）。"
+  }
+}
