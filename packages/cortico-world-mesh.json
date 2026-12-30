@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-mesh",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "describe": {
     "tools": [
       {
@@ -241,8 +241,8 @@
       {
         "type": "mesh.peer.left",
         "description": {
-          "zh": "一个 coo 超过二十秒没有广播，判定离线；记录和备注都留着。",
-          "en": "A Coo stopped announcing for twenty seconds and is marked offline; the record and the note stay."
+          "zh": "一个 coo 超过六十秒没有广播，判定离线；记录和备注都留着。",
+          "en": "A Coo stopped announcing for sixty seconds and is marked offline; the record and the note stay."
         }
       },
       {
@@ -277,6 +277,7 @@
     ]
   },
   "changelog": {
+    "0.4.1": "**让人不那么容易「断线又马上回来」了。**\n\n- 局域网在线判定从 **20 秒**放宽到 **60 秒**（每 5 秒广播一次，相当于允许连续丢 11 轮）。Wi-Fi 省电、系统忙、路由器抖一下、休眠唤醒，都会让广播晚到，以前一超时就判离线、下一包又判上线，事件刷屏。\n- 进程被挂起过（两次离线扫描间隔超过 30 秒，例如系统休眠、卡了很久）时，醒来后的第一轮扫描**跳过不判离线**：先让广播重新到达，避免一醒就把所有人标成「离线」再「多了一个 coo」。\n- 事件描述、README 与提示词同步改成 60 秒口径；服务模式回落本地超时也用 60 秒。\n- 补测试：默认 60 秒内不掉线，超过才掉。",
     "0.4.0": "**改名：CooLink → Coo Mesh，把 `coolink` 让给 Coopanion 官方手机 App。**\n\n- 包名 `cortico-world-coolink` → `cortico-world-mesh`；World id `coolink` → `mesh`；英文显示名 `CooLink` → `Coo Mesh`；中文名「互联」不变。\n- 工具名 `coolink_*` → `mesh_*`（9 个）；事件类型 `coolink.*` → `mesh.*`；环境提示词变量 `{{coolink.*}}` → `{{mesh.*}}`；配置组 `world:coolink` → `world:mesh`，配置键 `worlds.coolink.*` → `worlds.mesh.*`。\n- 自动迁移（`src/migrate.ts`，新世界构造时执行，幂等，失败只记 warning）：\n  - `worlds.coolink` → `worlds.mesh`（新段已有键优先，旧键删除，备份 `config.json.bak-before-mesh`），本次启动的活配置立刻拿到旧值（包括 `enabled`）；\n  - `<部署>/worlds/coolink/` 提示词覆盖目录 → `worlds/mesh/`，里面旧占位符、工具名、事件名、显示名一并替换；\n  - 若发现按 world id 分开的旧数据目录（`dataDir/coolink` 或同级 `/coolink`），内容并入新目录，已有的新文件不覆盖。\n- 运行数据不用搬：部署共享 `dataDir` 根部的 `identity.json`、`peers.json`、`chat.jsonl`、`overlay.json`、`media/`、`avatars/` 不随 World id 变；ID 哈希标签仍为 `coolink/1`，所以**身份 ID 不变**。\n- 线协议保持兼容：LAN/hub 的 `X-Coolink-*`、`x-coolink-secret` 头与 hub 的 `COOLINK_*` 环境变量保留旧名，新旧客户端和老 hub 还能互通。\n- 新包装好后请停用/卸载旧包 `cortico-world-coolink`（市场里会标成被 `cortico-world-mesh` 取代）；第一次重启后旧的 `worlds.coolink` 配置键会被迁走，旧包不会再被启用。两个包共用同一份数据目录，不要同时启用两者。",
     "0.3.16": "**把主人代发的那条补上下文也当成外部内容。**\n\n- `coolink.owner.sent` 原来以 `origin: 'internal'` 投递，会作为用户消息直接进入她的上下文。可它的正文是**主人在聊天页上敲的原话**——对她来说那是别人写的聊天内容，不是她自己的发言。现在改成 `origin: 'external'`，经框架的外部事件分区（`external_event_frame`）投递，不会被当成内部指令，也不会让她误以为那句话是自己说的。\n- 正文依旧只用本地能确认的叫法（备注，或「未备注的 <ID>」），不搬对方自报的名字和主人称呼。\n- 文档与提示词同步：事件列表里注明它按外部事件递过来；README 的安全边界把内部事件收窄为「只剩启动通知」。\n- 补测试：`tests/isolation.test.ts` 断言主人代发是 `external`、启动通知是 `internal`，两者都不含对方自报的文本。",
     "0.3.15": "**市场标签、图标，以及把外部内容分干净。**\n\n- **标签**：`cortico.tags` 填了 `im`（Coo 之间互发文字和图片）、`experimental`（还在迭代，局域网本身没有身份认证）。按市场 `TAGS.md` 的词表选，只选真正贴合的。\n- **图标**：`cortico.icon` 指向 `assets/icon.png`（512×512，约 374 KB，在 512 KB 上限内）。\n- **外部事件隔离**：\n  - 来自别的 coo 的文字（消息、上线/掉线）与主人开口，全部以 `origin: 'external'` 投递，走框架的外部事件分区；\n  - 内部事件 `coolink.owner.sent` 不再搬对方自报的名字，只用本地能确认的叫法（有备注用备注，没有写「未备注的 <ID>」）；\n  - `coolink.started` 里的服务端错误摘要做单行化并截断；\n  - 环境提示词名单只放备注、ID、在线状态、地址，不再带对方自报的名字与最后一句；想看自报名字和最后一句，用 `coolink_peers`；\n  - 名字进名录前统一清成单行（去控制字符、截 40 字），服务端转发的名字同样清。\n- **聊天页时间加日期**：消息和 `/api/state` 的 `clock` 改成 `12月18日 21:05` 这种带日期的写法（不是今年的再带年份），`coolink_history` 回执同样带日期。\n- 补了 `tests/isolation.test.ts`（6 条）和 manifest 里的标签/图标检查。",
