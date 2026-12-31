@@ -2,7 +2,7 @@
   "schema": 1,
   "name": "cortico-world-private-companion",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/482",
-  "total": 45,
+  "total": 46,
   "comments": [
     {
       "id": "DC_kwDOVLPtGM4BP0Cn",
@@ -24,6 +24,13 @@
           "avatar": "https://avatars.githubusercontent.com/u/36914633?s=64&u=43d37a9b29ac64839c103ad167f7b0b1f35fccb0&v=4",
           "body": "DSH那边给我整了个折中的办法让我先用着了，\n\nqq_send_image 桥接工具\ncortico-world-private-companion 中已加入：\nqq_send_image\n\n调用示例：\njson\n{\n  \"target_type\": \"private\",\n  \"target_id\": \"QQ号\",\n  \"image\": \"H:\\\\Program Files\\\\download\\\\comfyui\\\\output\\\\ComfyUI_00334_.png\",\n  \"text\": \"刚才那张图\"\n}\n内部流程：\n模型只传绝对路径\n→ Coopanion 宿主机读取文件\n→ 内存中转 base64\n→ OneBot 发送给 SnowLuma\n→ SnowLuma 从 OneBot 消息缓存/容器内处理\n→ 工具只返回“已发送图片”\nbase64 不会作为工具参数或返回值进入模型上下文。",
           "createdAt": "2026-12-30T20:21:01Z"
+        },
+        {
+          "id": "DC_kwDOVLPtGM4BP3st",
+          "author": "YaYa-super",
+          "avatar": "https://avatars.githubusercontent.com/u/264758467?s=64&u=4df9a232caa5c0f24b4c240d24c337465146a23b&v=4",
+          "body": "兼容好了，你再试试（0.14.4）",
+          "createdAt": "2026-12-31T06:20:26Z"
         }
       ]
     },

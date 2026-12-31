@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-qq-final",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "describe": {
     "tools": [
       {
         "name": "qq_inbox",
-        "description": "查 QQ 未读。peek 看积压；read 读正文和附件，newest 成功后丢弃更早未读；clear 清空；plan_check/cancel_check 管理计数提醒。",
+        "description": "查 QQ 未读。peek 看积压；read 读正文和附件，按各条 attachments 对应图片，引用用同条 meta.platformMessageId。newest 成功后丢弃更早未读；clear 清空；plan_check/cancel_check 管理计数提醒。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -103,45 +103,22 @@
               "description": "设 true 合成语音。单独语音不能带 @ 或引用，需另发文字。"
             },
             "voiceFile": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "description": "直接发 WAV 语音条。填预制语音目录中的文件名或已有 log:/mem: 音频句柄，不用时留空。"
             },
             "voiceEmotion": {
-              "description": "支持 emotion 的 local/custom 服务。填整段情绪名，或按句号、问号、叹号、分号、省略号或换行分句后逐句给情绪名。与 voiceFile 互斥。",
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 64
-                },
-                {
-                  "type": "array",
-                  "maxItems": 8,
-                  "items": {
-                    "type": "string",
-                    "maxLength": 64
-                  }
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": "string",
+              "description": "整段语音的情绪名，限支持 emotion 的 local/custom 服务。与 voiceFile、voiceEmotions 互斥。"
+            },
+            "voiceEmotions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "逐句情绪名，按句号、问号、叹号、分号、省略号或换行分句，每句一个，最多 8 句。与 voiceFile、voiceEmotion 互斥。"
             },
             "reply_message_id": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "number",
               "description": "引用同一会话的 #消息编号，也可在 text 中写 #编号。无需引用时留空。"
             },
             "at": {
@@ -1033,6 +1010,7 @@
     ]
   },
   "changelog": {
+    "0.8.6": "- 修复 Vertex AI 报告的 `qq_send` 参数缺少明确类型的问题。整段情绪用 `voiceEmotion`，逐句情绪用 `voiceEmotions`。扩展继续兼容旧数组和模型补入的空参数。\n- 修复多条图片消息合并后难以区分附件归属的问题。主动查收按消息列出附件序号、名称和宿主返回的句柄。批量投递标注对应附件序号，图片未能下载或解码时在原消息旁说明原因。\n- 动图理解默认开启，保留已保存的关闭设置。默认仍使用关键帧模式，不会自动开启辅助视觉服务。",
     "0.8.5": "- 开启「动图理解」后，GIF 优先使用「语音收发」中指定的 FFmpeg。指定程序不可用或抽帧失败时，自动改用内置的 `sharp` 解码。路径留空时先用 `sharp`，无需安装 FFmpeg 即可查看多帧 GIF。\n- 聊天、引用、转发和辅助视觉重看都支持上述处理方式。Agent 和扩展页的动图诊断会注明实际使用的解码器和切换原因。\n- 动态 WebP、APNG 和视频仍需 FFmpeg。动图理解开关保持默认关闭。",
     "0.8.4": "- 新增动图诊断。聊天、引用、转发和辅助视觉重看时，Agent 会收到与扩展页编号一致的处理结果，包括实际格式、帧数、拼图数量或只得到静图的原因。\n- 在「感知与行动 → 辅助视觉 → 动图理解」下查看最近 20 条诊断。关闭动图理解也可查看。诊断记录只保存在内存里，不保留图片、聊天内容、下载地址或模型回复。\n- 拼图提示明确说明单张图可以包含多个时间点，提醒模型按顺序逐格比较。",
     "0.8.3": "- 修复 #42。普通文字消息遇到空语音参数或引用占位值 0 时可以正常发送。真实语音请求和跨会话引用仍会校验。\n- 修复 #43。私聊自动提醒默认冷却 30 分钟。连续跳过时延长等待，跳过不消耗发送配额。控制台可调轮询间隔、触发概率、私聊和群聊冷却及跳过后的等待时间。\n- 改进动图理解。关键帧模式优先保留首尾和变化明显的画面。新增完整识别模式，按顺序将全部画面分成多张拼图。每张拼图的帧数和完整模式的帧数上限均可调整。超过上限会改选关键帧并注明实际帧数。",

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-tailor",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "describe": {
     "tools": [
       {
@@ -157,6 +157,7 @@
     ]
   },
   "changelog": {
+    "0.4.1": "- 修复通用换装鱼在具体套装下选择单维上衣/下装无效的问题：\n  - 不再在套装锁定时把 top/bottom 强制折叠为 inherit；\n  - 显式 top/bottom 会覆盖原套装对应槽位，其余部位沿用原套装；\n  - 混搭缓存键包含 top/bottom，避免不同组合复用错误贴图导致身体缺件。",
     "0.4.0": "独立发布版「裁缝 / Tailor」（从 cortico-world-closet fork 并本地化改造）：\n\n- 改名为「裁缝」，脱离扩展市场版本锁定，可独立发布安装。\n- 按提示词中的衣物类型自动选择基线剪影，配合更高 denoise，让不同风格的衣服轮廓真正不同。\n- 生成 id 符合 Coo 形象包选项 id 规则（纯小写字母数字），写入完整 axes scheme，避免新衣服显示成默认女仆装或破坏形象包。\n- 新增 WebUI 生图配置组（imageBaseUrl / imageModel / imageKey / imageMode / imageSize / baseline / figuresDir 等）。\n- 修复数据目录与 figures 目录推断、写盘回滚、多主人、搜索、懒加载、并发等问题。\n- 附带 outfit-kit 命令行工具、figure-papercloset 形象包与 OpenAI 兼容 ComfyUI 桥接脚本。",
     "0.3.4": "第二轮复审（N-001 ~ N-003 与几条 P3）：\n\n- N-001 `wardrobe_generate` 的 id 现在同时避开衣柜里已有的 id；生成失败时**衣柜目录**下这次新写的 `images/<id>.png`、`thumbs/<id>.png` 也一并回滚。\n- N-002 `pack-outfit --axis top/bottom` 会把预设里的 `set` 让位成 `none`，新上衣/下装不会再被整套 `maid` 顶掉。\n- N-003 `pack-outfit` 自动创建 `thumbs/`，并把缩略图提前到 JSON 之前写；后续任何一步失败都会撤回缩略图、从备份还原 JSON。\n- 并发：生图结束后重读形象包再定 id，缩短“读包 → 写包”之间被装扮页改写的窗口。\n- 英文模式：列表输出的 `分类：` / `未分类` / `今天穿` / `桌面:` 改走 i18n（`Categories:` / `uncategorized` / `worn today` / `desktop:`）。\n- 文案：市场描述不再写死“6～7 个分件”，改成“与基线同样多的分件”；`draw.js` 注释说明调用方只接受 PNG。",
     "0.3.3": "复审报告（0.3.2 → 0.3.3）：\n\n- R-001 面板载入成功时 `reload()` 返回 `null` 而不是 `true`，不再一打开就显示「衣柜没打开 true」；失败仍返回错误对象。\n- R-002 缩略图观察者改用视口当根（原来拿不自带裁剪的 grid 当根，导致所有卡片立刻被判可见）；重绘前断开旧观察者。\n- R-003 `wardrobe_generate` 先确认数据目录存在，再去碰形象包和衣柜，避免 `dataDir` 为空时把文件写到进程 cwd。\n- R-004 生成前先校验 `axis` 在 `figure.json` 里、非 `set` 轴要求 `set` 有 `none` 选项；写盘阶段任何失败都回滚本次新建的 `outfits/<id>/` 和缩略图。\n- R-005 `pack-outfit` 修掉缩略图挑 `source.png` 的死代码；补上 id 冲突检查（`--force` 覆盖），旧版只有 `id`、没有 `parts` 的条目会就地补全。\n- R-006 `gen-outfit` 的 `command` 后端校验失败时删掉外部命令写出的文件。\n- R-007 `pet.js` 文档改成「谁先答就用谁」，并提示多实例时配 `petUrl`。\n- R-008 README 的 `imageSize` 说明、`package.json` 描述与中英文市场文案补上「生成会写形象包和图片」。",
