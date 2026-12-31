@@ -1,0 +1,626 @@
+{
+  "schema": 1,
+  "name": "cortico-world-dice-maiden",
+  "version": "0.2.2",
+  "describe": {
+    "tools": [
+      {
+        "name": "dice_roll",
+        "tags": [
+          "read"
+        ],
+        "description": "跑团掷骰用,表达式对着海豹骰的写法。基础:`3d6`、`d100`、`2d6+3`、`(1d4+2)*2`;取高取低:`4d6k3`(取高3)、`4d6q3`(取低3)、`4d6dl1`(舍最低1)、`4d6dh1`(舍最高1);奖励惩罚骰:`d20b1`、`d20p1`、`d20优势`、`d20劣势`;命运骰 `4dF`;WOD 骰池 `3a10`(成功数/总骰);双十字骰池 `10c10`。重复掷写 `3#1d6`(最多 20 次)。骰子最多 100 颗、面数 2~1000。随机数来自 crypto,不可预测。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "expr": {
+              "type": "string",
+              "description": "骰池表达式,例如 \"3d6\"、\"d100\"、\"2d6+3\"、\"4d6kh3\"、\"3#1d6\"。"
+            }
+          },
+          "required": [
+            "expr"
+          ]
+        },
+        "summary": {
+          "zh": "掷骰子:输入 3d6、d100、2d6+3 这样的骰池表达式,返回每颗点数与合计。",
+          "en": "Roll dice pools such as 3d6, d100 or 2d6+3 and return every die plus the total."
+        }
+      },
+      {
+        "name": "dice_cmd",
+        "tags": [
+          "read"
+        ],
+        "description": "对方发来一条 .xxx 指令时,把整句原样交给它,不必自己拆参数。认得的:.r / .rd / .rh(暗骰)/ .r20 / .r3d6 / .r4d6k3 / .r3#1d6、.ra 技能[值] 奖励1 惩罚2、.rah、.rab2 手枪、.rap3 手枪、.rad 技能、技能@某人、.sc 1/1d6 --cap=5 --half、.en 侦查 聆听、.set 20、.jrrp、.who 甲乙丙、.name cn 10、.draw 牌堆名、.drawlist、.coc 3、.help。暗暗掷的结果会带【暗骰】标记,只发给投的人。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "完整的一句,例如 \".rap3 手枪\"、\".r 4d6k3\"、\".sc 1/1d6 --cap=5\"。"
+            },
+            "who": {
+              "type": "string",
+              "description": "可选:投骰人的名字,用于 .jrrp 这类按人记的指令,默认「默认」。"
+            },
+            "scope": {
+              "type": "string",
+              "description": "可选:这一边是谁的场子(群号或私聊 QQ 号)。人物卡绑定按它分开,不给就当「默认」。"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "summary": {
+          "zh": "按海豹写法直接跑一条完整指令(.r .rd .rh 暗骰 .ra .rap3 .rad .sc .en .set .jrrp .who .name .draw .help),整句原样交进来就行。",
+          "en": "Run one SealDice-style command line as-is: .r .rd .rh .ra .rap3 .rad .sc .en .set .jrrp .who .name .draw .help."
+        }
+      },
+      {
+        "name": "dice_check",
+        "tags": [
+          "read"
+        ],
+        "description": "用百分骰对技能值做检定,按 CoC 7 版规则判定:01 大成功;技能<50 时 96 以上、或掷出 100 为大失败;≤技能/5 极难、≤技能/2 困难、≤技能 成功。bonus 是奖励骰个数,penalty 是惩罚骰个数(两者相抵)。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "skill": {
+              "type": "integer",
+              "description": "技能或属性值,1~100(超过 100 也按 100 算)。不给就按 char 里存的卡查 name。"
+            },
+            "name": {
+              "type": "string",
+              "description": "技能名,例如 \"侦查\"、\"图书馆使用\"。"
+            },
+            "char": {
+              "type": "string",
+              "description": "可选:用哪张人物卡里的技能值(先用 dice_char 存过)。"
+            },
+            "bonus": {
+              "type": "integer",
+              "description": "奖励骰个数,默认 0。"
+            },
+            "penalty": {
+              "type": "integer",
+              "description": "惩罚骰个数,默认 0。"
+            },
+            "mod": {
+              "type": "integer",
+              "description": "可选:本次检定的临时加值/减值,如 +10、-20(对应 .ra 侦查+10)。只在这一次生效,不改卡。"
+            }
+          },
+          "required": []
+        },
+        "summary": {
+          "zh": "CoC 技能检定:D100 对比技能值,给出成功等级(大成功/极难/困难/成功/失败),支持奖励骰与惩罚骰。",
+          "en": "Call of Cthulhu skill check: d100 against a skill value with success levels and bonus/penalty dice."
+        }
+      },
+      {
+        "name": "dice_sc",
+        "tags": [
+          "read"
+        ],
+        "description": "san 是当前理智值;success 是成功时损失(如 \"1\"、\"1d3\"),loss 是失败时损失(如 \"1d6\"、\"1d10\")。会先掷 D100 与 SAN 比较给出成功等级,再掷对应的损失骰,返回剩余 SAN。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "san": {
+              "type": "integer",
+              "description": "当前理智值。"
+            },
+            "success": {
+              "type": "string",
+              "description": "成功时损失,例如 \"1\"、\"1d3\"。"
+            },
+            "loss": {
+              "type": "string",
+              "description": "失败时损失,例如 \"1d6\"、\"1d10\"。"
+            }
+          },
+          "required": [
+            "san",
+            "success",
+            "loss"
+          ]
+        },
+        "summary": {
+          "zh": "理智检定:对当前 SAN 掷 D100,按成功/失败分别损失两套理智值,并算出新的 SAN。",
+          "en": "Sanity check against current SAN with separate loss on success and failure."
+        }
+      },
+      {
+        "name": "dice_growth",
+        "tags": [
+          "read"
+        ],
+        "description": "COC 成长检定(skill 是当前技能值,name 是技能名)。掷 D100:出目大于技能值算成长,加 1d10(不超过 99);否则不成长。给了 char 就把新值写回那张卡。一次要检多个技能就给 names + char,会逐条掷并一起写回。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "skill": {
+              "type": "integer",
+              "description": "当前技能值 0~99。"
+            },
+            "name": {
+              "type": "string",
+              "description": "技能名,例如 \"侦查\"。"
+            },
+            "char": {
+              "type": "string",
+              "description": "可选:用哪张人物卡的技能值,成长会写回卡里。"
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "可选:一次检多个技能(需配 char),如 [\"侦查\",\"聆听\",\"图书馆使用\"]。"
+            }
+          },
+          "required": []
+        },
+        "summary": {
+          "zh": "成长检定:掷 D100,超过技能值就成长 1d10(上限 99)。",
+          "en": "Improvement check: d100 against the skill, +1d10 if it exceeds it."
+        }
+      },
+      {
+        "name": "dice_opposed",
+        "tags": [
+          "read"
+        ],
+        "description": "对抗检定。a_skill / a_name 与 b_skill / b_name 是双方的技能值与名字;a_bonus / b_bonus 是奖励骰个数(负数当惩罚骰)。先比成功等级,同级时出目低的一方胜,完全相同算平手。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "a_skill": {
+              "type": "integer",
+              "description": "甲方的技能值。"
+            },
+            "b_skill": {
+              "type": "integer",
+              "description": "乙方的技能值。"
+            },
+            "a_name": {
+              "type": "string",
+              "description": "甲方名字,默认「甲」。"
+            },
+            "b_name": {
+              "type": "string",
+              "description": "乙方名字,默认「乙」。"
+            },
+            "a_bonus": {
+              "type": "integer",
+              "description": "甲方奖励骰个数(负数为惩罚骰)。"
+            },
+            "b_bonus": {
+              "type": "integer",
+              "description": "乙方奖励骰个数(负数为惩罚骰)。"
+            }
+          },
+          "required": [
+            "a_skill",
+            "b_skill"
+          ]
+        },
+        "summary": {
+          "zh": "对抗检定:双方各掷 D100,先比成功等级,同级比出目,低者胜。",
+          "en": "Opposed check between two skills."
+        }
+      },
+      {
+        "name": "dice_char",
+        "tags": [
+          "read"
+        ],
+        "description": "存取人物卡(存在插件目录 data/characters.json)。action=set 存或改:`stats` 传 {\"侦查\":60,\"聆听\":60},值可以是数字、骰子或算式(如 \"3d6*5\"、\"(体质+体型)/10\",算式里能引用卡上已有的属性名);action=add 按表达式增减属性:`stats` 传 {\"力量\":\"+1d4\",\"理智\":\"-1d6\"};action=del 删掉几项(names 传 [\"侦查\",\"聆听\"]);action=show 看一张卡;action=export 导出成一行一项;action=list 列出所有卡;action=clear 删掉整张卡。char 是角色名,不给就当「默认」。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "set(存/改)、add(增减)、del(删几项)、show(看)、export(导出)、list(列出)、clear(删整张),默认 show。"
+            },
+            "char": {
+              "type": "string",
+              "description": "角色名,默认「默认」。"
+            },
+            "stats": {
+              "type": "object",
+              "description": "要存或改的技能与数值,例如 {\"侦查\":60,\"聆听\":60,\"力量\":50};也可以写算式 {\"HP\":\"(体质+体型)/10\"}。"
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "action=del 时要删的属性名。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "summary": {
+          "zh": "人物卡:把角色的属性/技能值存下来,之后检定直接按名字取值。",
+          "en": "Character sheet: store a character’s stats and check against them by name."
+        }
+      },
+      {
+        "name": "dice_log",
+        "tags": [
+          "read"
+        ],
+        "description": "跑团日志(.log)。action=on 开始记录(沿用上次的名字)、off 停止、new 换一个日志名并从空开始、status 看状态、export/get 读出来(末尾 200 行)、list 列出所有日志、del 删一份、wrap(=end) 结团收尾:停记录,把整份日志拢成一份复盘骨架(骰点总览表、技能榜、理智轨迹、大成功大失败、成长、待填小节),写到 <日志目录>/<名字>-结团复盘.md 并把前半截回来、clear 清空当前日志。日志和复盘默认在插件目录 data/logs/,控制台配置里的「日志和复盘目录」(logsDir)可以改到别处:相对插件目录或填绝对路径(比如想直接存到下载文件夹)。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "on / off / new / status / export / wrap(收尾,等于 end) / clear,默认 status。"
+            },
+            "name": {
+              "type": "string",
+              "description": "日志名,action=new 时用;不给就用「log」。"
+            }
+          },
+          "required": []
+        },
+        "summary": {
+          "zh": "跑团日志:开着的时候每次掷骰/检定都会记进日志目录里的 <名字>.txt,默认 data/logs,控制台里能改目录。",
+          "en": "Campaign log: record every roll into a text file in the logs folder (data/logs by default; the folder is configurable)."
+        }
+      },
+      {
+        "name": "dice_var",
+        "tags": [
+          "read"
+        ],
+        "description": "全局变量(.var),存在插件目录 data/vars.json。action=set 存或改:`expr` 可以是数字、骰子或算式(如 \"1+1d6\"、\"{线索数}+1\"),算式里能引用别的变量;action=get 取一个;action=list 全部;action=del 删一个;action=clear 清空。name 是变量名。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "set / get / list / del / clear,默认 list。"
+            },
+            "name": {
+              "type": "string",
+              "description": "变量名,例如 \"线索数\"。"
+            },
+            "expr": {
+              "type": "string",
+              "description": "action=set 时的值:数字、骰子或算式。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "summary": {
+          "zh": "全局变量:给跑团记一个可随时取用的数(时间、线索数、NPC 好感等),值可以掷骰算出来。",
+          "en": "Global variables for a campaign; values can be rolled or computed."
+        }
+      },
+      {
+        "name": "dice_reply",
+        "tags": [
+          "read"
+        ],
+        "description": "自定义回复(.reply),规则存在插件目录 data/replies.json。action=add 加一条:`match` 是触发词,`mode` 是 exact/contains/regex(默认 contains),`reply` 是回复内容(可以写 [1d6+2] 掷骰、{变量名}、{$t玩家}),`chance` 是 0~100 的触发概率(不写就是必中);action=list 看所有规则;action=del 按 id 删;action=test 拿一段话去试哪条会命中;action=clear 清空。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "add / list / del / test / clear,默认 list。"
+            },
+            "match": {
+              "type": "string",
+              "description": "触发词或正则,action=add 时用。"
+            },
+            "reply": {
+              "type": "string",
+              "description": "回复内容,action=add 时用。"
+            },
+            "mode": {
+              "type": "string",
+              "description": "exact / contains / regex,默认 contains。"
+            },
+            "chance": {
+              "type": "integer",
+              "description": "触发概率 0~100,不写就必中。"
+            },
+            "id": {
+              "type": "string",
+              "description": "action=del 时的规则 id。"
+            },
+            "text": {
+              "type": "string",
+              "description": "action=test 时要试的那句话。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "summary": {
+          "zh": "自定义回复:给某个说法配一条固定的骰娘应答(可带掷骰、变量、概率)。",
+          "en": "Custom replies: match a phrase and answer with a fixed (or rolled) text."
+        }
+      },
+      {
+        "name": "dice_decks",
+        "tags": [
+          "read"
+        ],
+        "description": "列出骰娘插件 decks/ 目录里的牌堆(每个文件一个牌堆,支持 json/txt/md)。发 .deck list 这类指令时用它回话。",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        },
+        "summary": {
+          "zh": "列出插件 decks/ 目录里有哪些牌堆。",
+          "en": "List the deck files available to dice_draw."
+        }
+      },
+      {
+        "name": "dice_draw",
+        "tags": [
+          "read"
+        ],
+        "description": "从 decks/ 目录里的牌堆抽卡。deck 是牌堆文件名(不带扩展名),group 是分组名(可选,不给就抽第一组),times 抽几条(默认 1,最多 20)。牌堆支持 json 数组、{title,entries}、{groups:{名:[…]}} 三种写法,txt/md 一行一条。词条可以写高级语法:开头 `::3::` 是权重(不写算 1,写 0 就不出现);`{别的牌堆}` 会再从那个牌堆抽一条(最多套 3 层);`[1d6+2]` 先掷再填;`{$t玩家}` 换成 char 指定的名字。默认有放回抽取,同一条可能重复。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "deck": {
+              "type": "string",
+              "description": "牌堆名,即 decks/ 里的文件名(不带扩展名)。"
+            },
+            "group": {
+              "type": "string",
+              "description": "分组名,可选。"
+            },
+            "times": {
+              "type": "integer",
+              "description": "抽几条,默认 1,最多 20。"
+            },
+            "char": {
+              "type": "string",
+              "description": "可选:词条里的 {$t玩家} 换成这个名字。"
+            }
+          },
+          "required": [
+            "deck"
+          ]
+        },
+        "summary": {
+          "zh": "从牌堆里抽卡:给牌堆名(和可选分组),返回抽到的词条。",
+          "en": "Draw entries from a deck by deck name and optional group."
+        }
+      },
+      {
+        "name": "dice_madness",
+        "tags": [
+          "read"
+        ],
+        "description": "COC 7 版疯狂发作。kind: instant(.ti 即时症状,持续几轮)、summary(.li 总结症状,持续几小时)、fear(只抽恐惧症表)、mania(只抽躁狂症表)。抽到「恐惧」「躁狂」时会自动再骰一次 D100 把具体症状带出来。times 只对 fear/mania 有用(最多 5 条)。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "description": "instant(即时症状) / summary(总结症状) / fear(恐惧症表) / mania(躁狂症表),默认 instant。"
+            },
+            "times": {
+              "type": "integer",
+              "description": "fear/mania 抽几条,默认 1,最多 5。"
+            }
+          },
+          "required": []
+        },
+        "summary": {
+          "zh": "疯狂发作:即时症状(.ti)、总结症状(.li),或单独抽恐惧症/躁狂症表。",
+          "en": "Call of Cthulhu madness bout (instant or summary) and phobia/mania tables."
+        }
+      },
+      {
+        "name": "dice_gencoc",
+        "tags": [
+          "read"
+        ],
+        "description": "制卡指令 `.coc [数量]`。每张卡摇：力量/敏捷/意志/体质/外貌/幸运 = 3d6×5，教育/体型/智力 = (2d6+6)×5，并算出 HP、MP、SAN、伤害加成与属性合计。count 最多 5 张。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "description": "制几张，默认 1，最多 5。"
+            }
+          },
+          "required": []
+        },
+        "summary": {
+          "zh": "制卡:按 COC7 规则摇一套调查员属性(3d6×5 与 2d6+6)×5,连带 HP/MP/SAN/伤害加成。",
+          "en": "Roll a Call of Cthulhu 7e investigator stat array."
+        }
+      },
+      {
+        "name": "dice_module",
+        "tags": [
+          "read"
+        ],
+        "description": "骰娘的模块开关。action=list 看所有模块和状态;action=on/off 配 id(或 title)开关某个模块;action=all 全开;action=reset 清掉运行时覆盖、回到控制台配置。模块有:core 掷骰、coc 检定、san 理智、sheet 人物卡、deck 牌堆、log 日志、var 变量、reply 回复、group 群管理、alias 别名帮助、script 脚本引擎。关掉的模块它的工具就不再出现。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "list / on / off / all / reset,默认 list。"
+            },
+            "id": {
+              "type": "string",
+              "description": "模块 id,例如 \"deck\"。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "summary": {
+          "zh": "模块开关:看哪些模块开着,开一个或关一个(相当于控制台里的开关)。",
+          "en": "Module switches: list, enable or disable a feature block."
+        }
+      },
+      {
+        "name": "dice_help",
+        "tags": [
+          "read"
+        ],
+        "description": "列出骰娘现在开着的模块、每个模块能干什么、以及对应的指令写法(以 . 开头的那种)。别人问「你会什么」「有什么指令」时用它。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        },
+        "summary": {
+          "zh": "帮助:列出现在开着的模块和各自的指令写法。",
+          "en": "Help: list enabled modules and their command syntax."
+        }
+      },
+      {
+        "name": "dice_alias",
+        "tags": [
+          "read"
+        ],
+        "description": "别名存在插件目录 data/aliases.json。action=add 要 name + cmd(可以是任意一句指令,例如 \".ra 侦查 60\"、\"抽一张万象无常牌\");action=list 看全部;action=del 删一个;action=resolve 把一条别名展开成完整指令;action=clear 清空。别人喊别名时,先 resolve 出真正要做什么再动手。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "add / list / del / resolve / clear,默认 list。"
+            },
+            "name": {
+              "type": "string",
+              "description": "别名,例如 \"查\"、\"伸手\"。"
+            },
+            "cmd": {
+              "type": "string",
+              "description": "展开后的指令或要做的事。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "summary": {
+          "zh": "别名:把一长串常用指令存成短名,以后喊短名就行。",
+          "en": "Aliases: store a long command under a short name."
+        }
+      },
+      {
+        "name": "dice_group",
+        "tags": [
+          "read"
+        ],
+        "description": "按群保存骰娘设置,存在插件目录 data/groups.json。action=get 看一个群(给 group);action=set 改(可给 on 布尔、char 默认人物卡名、note 备注);action=list 看所有群;action=del 删掉这个群的设置。群里说话前先 get 一眼,关着的群就别掷骰。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "get / set / list / del,默认 list。"
+            },
+            "group": {
+              "type": "string",
+              "description": "群号或群名。"
+            },
+            "on": {
+              "type": "boolean",
+              "description": "这个群开不开骰娘。"
+            },
+            "char": {
+              "type": "string",
+              "description": "这个群默认用谁的人物卡。"
+            },
+            "note": {
+              "type": "string",
+              "description": "备注,比如这个群在跑什么团。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "summary": {
+          "zh": "群设置:每个群开不开骰娘、默认用谁的人物卡、要不要自动记日志。",
+          "en": "Per-group settings: dice on/off, default character sheet, auto log."
+        }
+      },
+      {
+        "name": "dice_script",
+        "tags": [
+          "read"
+        ],
+        "description": "脚本引擎(对着海豹的 scripts/ 做的简化版)。脚本放插件目录 scripts/<名字>.js,用 `seal.command(\"名字\", function(arg){ ... return \"回什么\" })` 注册指令;脚本里能用 seal.roll(\"3d6\")、seal.varGet(\"线索数\")、seal.varSet(\"名\", 值)、seal.sheetGet(\"角色\",\"侦查\")、seal.sheetSet(\"角色\",\"侦查\",60)、seal.log(\"...\")、console.log。action=list 看有哪些脚本和它们注册的指令;action=save 存一个脚本(name + code);action=del 删;action=run 直接跑一次看结果(name,可给 arg);action=clear 删掉所有脚本。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "list / save / del / run / clear,默认 list。"
+            },
+            "name": {
+              "type": "string",
+              "description": "脚本名(不带 .js)。"
+            },
+            "code": {
+              "type": "string",
+              "description": "脚本内容,action=save 时用。"
+            },
+            "arg": {
+              "type": "string",
+              "description": "action=run 时传给脚本的参数。"
+            }
+          },
+          "required": [
+            "action"
+          ]
+        },
+        "summary": {
+          "zh": "脚本:插件 scripts/ 目录里的 .js 文件,可以注册自己的指令。",
+          "en": "Scripts: .js files in scripts/ that can register custom commands."
+        }
+      },
+      {
+        "name": "dice_run",
+        "tags": [
+          "read"
+        ],
+        "description": "把一句「.名字 参数」交给 scripts/ 里注册的指令处理,返回脚本说的话。名字没注册就告诉你现有指令有哪些。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "完整的一句,例如 \".判断 60\" 或 \".伸手 小偷\"。"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "summary": {
+          "zh": "跑脚本里注册的指令:给一句「.名字 参数」,交给脚本处理。",
+          "en": "Run a script-registered command such as \".name arg\"."
+        }
+      }
+    ],
+    "events": []
+  }
+}
