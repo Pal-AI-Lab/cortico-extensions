@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "cortico-world-qq-mote",
-  "version": "1.0.0",
+  "version": "1.2.1",
   "describe": {
     "tools": [
       {
         "name": "qqmote_reply",
-        "description": "回复当前群聊或私聊触发句并结束本轮。配图间隔至少两条已确认文字；遇冲突、关闭或缺图只发文字。",
+        "description": "回复当前群聊或私聊触发句并结束本轮。若需要画图、查记录或记忆，请先调用对应工具或同轮并列调用，切勿只口头答应而不调工具。配图间隔至少两条已确认文字；遇冲突、关闭或缺图只发文字。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -147,7 +147,7 @@
       },
       {
         "name": "qqmote_search",
-        "description": "只读检索本群近 7 天文字聊天记录（不含图片）。仅在需要核实较早聊过的人、事或外号时调用。",
+        "description": "只读检索本群近 7 天文字聊天记录（不含图片）。用于核实较早聊过的人、事或外号；query 与 speaker 都留空时返回本群归档时间范围与总条数。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -175,8 +175,8 @@
             "limit": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 8,
-              "description": "最多返回条数（1-8，默认 6）"
+              "maximum": 15,
+              "description": "最多返回条数（1-15，默认 8）"
             }
           },
           "required": [
@@ -189,6 +189,109 @@
         "summary": {
           "zh": "只读检索本群近 7 天的纯文字流水账（按关键词或发言人），物理限定于当前群。",
           "en": "Searches redacted text-only chat history of the current group within the past 7 days."
+        }
+      },
+      {
+        "name": "qqmote_targets",
+        "description": "查看已授权主动发 QQ 消息的群聊与好友名单（群名/群号、备注/昵称/QQ号）。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "group",
+                "dm"
+              ],
+              "description": "筛选类型，默认 all"
+            },
+            "query": {
+              "type": "string",
+              "maxLength": 40,
+              "description": "可选，按名称或号码过滤"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "只读查看已授权主动发消息的 QQ 群与好友名单（群名/群号、备注/昵称/QQ号），默认仅限白名单目标。",
+          "en": "Lists allowlisted QQ groups and friends (names, remarks, nicknames, and IDs) authorized for proactive messaging."
+        }
+      },
+      {
+        "name": "qqmote_send",
+        "description": "主动向 QQ 群或好友发消息（非 QQ 现场用；现场回复用 qqmote_reply）。target 填已授权群号、QQ号、群名或备注/昵称。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "群号、QQ号、群名或好友备注/昵称"
+            },
+            "targetType": {
+              "type": "string",
+              "enum": [
+                "group",
+                "dm"
+              ],
+              "description": "可选：group/dm；重名或未加白名单号码时必填"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "纯文本正文，不含链接或消息代码"
+            },
+            "sticker": {
+              "type": "string",
+              "enum": [
+                "招呼",
+                "开心",
+                "偷笑",
+                "得意",
+                "撒娇",
+                "害羞",
+                "抱抱",
+                "加油",
+                "晚安",
+                "吃瓜",
+                "疑惑",
+                "震惊",
+                "委屈",
+                "无语",
+                "傲娇",
+                "摆烂",
+                "害怕",
+                "道歉",
+                "感谢",
+                "玩梗"
+              ],
+              "description": "可选，附本地表情"
+            },
+            "stickerFolder": {
+              "type": "string",
+              "maxLength": 32,
+              "description": "可选，限定表情目录（配 sticker）"
+            }
+          },
+          "required": [
+            "target",
+            "text"
+          ]
+        },
+        "tags": [
+          "act"
+        ],
+        "summary": {
+          "zh": "在非 QQ 现场回合（如桌面或控制台）按指定群号、QQ 号、群名或好友备注/昵称主动发送一条 QQ 消息。",
+          "en": "Proactively sends a QQ message to an authorized group or friend by ID, group name, remark, or nickname."
         }
       }
     ],
@@ -224,11 +327,13 @@
         "key": "worlds.qqmote.env",
         "title": "群聊与私聊现场",
         "role": "envPrompt",
-        "content": "按行序和引用理解。p 标发言账号，m 标消息，@你指本号。回复和动作里用发言人昵称或“说……的那位”，不用内部编号。群体复读不归个人。m1#2 指首条第 2 附件；“GIF动图2×2四帧”是同一动图的连续帧①→④。缺引用或原图请重发，不猜、不解释内部窗口。\n- 续接（原因=followup）只回应呼叫者新增的问题或图片，已答完可跳过。\n- 发言用 qqmote_reply（至多一条），问旧图可请对方引用，争吵不配图，未确认勿重发。\n- 找本号共用者、无关、突兀、已答完或机器人互刷时用 qqmote_skip。\n- 仅应要求总结或查证时用 qqmote_summary / qqmote_search（本群近 7 天文字）。\n- 旁听（原因=ambient）无图非点名，只接近期热聊，无必要即 qqmote_skip。\n"
+        "content": "按行序和引用理解。p 标发言账号，m 标消息，@你指本号。回复和动作里用发言人昵称或“说……的那位”，不用内部编号。群体复读不归个人。m1#2 指首条第 2 附件；“GIF动图2×2四帧”是同一动图的连续帧①→④。缺引用或原图请重发，不猜、不解释内部窗口。\n- 续接（原因=followup）只回应呼叫者新增的问题或图片，已答完可跳过。\n- 发言用 qqmote_reply（至多一条），问旧图可请对方引用，争吵不配图，未确认勿重发。\n- 找本号共用者、无关、突兀、已答完或机器人互刷时用 qqmote_skip。\n- 仅应要求总结或查证用 qqmote_summary / qqmote_search（近 7 天文字）。\n- 旁听（原因=ambient）无图非点名，只接近期热聊，无必要即 qqmote_skip。\n- 非 QQ 现场主动发消息用 qqmote_targets / qqmote_send，现场回复用 qqmote_reply。\n"
       }
     ]
   },
   "changelog": {
+    "1.2.1": "- **新增主动发 QQ 消息能力（`qqmote_targets`、`qqmote_send`）**：在桌面宠、控制台等非 QQ 现场回合下，不再受入站 `turn` 编号限制，可先用 `qqmote_targets` 查看已授权目标，再用 `qqmote_send` 按 **群号、QQ 号、群名、好友备注或好友昵称** 主动发送消息（支持可选 `targetType` 与本地表情），独立搭配 CorMini 等标准 Bot 或搭配 `cortico-bot-mote` `1.2.1` 均可开箱使用。\n- **默认白名单隐私边界与热生效设置抽屉**：新增热生效配置组 `worlds.qqmote.proactive`（`enabled`、`filterMode`、`allowGroups`、`allowUsers`、`allowUnlisted`），并在「策略与偏好」新增「主动发消息」折叠卡。界面仅展示首页「通道与动态」已配置的白名单好友与监听群（绝不展开全量通讯录），支持按「全部白名单」或「逐项勾选」控制哪些白名单目标开启主动发送；名称或号码重名时拒绝发送并提示澄清。进阶选项 `allowUnlisted` 默认关闭，开启后允许在对话中直接指定任意数字 QQ 号或群号（需显式填写 `targetType`），但 `qqmote_targets` 仍只展示白名单目标。\n- **安全护栏与通道一致性**：复用出站防外链/防凭证/防 CQ 码过滤、频控限额、机械签名、拆条、共号回声、现场缓冲与群聊流水账记录；在标准兼容模式（`StandardHub`）下，已投递的入站 QQ 群聊回合活跃期间自动拦截 `qqmote_targets` / `qqmote_send`，防止群聊提示词注入跨群发消息。\n\nMinor release (`1.2.1`): adds proactive QQ messaging (`qqmote_targets` and `qqmote_send`) for non-QQ turns such as desktop pet or console, matching authorized targets by group ID, QQ ID, group name, friend remark, or nickname. Defaults to allowlist-only visibility and sending (`worlds.qqmote.proactive.*` hot-reloadable card under Tuning), with optional `allowUnlisted` opt-in for explicit numeric IDs and cross-group prompt-injection guards during active standard-mode QQ group turns. See [README_en.md](README_en.md).",
+    "1.2.0": "- **修复流水账外键死锁导致「策略与偏好」打不开**：撤回复读首句时同步清理内存 `Repetitions` 与持久化 `repeat_state`；`writeBatch` 遇到缺失 `head` 时安全降级为普通消息不触发外键崩溃；`flush()` 仅对 SQLite 锁库错误保留整批重试，遇到非锁库约束错误逐条隔离避免永久堵死队列；`currentArchiveStats()` 增加容错兜底。\n- **回归清爽三页签并移除 `policy.sqlite`**：删除「群秩序与传输」页签、`src/async/policy-store.ts`、`commands.ts`、`catalog.ts` 及 `webui/policy.ts`；仅以极简纯 JSON `src/delivery-bindings.ts` 维护异步交付绑定、代次与撤回失效；`verifyOutgoingPixels` 支持 `preserveCustomMetadata`（仅在确认无像素隐写时保留干净自定义模板块）。",
     "1.0.0": "- **开箱即用与零重启接入**：默认预填 `ws://127.0.0.1:3001` 与 `chatMode: \"auto\"`，允许 0 监听群安全待机；「QQ 通道」内置 OneBot 鉴权密钥输入与清除（写入 `.env`），兼容 `localhost:3001` 简写，首次登录自动绑定账号，勾选保存群聊免重启生效；通用模式支持私聊精确增量去重并剥离本号回显，并细化「表情包」面板内的视觉密钥管理与通用模式引导。\n- **独立热生效「分段发送」与签名预览修复**：拆分为独立配置组 `world:qqmote:split`（补齐 `split.enabled` 默认为 `true`，平滑兼容旧 `scene.splitBubbles`）；按换行 → 句号 → 情绪标点机械切分（保护代码块、列表、网址与小数），支持 `maxParts`（2–6）、`pace` 与 `maxTotalSec`；共号默认整条发送并可选开启拆条。`ChatLimits.reserveSend()` 支持多气泡原子预占，额度不足时自动合并回完整原文；机械签名仅在首条开头或末条末尾拼接一次，并修复签名预览误带时区字符串的问题。\n- **热生效限流预设与实时额度卡片**：`worlds.qqmote.limits.*` 全部热生效，新增安静陪伴 / 日常聊天（默认 12 条/5m）/ 活跃互动 / 自定义四档预设、`groupLimits` 按群独立覆盖与实时额度状态卡片。\n- **拍一拍、入群迎新与撤回闭环**：新增 `poke` / `welcome`（关闭 / 固定短语零开销随机回复 / 模型生成，可选附带近期群聊背景）；收到群聊或私聊撤回通知后即时撤销待发轮次、清理现场与 7 天流水账对应文本，并经 `invalidate-message` 通知 Bot 停用关联证据。\n- **群聊体验、时区与自主判断**：默认开启引用唤醒、入站附件与 7 天纯文字流水账（0 Token），现场放宽至 80 行 / 4,800 Token；内置 260+ QQ 小黄脸与大表情解码、35 秒确认后追听、`qqmote_skip.react` 轻贴表情跳过、GIF `2×2` 带编号四帧拼图、结构化 `externalId` 透传与群改名热同步；通用模式标明时区与 UTC 偏移并按本地日历查昨日摘要。移除按词表截断或一票否决的机械语义锁，冲突静默改按模型显式 `conflict: true` 计数。\n\nFirst stable release (`1.0.0`): adds out-of-the-box setup with panel token management, hot-reload multi-bubble splitting (`world:qqmote:split` with `split.enabled` default fix, atomic send reservation, single-attach signatures and signature preview timezone fix), hot limit presets with per-group overrides, `poke`/`welcome` responders, recall stop-loss via `invalidate-message`, 260+ QFace decoding, 35s follow-ups, `qqmote_skip.react`, numbered 2×2 GIF grids and timezone-aware scenes. See [README_en.md](README_en.md).",
     "0.10.0": "- 新装微尘 0.9.0 和 QQ Mote 时，交付方式留空即可。双方均无使用记录时，首次连接自动启用独立对话和群友卡。旧 Bot 0.8.0 使用 `legacy`。\n- `standard` 使用共享主会话，`isolated` 要求 `chat-turn/1`，`auto` 允许未曾增强的账号使用标准路径。曾走增强的登录账号须明确选择标准才能降级。\n- 聊天现场和搜索结果不再添加身份标签。第三方共号按消息识别 Bot 特征，免唤醒名单不决定身份。\n- 修复编辑群友卡后旧动态丢失触发句和回复的问题。授权连续有效时，本机详情可核对原群流水账，模型仍只使用当前分区。\n- 独立轮次从同一运行的公告协商，回复只认一次性凭据。重连重验账号和能力。部分成功、结果不明及已受理的触发不自动重发。\n- 按权限代次隔离历史、引用、媒体、流水账、检索和消化。没有协商历史时仅提供可分离的实时正文。\n- 区分专用登录和共号。允许逐群核对共号伙伴发言；共用登录端的私聊不开放跨平台私密记忆。当前未提供保存后的编辑或撤回通知。\n\nLeave the mode blank for a fresh installation with Mote 0.9.0. Previous isolated use requires an explicit switch to standard. See the [English setup guide](README_en.md) and [offline compatibility results](compatibility.md).",
     "0.9.0": "- **先叫再问**：普通唤醒默认等 0.8 秒，单独呼叫等 5 秒，补图后留 2.5 秒等说明，首轮最多等 8 秒。等句或排队时合并补充。搭配 Mote 0.8.0 时，从纯呼叫起 30 秒内同群本人可补图或提问，首轮开始准备后最多自动续接一次。新唤醒、失败、取消或发送结果不明会撤销待续接资格。\n- **按需带图**：群聊优先当前附件、直接引用和关联补图。没有明确图片时，只从全群前 3 条实时消息中取本人 30 秒内最近的一张普通图片。旁听只用文字；私聊沿用原规则。\n- **引用恢复**：群聊实时消息按本机接收顺序入场，修复 QQ 时间早于机器人发送确认时间时漏掉原话的问题。按消息 ID 从同群缓冲、已启用的流水账和允许的补史接口恢复直接引用，区分机器人和共号本人。\n- **匿名复读**：同群至少两人三次完整同文合并，允许中间插一句，连续两条其他消息才打断。插话保留原署名和顺序。流水账增设复读状态、计数和消息关联表，检索及后台消化沿用同一份匿名正文。\n- **监控**：群聊回执分别记录等句、排队、准备和确认耗时，以及续接标记和附件来源。续接后关闭该轮温槽，避免下一次普通唤醒因工具列表不同而重试。",
