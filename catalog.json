@@ -3818,17 +3818,17 @@
     },
     "coopani-world-pz": {
       "kind": "world",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "displayName": "僵毁陪玩",
-      "description": "Coopani 0.2.22+ · 僵毁陪玩（Windows）· 让桌宠陪你一起打《僵尸毁灭工程》：天黑催你回家、被尸群围住提醒你跑、翻到好武器替你高兴；默认只陪聊、设置页不提供自动操作开关，实验性自主操作仅供手动配置 worlds.pz.allowPlay: true 开启。反馈 QQ 群 284525159。",
+      "description": "Coopani 0.2.22+ · 僵毁陪玩（Windows）· 纯本地文件桥接陪打《僵尸毁灭工程》：血量/感染/尸群/昼夜/开柜实况提醒与前期电视课；默认只陪聊、不改模组激活表，支持手动开启 worlds.pz.allowPlay 实验代打与一键急停。",
       "locales": {
         "zh": {
           "displayName": "僵毁陪玩",
-          "description": "Coopani 0.2.22+ · 在 Windows 上给你的《僵尸毁灭工程》配一个真正懂局势的桌宠队友！她读的是游戏内部真实状态，不靠截屏也不剧透。\n\n- **实时盯着战况**：天要黑了催你回屋、周围丧尸多起来提醒你留神、掉血或被咬时会心疼又急着问伤口；当你亲手翻出大锤、发电机或好武器时，她也会跟着兴奋。\n- **连你的状态也一起记挂**：饿了、渴了、累了、武器快磨坏了，甚至前期电视上有免费技能节目（Life and Living TV）她都会顺口提醒一句。\n- **四种性格随便挑**：毒舌队友、稳重搭档、慌里慌张的学妹，或者平时损你、危急时刻瞬间严肃的「按局面切换」。\n- **默认只陪聊不抢鼠标**：平时绝不干扰操作；实验性自主操作模式可通过配置文件 `worlds.pz.allowPlay: true` 开启（暂未开放设置页开关）。\n- **装起来很省心**：首次启动会自动把桥接小 mod（CoopaniBridge）放进 Zomboid/mods/，在游戏模组列表勾一次启用就能用。有反馈可以来 QQ 群 284525159。"
+          "description": "Coopani 0.2.22+ · Windows 平台《僵尸毁灭工程》（B41/B42）纯本地实况陪玩扩展。通过官方 Lua 桥接读写本地文本文件获取真实局势——零联网、零内存读取、零进程注入、不碰宿主安装目录。\n\n- **实时盯紧战况与身体状态**：感知天数时段、入夜预警、视野尸群、血量与感染、九项身体/情绪状态、武器实测评级与耐久、背包补给，以及**仅限你亲手打开的那一个容器**（绝不剧透未探索区域）。\n- **前期电视技能课与跨周目复盘**：前 5 天提醒 Life and Living TV（频率 203）技能节目，按需扫描当前真实可制作配方（`pz_recipes`），并维护跨局复盘日记。\n- **透明可控的模组安装**：`autoInstallMod`（默认开）仅复制桥接 mod 文件到 `Zomboid/mods/CoopaniBridge/`；`autoEnableMod`（默认关）需手动开启才会修改 `default.txt` 与存档 `mods.txt`，首次修改前强制生成 `.bak` 备份并原子写盘。\n- **可选实验性自主代打与硬急停**：默认纯陪聊不抢控（`worlds.pz.allowPlay: false`）；手动开启后支持身周 8 方向寻路感知、按已装模组动态精简动词、玩家键鼠手操自动让位、持久化口头撤权闩锁与面板一键「紧急刹车」。\n- **适用范围与反馈**：主要面向单人档与熟人联机档（多人客户端自动将携带物品名的事件标记为外部来源防注入）。反馈渠道：GitHub Issues 或 QQ 群 284525159。"
         },
         "en": {
           "displayName": "Project Zomboid Companion",
-          "description": "Coopani 0.2.22+ · Bring a desktop teammate into Project Zomboid on Windows! She reads live game state directly—no screen capture, no spoilers.\n\n- **Always watching out for you**: reminds you when dusk is falling, warns when zombies close in, reacts when you get bitten or injured, and celebrates when you find a sledgehammer or generator in a container.\n- **Notices how you feel**: keeps an eye on your hunger, thirst, fatigue, panic, and weapon durability, plus reminds you about free Life and Living TV shows early on.\n- **Four personalities**: pick from snarky teammate, steady partner, jumpy underclassman, or serious-mode-only.\n- **Hands-off by default**: never touches your controls unless experimental auto-play is explicitly enabled in config (`worlds.pz.allowPlay: true`).\n- **Zero-hassle setup**: automatically places the CoopaniBridge Lua mod into Zomboid/mods/—just enable it once in-game. Feedback QQ group: 284525159."
+          "description": "Coopani 0.2.22+ · Bring a calm, situation-aware companion to Project Zomboid (Windows, Build 41/42). Built on a 100% local Lua text-file bridge—no internet access, no memory reading, no process injection, and no host directory tampering.\n\n- **Live survival awareness**: tracks day/clock, dusk & nightfall, visible zombies, health, infection, needs, moods, weapon durability, bag supplies, and only the container you actively open.\n- **Early TV schedule & real weapon stats**: reminds you of Life and Living TV skill broadcasts (days 1-5), evaluates weapons using real game script data, and keeps a cross-run survivor notebook.\n- **Transparent mod setup**: `autoInstallMod` (default on) only copies CoopaniBridge into `Zomboid/mods/CoopaniBridge/`; `autoEnableMod` (default off) is strictly opt-in and creates `.bak` backups with atomic writes before editing `default.txt` or save `mods.txt`.\n- **Optional autonomous play with hard safety brakes**: hands-off by default (`worlds.pz.allowPlay: false`). When manually enabled in config, supports 8-direction indoor walk awareness, mod-gated dynamic verbs, automatic manual-control yield, persistent verbal hold, and a one-click panel Emergency Brake.\n- **Recommended scope**: designed primarily for single-player and private friend saves (multiplayer client loot/weapon events are automatically tagged `external`). Feedback & bug reports: GitHub Issues."
         }
       },
       "author": "Mr.Q",
@@ -3853,8 +3853,8 @@
         "win32"
       ],
       "created": "2026-11-07T10:43:28.721Z",
-      "published": "2026-12-06T16:00:39.832Z",
-      "versionCount": 28,
+      "published": "2026-12-31T18:26:36.248Z",
+      "versionCount": 29,
       "official": false,
       "isNew": false,
       "declaredTags": [
@@ -3868,6 +3868,13 @@
         "external-setup"
       ],
       "icon": "assets/coopani-world-pz/icon.png",
+      "screenshots": [
+        "assets/coopani-world-pz/screenshot-1.webp",
+        "assets/coopani-world-pz/screenshot-2.webp",
+        "assets/coopani-world-pz/screenshot-3.webp",
+        "assets/coopani-world-pz/screenshot-4.webp",
+        "assets/coopani-world-pz/screenshot-5.webp"
+      ],
       "downloads": {
         "total": 6505,
         "month": 990,
@@ -3876,11 +3883,12 @@
       "summary": {
         "tools": 6,
         "events": 17,
-        "toolTokens": 1682,
-        "envPromptTokens": 0
+        "toolTokens": 1862,
+        "envPromptTokens": 876
       },
       "changelog": {
         "versions": [
+          "1.1.0",
           "1.0.3",
           "1.0.2",
           "1.0.1",
@@ -23993,6 +24001,84 @@
         "comments": 0
       }
     },
+    "cortico-world-mdtbridge": {
+      "kind": "world",
+      "version": "1.2.0",
+      "displayName": "大肥鱼的像素工厂",
+      "description": "Fatfish's Pixel Factory: a World for Coopanion/Cortico that reads and controls local Mindustry through the mdtbridge mod. Read game state, configure buildings, command units, plan builds, manage co-op and start maps.",
+      "locales": {
+        "zh": {
+          "displayName": "大肥鱼的像素工厂",
+          "description": "通过本机 mdtbridge 模组读取本地 Mindustry 局面，调整建筑配置、编队指挥单位、移动/瞄准/采矿、放置和拆除方块、暂停/继续、陪玩和开新局。需要先安装并加载对应的 mdtbridge 模组。"
+        },
+        "en": {
+          "displayName": "Fatfish's Pixel Factory",
+          "description": "Local Mindustry world through the mdtbridge mod: read the game state, configure buildings, command units, build or remove blocks, pause/resume, play co-op and start maps. Requires the mdtbridge mod."
+        }
+      },
+      "author": "llstarr",
+      "maintainers": [
+        "llstarr"
+      ],
+      "license": "AGPL-3.0-or-later",
+      "keywords": [
+        "cortico-world",
+        "coopanion",
+        "cortico",
+        "mindustry",
+        "mdtbridge",
+        "game"
+      ],
+      "links": {
+        "npm": "https://www.npmjs.com/package/cortico-world-mdtbridge",
+        "repository": "https://github.com/llstarr/cortico-world-mdtbridge",
+        "homepage": "https://github.com/llstarr/cortico-world-mdtbridge#readme",
+        "bugs": "https://github.com/llstarr/cortico-world-mdtbridge/issues"
+      },
+      "os": [
+        "win32"
+      ],
+      "created": "2026-12-31T17:40:16.074Z",
+      "published": "2026-12-31T17:42:22.610Z",
+      "versionCount": 2,
+      "official": false,
+      "isNew": true,
+      "declaredTags": [
+        "game",
+        "external-setup",
+        "experimental"
+      ],
+      "tags": [
+        "game",
+        "external-setup",
+        "experimental"
+      ],
+      "icon": "assets/cortico-world-mdtbridge/icon.png",
+      "downloads": {
+        "total": 0,
+        "month": 0,
+        "week": 0
+      },
+      "changelog": {
+        "versions": [
+          "1.2.0",
+          "1.1.0",
+          "1.0.0",
+          "0.1.3",
+          "0.1.2",
+          "0.1.1",
+          "0.1.0"
+        ],
+        "url": "https://github.com/llstarr/cortico-world-mdtbridge/blob/HEAD/extension/CHANGELOG.md"
+      },
+      "discussion": {
+        "number": 1580,
+        "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/1580",
+        "up": 0,
+        "down": 0,
+        "comments": 0
+      }
+    },
     "cortico-world-memcore": {
       "kind": "world",
       "version": "0.2.0",
@@ -25319,6 +25405,7 @@
       "created": "2026-12-19T12:57:38.216Z",
       "published": "2026-12-22T15:02:16.407Z",
       "versionCount": 3,
+      "deprecated": "renamed to cortico-world-mdtbridge",
       "official": false,
       "isNew": true,
       "declaredTags": [
@@ -38137,7 +38224,7 @@
         "url": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/85",
         "up": 25,
         "down": 4,
-        "comments": 18
+        "comments": 19
       }
     },
     "cortico-world-the-palest-ink": {

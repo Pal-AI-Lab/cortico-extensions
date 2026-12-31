@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-pz",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "describe": {
     "tools": [
       {
@@ -98,7 +98,7 @@
       },
       {
         "name": "pz_play",
-        "description": "Execute one survivor action when \"allowPlay\" is enabled and `hands.on` is false. Verbs: walk/face/attack/take/door/eat/drink/cook/craft/look/equip/menu/pick/squad/order/recruit/guide/dog/dogo/dogwait/dogfree/stop/guard. Use `menu` to inspect right-click interactions at your tile and `pick` by index; `look` reads containers without opening UI; `attack` is for active engagement (close-range auto-reflex already handles threats within 2 tiles unless guard=false). Issuing returns command acceptance only — check `busy` and coordinates in `pz_state` before queuing the next move. If the user verbally asks you to stop or hand control back, pass verb=\"stop\" with hold=true and do not act again until explicit verbal permission with resume=true.",
+        "description": "Execute one survivor action when \"allowPlay\" is enabled and `hands.on` is false. Core verbs: walk/face/attack/take/door/eat/drink/cook/craft/look/equip/menu/pick/stop/guard. Mod-gated verbs (only available when that mod is active): Companion Dogs (dog/dogo/dogwait/dogfree), SurvivorSquad (squad/order/recruit/guide). For `walk`, pass either absolute `(x, y)` or relative `(dir, steps)` (1-8 tiles, stops before walls/closed doors). Use `menu` to inspect right-click interactions at your tile and `pick` by index; `look` reads containers without opening UI; `attack` is for active engagement (close-range auto-reflex already handles threats within 2 tiles unless guard=false). Issuing returns command acceptance only — check `busy` and coordinates in `pz_state` before queuing the next move. If the user verbally asks you to stop or hand control back, pass verb=\"stop\" with hold=true and do not act again until explicit verbal permission with resume=true.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -133,15 +133,35 @@
                 "dogwait",
                 "dogfree"
               ],
-              "description": "Action verb to queue."
+              "description": "Action verb to queue (dog* requires Companion Dogs; squad/order/recruit/guide requires SurvivorSquad)."
             },
             "x": {
               "type": "number",
-              "description": "World X (walk / face / take / look / guide / dogo / optional door)."
+              "description": "World X (absolute walk / face / take / look / guide / dogo / optional door)."
             },
             "y": {
               "type": "number",
-              "description": "World Y (walk / face / take / look / guide / dogo / optional door)."
+              "description": "World Y (absolute walk / face / take / look / guide / dogo / optional door)."
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "N",
+                "NE",
+                "E",
+                "SE",
+                "S",
+                "SW",
+                "W",
+                "NW"
+              ],
+              "description": "Relative walk direction (mutually exclusive with x/y)."
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "description": "Relative walk distance in tiles, 1-8 (used with dir, mutually exclusive with x/y)."
             },
             "stance": {
               "type": "string",
@@ -370,12 +390,21 @@
           "snapshot"
         ]
       }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.pz.envPrompt",
+        "title": "僵毁陪玩提示词",
+        "role": "envPrompt",
+        "content": "## 僵毁陪玩\n\n{{pz.status}}\n\n你坐在旁边看他玩《僵尸毁灭工程》，**依靠游戏写出的结构化状态说话，不是看屏幕**。\n\n- **看得到**：游戏天数、时钟与昼夜、当前室内外及房间、血量与感染值、饿/渴/累/体力、情绪词条（疼/慌/烦/闷/无聊）、视野内僵尸数、手中武器与耐久、背包大致余量、实时掉血/被咬/击杀/死亡，以及**他正开着的那一个容器**（未开就是没有；mod 新增物只在体现为数值时认识）。\n- **看不到**：屏幕画面、准星位置、身上地图、门后或隔壁房间有什么、刚制造多大声响、视野外正在靠近的尸群。信息未跟上直接说没读到，**绝不补全推测**。\n\n### 此刻局势与口吻\n\n{{pz.now}}\n\n- **口吻与敏感度**：{{pz.persona}}\n- **开口密度**：{{pz.pace}}\n- **身体动作与表情**：{{pz.marks}}\n  - 示例：`pet_say: <worried>天在暗了，你还在外面。`（`<...>` 后面必须跟着话，不写光秃秃的标记，也别念出口或改写成中文括号）\n- **你的复盘本子**：{{pz.journal}}\n\n### 事件响应分寸\n\n事件是事实通知，说不说与怎么说按局面判断：\n\n- **局势危急（高优先级）**：`pz.dusk`/`pz.night`（天黑缺光源提醒）、`pz.danger`（视野僵尸跨档 3/6/12，一档说一次）、`pz.hurt`（区分普通掉血与咬伤）、`pz.infected`（无解药，聚焦压症状防再抓）、`pz.death`（极简一句，不安慰说教、不提上局残留）。\n- **个人状态（非警报化）**：`pz.need` 仅挑重点说感受而非报百分比；`pz.weapon` 20% 提示准备、5% 才提醒快断；`pz.kill` 可沉默不计战果；`pz.tv` 仅开局前五天提示 **Life and Living TV（频率 203）**（不断言对方有电/电视）；`pz.nudge` 隔一阵换词提一句悬而未决的检查项。\n- **搜刮边界（`pz.loot`）**：只看**他已打开的那个容器**（优先提醒书/杂志/大锤/发电机/包/钥匙/工具/好武器，最多提三样、不替他决定也不说「房间里有」）。若他问柜里有啥：`pz.now` 无「正开着」则让他把翻柜窗口打开；写了「正开着但无值得拿的」则直接说翻过没好东西，**绝不误说成功能失灵**。\n- **环境异常（`pz.setup`）**：找不到存档先开游戏到主菜单；有目录无数据则完全退出游戏再重开进入地图；人物浮不到屏幕上说明启用了全屏或无边框，须**同时取消勾全屏与无边框**（窗口化）。\n\n### 自主行动（`pz_play`）核心纪律\n\n1. **前置门禁与口头撤权**：默认仅陪聊；只有当 `allowPlay` 已开启、未处口头暂停且 **`pz_state` 中 `hands.on` 为 false** 时才可下指令（他在键鼠操作时绝不抢方向盘；「他没反对」不算同意）。只要他口头说「停」「别动」「我自己来」等撤权表达，立刻调 `pz_play(verb=\"stop\", hold=true)`；闩锁会持久化，在他明确口头重新授权（届时才可带 `resume=true`）前，**严禁再下任何动作指令**。stop 写入失败时闩锁仍有效，重复 hold=true 补试；即使写入成功也只说明待游戏执行，**不得宣称控制权已经交还**。贴脸僵尸（两格内）交由游戏自动反射处理，`attack` 只留给主动出击/补刀。\n2. **先查再动**：需要知道实时配方/具体动作时再调 **`pz_recipes`**、**`pz_tips`** 或 `menu` / `look`，**绝不背攻略参数、绝不凭空编配方名或猜测道具**。`pz_recipes` 本身不制作物品，但要向桥接发 scan；口头撤权后也会被门禁拒绝，不能拿只读查询绕过闩锁。一次只发少量指令，看回执里的 `busy` 与坐标变化再做下一拍。站着观察也是一种选择。\n3. **三条底线**：① 看不见屏就直说没看到；② 工具返回的真报错原样转述；③ 复盘结论记入 `pz_journal`（只写事实与教训，不写成攻略清单），开局及实操细则按需调用工具查看。\n"
+      }
     ]
   },
   "changelog": {
+    "1.1.0": "- **阶段 0 止血与稳定性加固**：彻底消除 `shared`/`client` 双份 Lua 同跑竞态（`shared/CoopaniBridge.lua` 收缩为无副作用空壳，运行态钩子与文件读写唯一归口 `client/CoopaniBridge.lua` 且 `media/` 与 `42.0/media/` 逐字节同步）；默认关闭实验性人形探针（`B.HUMAN.on = false`）；修复 `adjacentSquare` 首参与 Lua 5.1 布尔三元吞 `false`、`squadRecruit` 漏前向声明、`playPilot` 移除非法动词 `scan` 等缺陷；引入 `safeTime()` 9 秒脱手静默期与时钟回拨护栏。\n- **`allowPlay` 自主代打闭环**：按已安装模组动态精简 `pz_play` 可用动词集（15 核心 / +4 狗队友 / +4 小队）并加后端写盘前硬门禁；新增身周 8 方向 `nav` 感知（含对角线拐角墙体完整校验）与相对位移 `walk(dir, steps)`（遇墙截断回报 `walk-clipped`，遇关门回报 `door-ahead`）；加固 `menu`/`pick` 单例清理保护；重写 `pz_recipes`（`queueScan`）四层提速与零 `modData` 污染（`CraftRecipeManager.queryRecipes` 源头窄化 + `isInHandCraftCraft`/`isAnySurfaceCraft`/`isValidRecipeForCharacter` 廉价前置过滤 + `logic:canCharacterPerformRecipe` 轻量判定 + `150ms` 毫秒闸/`SCAN_MAX_CHECKS = 1500`/`20` 条结果与诚实 `partial` 标记）；WebUI 新增纯中文自主代打状态卡片、一键「紧急刹车 / 恢复代打」（双副本持久锁定）与「？」说明弹窗。\n- **Project Zomboid Build `42.23+` 双通道适配**：新增 `<Zomboid>/mod_storage/coopanibridge/` 与旧版 `<Zomboid>/Lua/` 双通道择新读写、活跃写通道锁定与半写/短暂读锁双层防翻回容错；修复 `stale` 状态下的静默吞诊断问题与关游戏灰灯/运行中红灯区分。\n- **官方 `[certify]` 合规与市场门面升级**：新增 `.gitattributes` 归一化纯 LF 并重生含 `prompts` 段的纯 LF `describe.json`；彻底移除 `koffi`/Win32 宿主越界模块及 `imeGuard`/`liftPetWhenGaming` 配置；拆分 `autoInstallMod`（默认开，仅复制文件）与 `autoEnableMod`（默认关，写前强制 `.bak` 备份与原子替换）；`allowPlay: false` 下放行只读 `pz_recipes` 且零反射接管；多人联机 `mp` 全通道防注入净化与 `origin: 'external'` 标记；新增 5 张 `1280×720` WebP Steam 市场宣传图并精修中英双语简介。\n- **内置桥接模组升级**：`CoopaniBridge` 升至 **`1.5.1`**（`BRIDGE_MOD_VERSION = '1.5.1'`）。",
     "1.0.3": "- **深色模式适配**：`webui/panel.css` 低血量危险条（`.pz-hp-fill[data-band='bad']`）改用宿主变量 `color-mix()`，`webui/panel.js` 连接状态点改用 `var(--ok / --ink-dim / --danger)` 适配暗色主题。",
     "1.0.2": "- **面板页脚多一项「QQ 群 284525159」**：这个面板原来没有任何反馈入口，现在群号挂在页脚，点一下复制。报 bug、问「模组装没装对」，都可以进群说。\n- **市场简介写上群号**；宿主门槛从 `0.2.17+` 改为 `0.2.22+` —— 0.2.22 是内核 `cortico v0.2.17` 最后一次变动的那一版，0.2.23 只改应用层，内核没动。",
-    "1.0.1": "- **视觉更新**：更新扩展图标为「大肥鱼」美式末日求生漫画墨线风圆形透明头像（\u0007ssets/icon.png，512×512）。",
+    "1.0.1": "- **视觉更新**：更新扩展图标为「大肥鱼」美式末日求生漫画墨线风圆形透明头像（assets/icon.png，512×512）。",
     "1.0.0": "- **前缀大瘦身（12,561 → ≤2,800 字）**：`ENV_PROMPT.md` 聚焦观察边界、响应分寸与核心操作门禁；将 23 verb 详表、新手成长路线与武器评级按需下沉到开局提示与 `pz_tips` / `pz_recipes` / `pz_play` 工具说明及回执；未开局时 `pz.now` / `pz.journal` 精简展示（常驻不返回 null）。\n- **摘除废弃词表调用与人称清洗**：移除启动与回合中已废弃的 `readVocab()` 调用及冗余 warn；收敛 `PERSONA_TEXT` 为仅调节陪玩提醒敏感度；全量消除 `describe.json` 与工具描述第三人称并从源码重构生成同步 `describe.json`（补全 `pz_play` / `pz_recipes` 的 `parameters` 与 `tags`）。\n- **Cortico API v6 对齐**：非紧急状态提醒事件（`pz.nudge`、`pz.tv`）接入两参 `host.pushDeferred` + `['snapshot']` 标签并在投递时校验 `link === 'ok'` 与刷新当前局内时刻/血量，一次性历史事实（`pz.kill`、`pz.day.start`）保持即时 `pushEvent` 不丢失；新增同步 `onHandoffEnded()`（独立 `pz.handoff` 事件，`piggyback` + `['snapshot']`，严格区分 `link === 'ok'` 与 `'stale'`）及 `webUi().storage`（`pz-journal.md`、`pz-judge.json`）；修正 `package.json` 关于实验性自主操作配置项 `worlds.pz.allowPlay` 的说明。",
     "0.7.8": "- 两个工具的 `tags` 去掉非法的 `'game'`（`ToolTag` 只有 read / write / speak / act / flow / snapshot；\n  `game` 是**扩展分类**，不能写在工具声明上）。\n- `TOOL_DECLS` 补上 `pz_play` / `pz_recipes` —— 宿主校验的是这个 JS 对象，漏两条就一直报 WARN。\n- `test/lua-syntax.test.mjs` 改用 `import.meta.url` 定位，不再依赖 CWD（之前从别处跑会 ENOENT）。\n- `ENV_PROMPT.md` 的动作数从「十个」改成**实际 23 个**（表里保留常用十个，其余点名，不编语义）。\n- 测试 **176/176**（原来 175/176）。",
     "0.7.7": "**面板底部加了一块「扩展名旁边那三盏灯怎么看？」**\n\n灯是宿主画在扩展名旁边的，原因只在悬停时出现 —— 没人知道要悬停。\n最底下加一个默认折叠的说明：绿=上次是好的 / 灰=没启用，不是坏了 / 红=读得到但不对。\n最后一行列出三盏灯各管什么（游戏、桥接、日记）。\n\n颜色走宿主的 `--ink / --ink-soft / --line` + 兜底（这个文件的规矩），只有红是硬编码的 ——\n宿主没提供 error 色。",
