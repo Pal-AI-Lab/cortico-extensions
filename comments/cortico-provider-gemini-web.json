@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "cortico-provider-gemini-web",
+  "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/6",
+  "total": 1,
+  "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BP8FL",
+      "author": "IsHanpi",
+      "avatar": "https://avatars.githubusercontent.com/u/144578490?s=64&u=e21ec7fa73482bc2015abd94d233f38bee035c77&v=4",
+      "body": "### 环境信息\r\n- 系统：Windows x64\r\n- 宿主：Coopanion `0.2.30`（Node `v24.21.0`）\r\n- 插件版本：`cortico-provider-gemini-web@0.3.6` + `cortico-world-gemini-web@0.1.13`\r\n\r\n### 问题描述\r\n首次自动下载内嵌 Electron `44.4.4` 运行时时，下载进度会来回跳变，实际会同时发起**多个并发下载任务**并同时覆写同一个 `.zip` 文件，导致带宽浪费且压缩包损坏（极易在 SHA-256 校验阶段失败）。\r\n\r\n### 实际日志证据（`core.log`）\r\n短时间内连续触发了 5 次下载：\r\n```text\r\n[00:57:18.810] INFO  core.llm: Gemini Web: downloading embedded Electron runtime  (-> providers/draft/)\r\n[00:57:43.799] INFO  core.llm: Gemini Web: downloading embedded Electron runtime  (-> providers/gemini/)\r\n[00:57:45.704] INFO  core.llm: Gemini Web: downloading embedded Electron runtime  (-> providers/gemini/)\r\n[00:58:46.845] INFO  core.llm: Gemini Web: downloading embedded Electron runtime  (-> providers/gemini/)\r\n[00:59:33.381] INFO  core.llm: Gemini Web: downloading embedded Electron runtime  (-> providers/gemini/)\r\n```\r\n同一时间两个目录下都存在持续增长的未完成包：\r\n- `data/home/providers/draft/electron-v44.4.4-win32-x64.zip`（约 8.93 MB）\r\n- `data/home/providers/gemini/electron-v44.4.4-win32-x64.zip`（约 7.96 MB，4 个写入流竞争同一文件）\r\n\r\n### 根因定位\r\n在 `cortico-provider-gemini-web/dist/index.js`（约 L325–L351）中：\r\n- `ensureEmbeddedElectronRuntime(stateDir, log, onStatus)` 没有按 `stateDir`（或目标 `zip` 路径）做 in-flight `Promise` 去重/互斥锁；\r\n- 每次调用都会新开 `fetch()` 并直接 `createWriteStream(zip)` 覆写同一路径，同时并发覆盖 `this.runtimeStatus`；\r\n- 另外在未保存的 `draft` 供应商目录也会触发一次独立下载，且与正式端点重复下载。\r\n\r\n### 修复建议\r\n1. **下载去重 + 原子写入**：使用模块级 `Map<string, Promise<string>>`（按 `stateDir` 或 `zip` 路径）复用进行中的下载任务；先写入临时文件（如 `*.part`），校验 SHA-256 通过后再重命名为正式 `.zip` 或直接解压。\r\n2. **避免 `draft` 重复下载**：禁止在未保存的草稿目录触发 Electron 下载，或将运行时缓存统一放在共享目录而非单个 provider 目录下。\r\n3. **可选优化**：在 GitHub Releases 连接缓慢/超时时支持备用镜像或手动放置路径提示；World 面板在未保存 `gemini-web` 端点时给出更友好的引导（而非持续报 `没有已保存的 Gemini Web 端点`）。",
+      "createdAt": "2026-12-31T17:05:12Z"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-dice-maiden",
-  "version": "0.2.2",
+  "version": "0.4.0",
   "describe": {
     "tools": [
       {
@@ -32,7 +32,7 @@
         "tags": [
           "read"
         ],
-        "description": "对方发来一条 .xxx 指令时,把整句原样交给它,不必自己拆参数。认得的:.r / .rd / .rh(暗骰)/ .r20 / .r3d6 / .r4d6k3 / .r3#1d6、.ra 技能[值] 奖励1 惩罚2、.rah、.rab2 手枪、.rap3 手枪、.rad 技能、技能@某人、.sc 1/1d6 --cap=5 --half、.en 侦查 聆听、.set 20、.jrrp、.who 甲乙丙、.name cn 10、.draw 牌堆名、.drawlist、.coc 3、.help。暗暗掷的结果会带【暗骰】标记,只发给投的人。",
+        "description": "对方发来一条 .xxx 指令时,把整句原样交给它,不必自己拆参数。认得的:.r / .rd / .rh(暗骰)/ .r20 / .r3d6 / .r4d6k3 / .r3#1d6、.ra 技能[值] 奖励1 惩罚2、.rah、.rab2 手枪、.rap3 手枪、.rad 技能、技能@某人、.sc 1/1d6 --cap=5 --half、.en 侦查 聆听、.set 20、.jrrp、.who 甲乙丙、.name cn 10、.draw 牌堆名、.drawlist、.coc 3、.help、.init 先攻表(.init add 张三 12 / next / list / del / clear)、.hp 扣血治疗(.hp -3 / +2 / -3@张三)、.rr 重投上一条掷骰、.npc 怪物 NPC 卡(.npc 门卫 力量60 敏捷50 hp12)、.tbl 随机表(.tbl add 天气 晴/阴/雨 → .tbl 天气)。暗暗掷的结果会带【暗骰】标记,只发给投的人。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -217,13 +217,13 @@
         "tags": [
           "read"
         ],
-        "description": "存取人物卡(存在插件目录 data/characters.json)。action=set 存或改:`stats` 传 {\"侦查\":60,\"聆听\":60},值可以是数字、骰子或算式(如 \"3d6*5\"、\"(体质+体型)/10\",算式里能引用卡上已有的属性名);action=add 按表达式增减属性:`stats` 传 {\"力量\":\"+1d4\",\"理智\":\"-1d6\"};action=del 删掉几项(names 传 [\"侦查\",\"聆听\"]);action=show 看一张卡;action=export 导出成一行一项;action=list 列出所有卡;action=clear 删掉整张卡。char 是角色名,不给就当「默认」。",
+        "description": "存取人物卡(存在插件目录 data/characters.json)。action=set 存或改:`stats` 传 {\"侦查\":60,\"聆听\":60},值可以是数字、骰子或算式(如 \"3d6*5\"、\"(体质+体型)/10\",算式里能引用卡上已有的属性名);action=add 按表达式增减属性:`stats` 传 {\"力量\":\"+1d4\",\"理智\":\"-1d6\"};action=del 删掉几项(names 传 [\"侦查\",\"聆听\"]);action=show 看一张卡;action=export 导出成一行一项;action=list 列出所有卡;action=clear 删掉整张卡;action=blank 拿 CoC 7 版空白人物卡:不给 char 就只回一张让人填的空白卡文本;给了 char 就把空白卡(属性 0、技能基础值)补进那张卡并保存,只补没填过的项,已填的不动。char 是角色名,不给就当「默认」(action=blank 时不给 char 不建卡,只回文本)。action=set/add 改完后自动收尾:同一个值的几种写法(力量/str、hp/体力、san/理智 …)互相同步;体质、体型、意志、敏捷 一变,HP=(体质+体型)/10、MP=意志/5、SAN=意志、闪避=敏捷/2 就跟着重算(这次自己显式写了 hp/mp/san/闪避 的,以写的为准);改别的技能不动派生值。",
         "parameters": {
           "type": "object",
           "properties": {
             "action": {
               "type": "string",
-              "description": "set(存/改)、add(增减)、del(删几项)、show(看)、export(导出)、list(列出)、clear(删整张),默认 show。"
+              "description": "set(存/改)、add(增减)、del(删几项)、show(看)、export(导出)、list(列出)、clear(删整张)、blank(空白 CoC7 人物卡),默认 show。"
             },
             "char": {
               "type": "string",
@@ -433,13 +433,21 @@
         "tags": [
           "read"
         ],
-        "description": "制卡指令 `.coc [数量]`。每张卡摇：力量/敏捷/意志/体质/外貌/幸运 = 3d6×5，教育/体型/智力 = (2d6+6)×5，并算出 HP、MP、SAN、伤害加成与属性合计。count 最多 5 张。",
+        "description": "制卡指令 `.coc [数量]`。每张卡摇：力量/敏捷/意志/体质/外貌/幸运 = 3d6×5，教育/体型/智力 = (2d6+6)×5，并算出 HP、MP、SAN、伤害加成与属性合计。count 最多 5 张。也可直接存成人物卡：`.coc save 名字 [第几张]`（不给名字就只摇不存），存卡时自动垫上 CoC7 空白卡的基础技能并把 HP/MP/SAN/闪避 算好，这边同时切到这张卡。save 传要存的人物卡名，index 传第几张（默认 1，这一把的）；上一把摇过且还在的话直接存那一把，没有再现摇一张。",
         "parameters": {
           "type": "object",
           "properties": {
             "count": {
               "type": "integer",
               "description": "制几张，默认 1，最多 5。"
+            },
+            "save": {
+              "type": "string",
+              "description": "可选：人物卡名。给了就把摇出来的那张存进人物卡（垫上基础技能，算好 HP/MP/SAN/闪避），并绑到这边。"
+            },
+            "index": {
+              "type": "integer",
+              "description": "可选：save 存第几张，从 1 起，默认 1。"
             }
           },
           "required": []
