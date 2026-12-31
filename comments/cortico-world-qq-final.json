@@ -2,8 +2,15 @@
   "schema": 1,
   "name": "cortico-world-qq-final",
   "discussion": "https://github.com/Pal-AI-Lab/cortico-extensions/discussions/46",
-  "total": 46,
+  "total": 47,
   "comments": [
+    {
+      "id": "DC_kwDOVLPtGM4BP2uh",
+      "author": "Sillyhou",
+      "avatar": "https://avatars.githubusercontent.com/u/175188106?s=64&v=4",
+      "body": "【Bug反馈】v0.8.5 qq_send 工具声明缺少顶层 type 导致 Vertex AI (Gemini) 报 400 崩溃\n\n使用 Vertex AI (Gemini) 作为大模型服务商时，每次交互均被 Google 接口报 400 拦截：\nUnable to submit request because qq_send functionDeclaration parameters.voiceEmotion schema didn't specify the schema type field.\n\n**原因**：\nVertex AI 对 Function Calling 的 OpenAPI Schema 强校验，要求每个属性必须指定顶层 \type，且不支持多类型 \u0007nyOf。当前 \u000boiceEmotion、\u000boiceFile、\reply_message_id 包含了 { anyOf: [{ type: \\...\\ }, { type: \\null\\ }] } 或多分支 anyOf，缺失了顶层 \type。\n\n**建议修复**：\n由于可选参数不在 \required 即可在未填时缺省，建议直接将 parameters.properties 声明为标准单类型，去除 anyOf：\n- \u000boiceFile: { type: \\string\\, description: \\...\\ }\n- \u000boiceEmotion: { type: \\string\\, description: \\...\\ }\n- \reply_message_id: { type: \\number\\, description: \\...\\ }\n这样即可同时兼容 Vertex AI、OpenAI 和 Claude。",
+      "createdAt": "2026-12-31T03:56:53Z"
+    },
     {
       "id": "DC_kwDOVLPtGM4BPxXc",
       "author": "YuukiTanuku",

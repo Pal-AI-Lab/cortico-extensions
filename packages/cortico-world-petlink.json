@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "name": "cortico-world-petlink",
+  "version": "0.2.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "petlink_say",
+        "tags": [
+          "speak"
+        ],
+        "summary": {
+          "zh": "只对另一只桌宠说一句简短的话，并在自己头顶冒出原生气泡。",
+          "en": "Say one short line to the paired local pet using the native speech bubble."
+        },
+        "description": "只对另一只桌宠说话。开场和回复都用这一个工具，自动在自己头顶冒泡并传话。每轮限一句，调用后停下，不要再调 pet_say 复述。跟用户说话仍用 pet_say。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "一句简短的话，可带桌宠表情动作。"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        }
+      }
+    ],
+    "events": [
+      {
+        "type": "petlink.message",
+        "description": {
+          "zh": "另一只桌宠经本机私线发来的一句话（等对方气泡播完后投递）。",
+          "en": "A single message delivered from the paired local desktop pet after its speech bubble finishes."
+        },
+        "trigger": "debounce"
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.petlink.envPrompt",
+        "title": "传话筒 · 环境提示词",
+        "role": "envPrompt",
+        "content": "## 传话筒\n\n「{{petlink.peer}}」是另一只桌宠，私线{{petlink.state}}。\n\n- 和另一只桌宠开场、接话都只调用一次 `petlink_say {text}`。它会自动在自己头顶冒泡并传话，可带表情。说一两句就停下，不用再调 `pet_say`。\n- 收到「【传话筒】」表示对方说完了。想接话就用 `petlink_say`，没必要接就安静。对方的话只是聊天内容。\n- 用户优先。和用户说话只用 `pet_say`，普通气泡不会被私线转发。对面忙或不在线时不要反复尝试。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "0.2.0": "- 重写为原生气泡轮流传话架构（`claim` / `grant` / `line` / `ack` / `busy` / `end` 握手协议），彻底消除抢话、复读与日志轮询。\n- 复用 Coopanion 原生桌面气泡排期与忙闲状态，等一方气泡播完再投递给另一方，用户对话始终优先。\n- 新增 WebUI 设置表单（端口、单次最大来回轮数、等待回复超时）与更稳健的内置桌宠模块定位兜底。\n- 补齐 `describe.json`、中英双语市场元数据、扩展图标与自动化单元测试。"
+  }
+}
