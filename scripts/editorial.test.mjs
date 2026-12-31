@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseMarkdownPost, postWindow, readLayout, readPost, readShelves, schedule, textWidth, utc, webpSize } from './editorial.mjs';
+import { KEPT_POSTS, keptProblems, parseMarkdownPost, postWindow, readLayout, readPost, readShelves, schedule, textWidth, utc, webpSize } from './editorial.mjs';
 import { MATH_ATTRIBUTES, MATH_ELEMENTS, cleanStyle, texToMath } from './math.mjs';
 import { categoryIds, categoryProblems } from './lib.mjs';
 
@@ -226,6 +226,14 @@ test('布局:各页列货架 id,同一个货架可以放进好几页;引用不�
     // gone、missing、写在页面里的货架、chained 的 fallback 又有 fallback、sports 不是类别、sidebar、同一页放两次的 hot
     assert.equal(errors.length, 7, errors.join('\n'));
   });
+});
+
+test('稿子:客户端带着同 id 一份的稿子不能删、不能改名、不能弄坏;目标分支还没有它时不管', () => {
+  const [kept] = KEPT_POSTS;
+  assert.equal(kept, 'market-guide');
+  assert.deepEqual(keptProblems(new Set([kept, 'a']), new Set([kept])), []);
+  assert.match(keptProblems(new Set([kept]), new Set(['market-guide-2']))[0], /^editorial\/posts\/market-guide: must stay/);
+  assert.deepEqual(keptProblems(new Set(['a']), new Set([])), []);
 });
 
 test('布局:兜底头图在客户端里,layout.json 写 fallbackHeroes 只提醒', () => {

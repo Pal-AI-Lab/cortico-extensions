@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { categoryIds, githubOwner, loadIndex, readJson, root, summary } from './lib.mjs';
-import { ownerOf, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, schedule } from './editorial.mjs';
+import { keptProblems, ownerOf, packageCheck, postIds, postWindow, readLayout, readPost, readShelves, readState, schedule } from './editorial.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const pr = arg('--pr');
@@ -78,6 +78,8 @@ for (const id of posts) {
     const { post } = readPost(join(root, 'editorial', 'posts', id), id, checkPackage);
     if (post) basePosts.set(id, post);
   }
+  // 客户端带着同 id 一份的稿子不能删、不能改名(editorial.mjs 的 KEPT_POSTS),官方的 PR 也一样
+  errors.push(...keptProblems(new Set(basePosts.keys()), new Set(allPosts.keys())));
   const before = schedule(entries(basePosts, layoutSets(join(root, 'editorial', 'layout.json'))));
   const after = schedule(entries(allPosts, prLayout));
   const layoutChanged = changed.includes('editorial/layout.json');

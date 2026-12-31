@@ -23,6 +23,17 @@ export const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})$/;
 /** 没写结束时间的稿子挂几天。 */
 export const DEFAULT_DAYS = 30;
+/**
+ * 不能删、不能改名的稿子。Coopanion 客户端里带着同 id 的一份(兜底头图,console/advanced/features/extensions/storefront/fallback.ts),
+ * 断网或这篇下架时用它，地址里的 `story=` 两边通用；目录没了或改了名，同一个 id 以后可能被别的投稿占去。
+ * 到期只是不上，清理(editorial-cleanup.mjs)不删；改内容时客户端那份一起改。
+ */
+export const KEPT_POSTS = ['market-guide'];
+/** PR 删掉、改名或弄坏了 KEPT_POSTS 里目标分支已有的稿子时的错误。`base`、`pr` 是两边读得出的稿子 id。 */
+export function keptProblems(base, pr) {
+  return KEPT_POSTS.filter((id) => base.has(id) && !pr.has(id))
+    .map((id) => `editorial/posts/${id}: must stay. The Coopanion client ships a copy of this post under the same id as its fallback hero, so it cannot be removed, renamed or left unreadable`);
+}
 /** 带时区的时间换成 UTC 的 `YYYY-MM-DDTHH:MM:SSZ`;格式不对时 undefined。 */
 export function utc(value) {
   const m = typeof value === 'string' ? TIME.exec(value) : null;
