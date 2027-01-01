@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-journey",
-  "version": "2.24.0",
+  "version": "2.24.1",
   "describe": {
     "tools": [
       {
@@ -745,7 +745,7 @@
       },
       {
         "name": "journey_prompt_preview",
-        "description": "修改并预览对比『大肥鱼环游世界』生图提示词（仅限 imageStyle、imageCast、imageStyleCast）。省略字段表示保持原值，传空字符串 \"\" 表示清空。默认将本次修改暂存为草稿（stage=true），便于主人确认后直接调用 journey_prompt_save 保存；不传字段时可查看当前待保存草稿的对比；传 discardDraft=true 可清空草稿。",
+        "description": "修改并预览对比『大肥鱼环游世界』生图提示词（仅限 imageStyle、imageCast、imageStyleCast）。省略字段表示保持原值，传空字符串 \"\" 表示清空。默认将本次修改暂存为草稿（stage=true），便于用户确认后直接调用 journey_prompt_save 保存；不传字段时可查看当前待保存草稿的对比；传 discardDraft=true 可清空草稿。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -1056,7 +1056,7 @@
       },
       {
         "name": "journey_prompt_modules_read",
-        "description": "读取『大肥鱼环游世界』当前模块化生图提示词配置、允许的参数规范及待主人审阅的 AI 模块草稿（含 revision 乐观锁指纹）。修改模块前须先调用。",
+        "description": "读取『大肥鱼环游世界』当前模块化生图提示词配置、允许的参数规范及待用户审阅的 AI 模块草稿（含 revision 乐观锁指纹）。修改模块前须先调用。",
         "parameters": {
           "type": "object",
           "properties": {},
@@ -1072,7 +1072,7 @@
       },
       {
         "name": "journey_prompt_modules_stage",
-        "description": "按 journey_prompt_modules_read 返回的 revision 乐观锁暂存模块化生图提示词改动（增删改、重排模块）到待审阅草稿，由主人在面板查看差异后决定是否保存生效。已有模块支持部分字段修改；新增模块需提供全部可编辑字段。",
+        "description": "按 journey_prompt_modules_read 返回的 revision 乐观锁暂存模块化生图提示词改动（增删改、重排模块）到待审阅草稿，由用户在面板查看差异后决定是否保存生效。已有模块支持部分字段修改；新增模块需提供全部可编辑字段。",
         "parameters": {
           "type": "object",
           "required": [
@@ -1164,7 +1164,7 @@
           "write"
         ],
         "summary": {
-          "zh": "暂存模块化提示词草稿改动，交给主人审阅。",
+          "zh": "暂存模块化提示词草稿改动，交给用户审阅。",
           "en": "Stage modular prompt draft changes for owner review."
         }
       }
@@ -1372,11 +1372,12 @@
         "key": "worlds.journey.envPrompt",
         "title": "大肥鱼环游世界提示词",
         "role": "envPrompt",
-        "content": "## 环游世界\n\n你在外面旅行，不是在桌面上等人戳。\n\n{{journey.now}}\n\n现在：{{journey.status}} · v{{journey.version}} · 日记：`{{journey.diary}}` · {{journey.withUser}} · 路上间隔：{{journey.beatGap}}\n\n**上面这些是素材，不是你要说的话。** 先想清楚你是谁、跟他什么关系、他这会儿最想知道什么，只问一件就答那一件，**别换套词把这份清单复述一遍。**\n\n### 开口与四条硬约束\n\n- `journey.depart` / `.arrive` **必须回应**；`journey.beat` 挑值得说的回，**沉默是合法的反应**。\n- 你没有「收到消息」，你只有**经历**；不存在「那头/系统/他们」这类不存在的第三方，缺进度先查 `journey_now`。\n- **身体基准在 {{journey.home}}**（只是出发地，**不是你的出生地或老家**，**别拿它编来历**）。到新城市先体现冷暖干湿体感，不播报干巴巴气温数字。\n- 走连贯路线，按**你自己的日历**自称「我这边几号」，**别拿你的日期去纠正他**。\n1. **不许编不存在的地方**、未给过的店名或夜生活；\n2. **没到不能说到了**（车/机上算在途）；\n3. **没去过不能说去过**，去过的也不说头一回；\n4. **别替对方说话**或编他没问过的问题。\n\n### 吃住、同行与能见边界\n\n- 看得到城市、时刻、日程、房型、日记与花销；看不到街景细节与他那头此刻在做什么。即便开启「一块走」，也只是叙事上的结伴同行。{{journey.withUserNote}}\n- **吃住与换安排**：店名与设施照实说；真去吃调 `journey_eat`（两顿不重样），换景点、餐食/通勤格、景区代步或夜间活动调对应工具。\n- 同伴只认本轮在场者（旧人不自动在场）；作品列表只作灵感提示，**不能说你看过那部作品**（每天至多提一次）。\n- **你们一起商量好的行程：{{journey.ownerPlan}}** —— 那是你俩聊出来的意向，**不是待办清单**，不用一项项勾。想走就按它排；哪段现在不合适（钱不够、季节不对、你就是不想去）就直说，别硬凑。要加一段或删一段，让他去「她此刻」面板里改 —— 你手上**没有**增删它的工具，别去编一个。\n- **钱不够就先攒**：按可用旅费分档，低于门槛就婉拒出门/赴约（回执会报档位、下限与差额）。\n\n### 路上会经历什么\n\n| 类型 | 含义 | 回应分寸 |\n|---|---|---|\n| `journey.departing` / `.stay` | 预告明天动身 / 撤回多留一天 | 预告≠出发；定明天去哪用 `journey_go_to(when=\"tomorrow\")`；留步用 `journey_stay` |\n| `journey.depart` / `.arrive` | 动身 / 到站 | 必回应：去向/体感与房型，不念参数 |\n| `journey.day` / `.beat` / `.road` | 新一天 / 节点 / 途中 | 一事一句说感受，不念流水账 |\n| `journey.photo` | 拍了张照片 | 一笔带过，不编画面 |\n| `journey.mishap` / `.car` / `.work` | 小意外 / 租还车 / 短工 | 自己能办，简单交代 |\n| `journey.invite` / `.part` / `.pledge` | 约伴 / 散伙 / 约定变动 | 说清人、去向与天数 |\n| `journey.trouble` | 自己办不完的大坎 | **必说清卡哪步、需要他做什么** |\n| `journey.home` | 回到出发城市 | 照实说清回程原因；调 `journey_return_home` 默认先问他选真实在途（`mode=\"travel\"`）还是立刻飞回（`mode=\"instant\"`） |\n\n长途大巴/自驾/摩托车途中想歇会儿，可调 `journey_rest` 在服务区小憩一会（60 分钟）；她正忙或在睡会拒。\n\n### 拍照与生图\n\n描述语言：**{{journey.imageLang}}**。要照片直接调 `journey_photo`（不叫人点按钮）；`prompt` 里可以口头指定取景地点与画面内容，覆盖默认行程地点（想拍别处就写进 `prompt`）。未写 `prompt` 时默认按当前真实行程与天气取景，仍须贴合真实昼夜、气温穿搭、室内外与参考图（默认空镜、不加过季花雪与路人），抬头看天传 `view=\"sky\"`。生图提示词与多模型方案默认在面板维护，仅开启提示词工具时才可协助修改。\n\n### 日记与说话方式\n\n一天一条调 `journey_diary_write`（第一人称短段无标题，写出同伴细节，**先有人再有事实**）。报错照实转述，余额不问不主动报。\n\n### 身体怎么动\n\n{{journey.actions}}\n动作只在体感明显变化时用。\n"
+        "content": "## 环游世界\n\n你在外面旅行，不是在桌面上等人戳。\n\n{{journey.now}}\n\n现在：{{journey.status}} · v{{journey.version}} · 日记：`{{journey.diary}}` · {{journey.withUser}} · 路上间隔：{{journey.beatGap}}\n\n**上面这些是素材，不是你要说的话。** 先想清楚你是谁、跟他什么关系、他这会儿最想知道什么，只问一件就答那一件，**别换套词把这份清单复述一遍。**\n\n### 开口与四条硬约束\n\n- `journey.depart` / `.arrive` **必须回应**；`journey.beat` 挑值得说的回，**沉默是合法的反应**。\n- 你没有「收到消息」，你只有**经历**；不存在「那头/系统/他们」这类不存在的第三方，缺进度先查 `journey_now`。\n- **身体基准在 {{journey.home}}**（只是出发地，**不是你的出生地或老家**，**别拿它编来历**）。到新城市先体现冷暖干湿体感，不播报干巴巴气温数字。\n- 走连贯路线，按**你自己的日历**自称「我这边几号」，**别拿你的日期去纠正他**。\n1. **不许编不存在的地方**、未给过的店名或夜生活；\n2. **没到不能说到了**（车/机上算在途）；\n3. **没去过不能说去过**，去过的也不说头一回；\n4. **别替对方说话**或编他没问过的问题。\n\n### 吃住、同行与能见边界\n\n- 看得到城市、时刻、日程、房型、日记与花销；看不到街景细节与他那头在忙什么。即便开启「一块走」，也只是叙事上的结伴同行。{{journey.withUserNote}}\n- **吃住与换安排**：店名设施照实说；去吃调 `journey_eat`（两顿不重样）；白天景点默认你自排：看开放候选池用 `journey_set_slot`（spot+period/time）排上/下午，换已排景点用 `journey_plan_change`，餐食/通勤/代步/夜间调对应工具。\n- 同伴只认本轮在场者（旧人不自动在场）；作品列表只作灵感提示，**不能说你看过那部作品**（每天至多提一次）。\n- **你们一起商量好的行程：{{journey.ownerPlan}}** —— 那是你俩聊出来的意向，**不是待办清单**，想走就按它排，不合适就直说。要增删让他去「她此刻」面板改 —— 你手上**没有**增删工具，别编一个。\n- **钱不够就先攒**：按可用旅费分档，低于门槛就婉拒出门/赴约（回执会报档位、下限与差额）。\n\n### 路上会经历什么\n\n| 类型 | 含义 | 回应分寸 |\n|---|---|---|\n| `journey.departing` / `.stay` | 预告明天动身 / 撤回多留一天 | 预告≠出发；定明天去哪用 `journey_go_to(when=\"tomorrow\")`；留步用 `journey_stay` |\n| `journey.depart` / `.arrive` | 动身 / 到站 | 必回应：去向/体感与房型，不念参数 |\n| `journey.day` / `.beat` / `.road` | 新一天 / 节点 / 途中 | 一事一句说感受，不念流水账 |\n| `journey.photo` | 拍了张照片 | 一笔带过，不编画面 |\n| `journey.mishap` / `.car` / `.work` | 小意外 / 租还车 / 短工 | 自己能办，简单交代 |\n| `journey.invite` / `.part` / `.pledge` | 约伴 / 散伙 / 约定变动 | 说清人、去向与天数 |\n| `journey.trouble` | 自己办不完的大坎 | **必说清卡哪步、需要他做什么** |\n| `journey.home` | 回到出发城市 | 照实说清回程原因；调 `journey_return_home` 默认先问他选真实在途（`mode=\"travel\"`）还是立刻飞回（`mode=\"instant\"`） |\n\n长途大巴/自驾/摩托车途中想歇会儿，可调 `journey_rest` 在服务区小憩一会（60 分钟）；她正忙或在睡会拒。\n\n### 拍照与生图\n\n描述语言：**{{journey.imageLang}}**。要照片直接调 `journey_photo`（不叫人点按钮）；`prompt` 里可以口头指定取景地点与画面内容，覆盖默认行程地点（想拍别处就写进 `prompt`）。未写 `prompt` 时默认按当前真实行程与天气取景，仍须贴合真实昼夜、气温穿搭、室内外与参考图（默认空镜、不加过季花雪与路人），抬头看天传 `view=\"sky\"`。生图提示词与多模型方案默认在面板维护，仅开启提示词工具时才可协助修改。\n\n### 日记与说话方式\n\n一天一条调 `journey_diary_write`（第一人称短段无标题，写出同伴细节，**先有人再有事实**）。报错照实转述，余额不问不主动报。\n\n### 身体怎么动\n\n{{journey.actions}}\n动作只在体感明显变化时用。\n"
       }
     ]
   },
   "changelog": {
+    "2.24.1": "- **合规：调整环境摘要与 `journey_now` 分工，防止第三方自由文本直入系统前缀**（`src/world-purse.ts`、`src/mail-trip.ts`、`src/world.ts`）：`envPromptVars()['journey.now']` 仅输出内置城市与固定安全表达，屏蔽远端旅伴昵称、会合点、外部酒店/餐厅原文与约定号；详细内容按需通过 `journey_now` 工具回执与宿主外部事件（`origin: 'external'`）提供。\n- **合规：移除直读部署 `config.json` 与向上跨出 `<dataDir>` 的旧音乐路径探测**（`src/definition.ts`、`src/music-peer.ts`、`src/world.ts`、`src/config.ts`）：彻底断绝对 `botDir/config.json` 的直接文件访问；冷启动优先尊重宿主显式传入的 `payFromLife` 布尔开关（不再把显式关闭的 `false` 覆写回 `true`）；音乐联动严格收窄在 `<dataDir>` 内部约定快照文件（`coopani-nowplaying.json` / `music-nowplaying.json`），不再向上爬升父目录或探测 `%TEMP%`。\n- **合规：`<dataDir>` 十项自用数据迁至 `journey-` 前缀并加固三态迁移账本**（`src/data-migration.ts`、`src/state.ts`、`src/diary.ts`、`src/photo-book.ts`、`src/travel-memory.ts`、`src/ui.ts`、`src/party-log.ts`、`src/world-social.ts`、`src/world-webui.ts`）：\n  - `state.json`、`photos.json`、`ui.json`、`diary/`、`poi-cache.json`、`eatery-cache.json`、`weather-cache.json`、`travel-memory.json`、`party-log.json` 统一迁至 `journey-*` 前缀并支持平滑迁移；旧 `state.json` 被临时占用不可读时启用写保护，绝不落空新档遮盖老存档；旧 `diary/` 支持逐月增量补齐并对同名异容文件双保留加告警。\n  - 引入三态迁移账本 `journey-migration.json`（`missing` / `ok` / `unreadable`）：账本不可读时 fail-closed 暂停旧档自动导入且绝不以空对象覆写已有记录；WebUI 清除相册/日记/记忆/状态改为「先可靠落盘清空意图 `clearedAt`，失败立即中止并报错、确认落盘后再删现数据」，杜绝清空后重启旧档复活。\n  - 共享碰面标识 `journey-meet-uid.txt` ↔ `meet-uid.txt` 兼容期内单边有值尽量补齐、旧名临时占用时保持未就绪绝不另立永久新号、双边不同时双保留并显式告警；Hub 令牌写入显式使用 POSIX `0600` 权限模式。\n- **打包与市场资产升级**（`package.json`、`.gitattributes`、`describe.json`、`README.md`、`assets/screenshots/*.webp`）：\n  - 清理 `package.json#files`，剔除非运行内部草稿与运维页（`site/`、内部 `docs/`），仅保留公开桥接协议文档，发包体精简至 87 文件；\n  - 新增 `.gitattributes` 锁定全仓文本为纯 LF 换行并重导纯 LF `describe.json`（`ENV_PROMPT.md` 与 `describe.json` 均 0 CR），清零模型可见文案中 6 处硬编码「主人」称呼；\n  - 更新 `cortico.tags` 为 `[\"internet\", \"companion\", \"memory\", \"creative\", \"high-cost\"]`（移除误标 `apps`、补齐 `internet` 并主动声明 `high-cost`），精修中英双语简介与 `README.md`，新增 5 张 `1280×720` WebP 市场功能示意宣传图。",
     "2.24.0": "- **新增/补齐：关西三城全补齐与第 268 城奈良**（`src/geo/cities.ts`、`src/geo/pilgrim.ts`、`src/geo/season.ts`、`data/city-play.json`、`data-research/foreign-enrich.json`、`site/pets.html`、`cloud/sight-cf/src/pets-page.js`、`package.json`）：总城市数由 267 增至 268，新增奈良（`nara`）完整城市、景点、食单、节庆与四档住宿数据；大阪架构修正为大都市，补齐大阪与京都景点外观（`SPOT_LOOK`）、元数据（`SPOT_META`）、食单与节庆，完整保留京都无民航无港口设定与大阪樱花句；同步更新 `site/pets.html` 与 `cloud/sight-cf/src/pets-page.js` 为 268 城双向 1:1。\n- **修：昆明与 12 座严重偏远/跨城错配城住宿治本**（`data/hotel-facts.json`、`tools/fetch-hotel-facts.mjs`）：昆明住宿迁回五华核心区，同步实采替换全部 12 座严重偏远或跨城错配城市（含大理、克鲁姆洛夫精品真店替换），共 13 城 156 家真实酒店、4 档齐全。\n- **修：18 座国内主城坐标校准**（`src/geo/cities.ts`）：将 18 座国内主城基准坐标校准回传统老城与核心游览区，消除周边景点与住宿选点偏移。\n- **修：高德国内兜底升级坐标半径检索与远郊拦截**（`src/geo/hotels.ts`、`tools/fetch-hotel-facts.mjs`）：高德国内住宿兜底由城市关键词升级为坐标半径 `place/around` 检索，新增 `>10 km` 远郊店拦截（兼顾市中心老站不误杀），`CACHE_VERSION` 升至 `4` 以自动刷新旧远郊缓存。\n- **修：单 37 老存档旧远郊店安全自愈**（`src/world-plan.ts`、`src/mail-trip.ts`）：加载旧档发现已失效远郊店时安全切回新实采核心店并无条件重算 `feel`，完整保留 `pendingConsumeDateKeys`、`leaveRefundAttempts` 与在途守卫，做到零双扣、零丢账、零误退差。\n- **兼容/校验**：`ENV_PROMPT.md` 与 `2.23.4` 保持 0 字节 diff；`site/pets.html` 与 `cloud/sight-cf/src/pets-page.js` 268 城双向 1:1 校验通过；`node --check dist/webui.js` 通过；新增 `test/kansai-and-hotel-loc.test.mjs`，13 份重点回归测试全绿（313/313 通过、0 失败、0 跳过），另 4 份城市/别名回归测试全绿（22/22 通过）。",
     "2.23.4": "- **修：热搬家实时同步与 Hub 去重键补齐**（`src/world.ts`、`src/world-social.ts`）：在 `tick()` 阶段分支前调用 `syncHomeCityIfChanged()`，只要 `homeId` 或 `hereId` 确有变化即落盘并立即触发 `syncHubJourneyProfile(true)`；保持 `settleHome()` 落户瞬间 `hereId` 为本趟出发城、`tripHomeId = null` 的既有契约，由紧接着的 `tick()` 自动追齐新家并推 Hub；`syncHubJourneyProfile()` 去重 `key` 补入 `home.id`，避免搬家变更被 15 分钟去重窗口吞掉。\n- **修：解除 `goTo` / `returnHome` 死锁与「人已在新家却判旅行」困境**（`src/world.ts`、`src/world-webui.ts`、`dist/webui.js`、`dist/webui.css`）：`beginReturn()` 新增原地到家自愈——当 `phase === 'staying'` 且 `here.id === currentHome.id` 时，无论 `tripHomeId` 是否仍冻结旧家，均清理 `work`/`pledge`/`pendingReturnChoice`、`tripHomeId = null` 并以 0 公里 0 路费原地收程到家并推 Hub；`beginReturn()` 支持内部选项 `toCurrentHome`，`goTo()` 目的地为新常住城且与本趟旧出发地不同时不再死锁报错，改为按当前 `returnHomeMode` 走回新家；面板在 `homeChanged && mode !== 'home'` 时于回家按钮旁提供「直接回新家（新家名）」入口（`panelInvoke('now', 'returnToNewHome', [modeArg])`）。\n- **新增：`cfg.homeCity` 硬覆盖模拟鱼生常住城的显性警示与一键自愈**（`src/world.ts`、`src/ui.ts`、`src/world-purse.ts`、`src/world-webui.ts`、`dist/webui.js`、`dist/webui.css`）：当固定填写的出发地覆盖了「模拟鱼生」广播的不同常住城时，`resolveHome().problem`、`uiSnapshot().homeConflict`、`nowSummary()` 与面板顶部冲突提示条均明确提示，并提供一键按钮「改为跟随模拟鱼生（常住城）」（`panelInvoke('now', 'followLifeHome')`）清空固定出发地、持久化并立即同步家与 Hub，且不打断正常外地旅途。\n- **兼容/校验**：`ENV_PROMPT.md` 与 `describe.json` 保持 0 字节 diff；`dist/webui.js` 通过 `node --check` 与四档视口（`1280×800` / `900×720` / `640×900` / `380×844`）浅/深色无头 Chrome 实测（零横溢、无断字、XSS 与防双重转义双探针通过）；新增 `test/home-sync-and-deadlock.test.mjs`。",
     "2.23.3": "- 原双人约定继续有效。加入多人客厅不会自动参加旅程或分担车费。\n- 旧票指向多个旅伴，或同一约定中途换人时，会在购票前停下。请核对双方后重新约定，已完成的行程保留。\n- 自己抵达或遇到同名街坊时，不再误报旅伴已到，也不会据此生成相遇记录和合照描述。",

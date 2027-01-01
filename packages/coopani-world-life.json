@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-life",
-  "version": "3.18.1",
+  "version": "3.18.2",
   "describe": {
     "tools": [
       {
@@ -1544,7 +1544,7 @@
       },
       {
         "name": "life_artifact_read",
-        "description": "只读读取 {dataDir}/artifacts 文本作品正文。",
+        "description": "只读读取 {dataDir}/life-artifacts 文本作品正文。",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -2362,6 +2362,110 @@
         "tags": [
           "snapshot"
         ]
+      },
+      {
+        "type": "life.market",
+        "description": {
+          "zh": "小店成交、驻唱应征与门票分成通知",
+          "en": "Shop orders, gig bookings, and royalty notifications"
+        },
+        "trigger": "debounce",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.party",
+        "description": {
+          "zh": "邻里异步聚会来宾入席与收席纪要",
+          "en": "Neighborhood party guest arrival and settlement summary"
+        },
+        "trigger": "debounce",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.curiosity",
+        "description": {
+          "zh": "闲暇好奇心心跳主动唤醒（默认关闭为本地影子观察）",
+          "en": "Optional idle curiosity wake-up (shadow-only by default)"
+        },
+        "trigger": "debounce",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.ad_board",
+        "description": {
+          "zh": "鱼市街口在投招贴搭车提示",
+          "en": "Active fish-market street ad board notice"
+        },
+        "trigger": "piggyback"
+      },
+      {
+        "type": "life.coupon_expiring",
+        "description": {
+          "zh": "熟客优惠券临期搭车提醒",
+          "en": "Expiring shop coupon reminder"
+        },
+        "trigger": "piggyback"
+      },
+      {
+        "type": "life.festival",
+        "description": {
+          "zh": "岁时节庆每日氛围搭车提示",
+          "en": "Seasonal festival ambient notice"
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.city_weather",
+        "description": {
+          "zh": "本地城市体感天气搭车提示",
+          "en": "Local city weather ambiance notice"
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.sleep_slice",
+        "description": {
+          "zh": "睡眠仲裁状态切换切片",
+          "en": "Sleep arbitration state transition slice"
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.feature_guide",
+        "description": {
+          "zh": "版本上新一次性轻备忘",
+          "en": "One-time version feature guide memo"
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
+      },
+      {
+        "type": "life.companion_rules",
+        "description": {
+          "zh": "二期伴居扩展开启态规则补充",
+          "en": "Dynamic rules notice when phase-2 companion DLC is enabled"
+        },
+        "trigger": "piggyback",
+        "tags": [
+          "snapshot"
+        ]
       }
     ],
     "prompts": [
@@ -2374,6 +2478,7 @@
     ]
   },
   "changelog": {
+    "3.18.2": "- **系统提示词防注入与事件口径加固**　彻底切断第三方自由文本直入 `ENV_PROMPT.md` 系统前缀：睡眠期 `shop.*` 提醒改走 `pushDeferred(..., { trigger: 'piggyback' })` 外部事件；所有写入 `state.tellable` 的外部互动剥离访客/买家/演职员/店名等自由文本并标记内部安全模板，升级读取旧档遗留动态时以无害摘要兜底同时原样保留存档原文供面板与工具查看；`{{life.bulletin}}` 改为纯条数指引；远端联机 `server` 城镇/街道名与描述不直接拼入系统前缀（仅内置 5 城及本地工坊正常展示），同步为 `shop.*`、`hub-visits` 与 `ad_board` 补齐 `sanitizeExternalText`。\n- **严守宿主边界与透明保守降级**　彻底移除对宿主内部 `session-main.jsonl` 与 `usage.jsonl` 的文件直读。模型美元费用显式回报 `available: false` / `totalCostUsd: null` / `budgetCheckStatus: 'unavailable'`，不再伪造 `$0.000 / 0%`；保留 `curiosityDailyBudgetUsd` 默认 `0.35` 作为旧版兼容触发值，对升级前开启主动唤醒且未确认次数模式的用户（含省略预算键与显式 `0.35`）执行保守暂停并在面板提供一键确认切换至每日次数上限（显式写 `0` 直接放行）。缺少宿主主会话来源时，`life.visits`、此刻页与成长页均如实标明「未接入聊天来访统计」（按 7 日窗口展示历史记录，不再谎称「最近 7 天没来过 / 0 天」）；显式面板操作独立计次（修复家园转发重复计数与 7 面板 `passive` 轮询误推迟心跳），且绝不解除闲暇自主消费护栏。\n- **私有数据 `life-` 前缀隔离与防丢档迁移**　将 `mods/`、`artifacts/`、`guardrail-audit.jsonl`（含 `.1`/`.2` 轮转代）与 `curiosity-shadow.jsonl` 迁至 `life-` 前缀（`life-mods/`、`life-artifacts/`、`life-guardrail-audit.jsonl`、`life-curiosity-shadow.jsonl`），实现状态区分迁移：① 个人笔记本统一读写解析根、支持写入复读核验、双根分叉按规范内容幂等去重并入（冲突保留副本、写前 40 条上限整本校验防拒载）；② 非空双根迁包走同卷临时暂存与全文件/字节校验后原子发布，句柄占用时只读回退并设阻塞标记，严禁误判工坊停用导致回迁兰州或清空岗位与照片墙；③ 空新目录不遮蔽非空旧档，审计日志 `.1`/`.2` 按代独立补迁。\n- **凭据安全、跨平台健壮性与全包纯 LF / 瘦身打包**　`amapKey` 接入启动与运行期 `x-hot` 热更自动移交宿主密钥存储（失败保留配置且告警不泄露密钥原文）；`coopanion-hub-auth.json` 原子写入显式采用 POSIX `0o600` 权限；无头 Linux 打开工坊目录为 `spawn` 挂载错误兜底；补齐 `describe.json` 全部 47 种事件声明并通过 `.gitattributes` 全文本锁定纯 LF（0 CR）。`package.json#files` 改为单活跃面板精确白名单，npm 实包压缩体积瘦身至约 `2.95 MB`（`103` 文件）；清除运行期硬编码「主人」称呼、性别化代词与未挂载死代码 `toolGift()`。\n- **官方市场元数据、双语简介、5 张宣传图与冻结面板**　正式活跃面板定名为纯 LF 的 `web/panel-3.18.2-791c7ec65f58.js`（已发布的 `web/panel-3.18.1-6c8ca802de41.js` 及仓库内全部 48 个历史冻结面板逐字节零改动）；补齐 `cortico.tags`（`companion`、`internet`、`creative`、`internal-state`、`high-cost`），精修中英双语简介并透明披露联网端点、跨 World 协议文件与自愿赞赏位置，新增 5 张 `1280×720` 功能示意 WebP 市场宣传图。",
     "3.18.1": "- **双侧可见全玩法攻略（单一真相源 `src/guide-data.ts`）**　新增覆盖 10 大章节的全玩法攻略模块（新手起步、五维作息、双账本与银行、打工直发鲸与带薪假、考证续证与学院、农牧下厨与工坊、鱼市小店与招贴、家园陈列照片墙与宠物、五城串门聚会与城主活动、环游联动合租与高频 FAQ）。人类侧视图通过显式白名单剥离所有工具函数名与内部字段，全文去性别化、零工程味；同步校准第 3/4/9 章房租、工龄、换鲸额度与邻里聚会（含东道主主位与宴会合照）规则口径。\n- **模型侧按需查攻略（`life_status(guide=...)`）**　`life_status` 新增可选参数 `guide`（`ENV_PROMPT.md` 逐字节零改动）：支持 `toc`/目录、章号（`1`–`10` / `第N章` / `chN`）、章节标识与关键词加权检索；非空 `guide` 查询走零副作用纯只读路径，不触发结算与落盘；空参 `life_status({})` 100% 保持原行为。同步在一次性版本轻备忘（`<= 180` 字）补入月度 8 天带薪假与 `life_status(guide=\"toc\")` 查阅提示。\n- **邻里聚会修复、并发单飞加固与东道主主位防呆**　① `life_social(kind=\"party\", action=\"status\")` 无条件同步 `recentParties` 中已收束场次至历史并结算奖励（按 `partyId` 幂等不双发奖），首行醒目播报收束明细并立即广播 UI；② 联机聚会在席期启用 60 秒轻量 `inbox` 同步并增加 `hubInboxSyncInFlight` 单飞并发锁（三路并发仅发 1 次 `/v1/inbox/sync`），收席播报补全宾客与伴手礼明细，按「清醒空闲主动提醒 / 睡着或忙碌延后搭车」分流（宾客满员收席不重复弹主动推送）；③ `429 PARTY_HOST_DAILY_LIMIT` 退费后按开席日对齐补查当日占额场次并输出清晰重置时间；④ `action=\"join\"` 补齐绑定 `hostPetId`/`hubUrl`/`status === 'open'` 的本地自 `join` 防呆与服务端 `SELF_JOIN_FORBIDDEN` 退礼友好兜底，`action=\"host\"` 明示东道主主位就座；⑤ 历史记录补齐 `createdAt` 与 `rewardDelta`，「此刻 → 概览」30 分钟内展示刚收席过渡回执卡，「成长 → 社交与旅行」新增手动 `刷新` 按钮与开席历时/收益标签。\n- **邻里聚会「宴会合照」留影（`src/party-photo.ts`）**　新增双入口 `life_photo(subject=\"party\")` 与 `life_social(kind=\"party\", action=\"photo\")`（`describe.json` 仅增量 `+14 字符 / +4 Token`，`src/image-prompt-center/runtime/` 逐字节零改动）及面板纯本地留影 RPC `partyPhotoTake`。内置字段白名单与外部文本生图防注入清洗管道（严禁自由留言入词、官方菜名直通、剥离注入与 NSFW 词）；脱离打工工服与工位劫持、按 23 种岁时节庆与真实自带菜构造多人物群像，仅在 `subject === 'party'` 且总人数 ≥ 2 时精准解除内置单人硬锁（参考图始终仅传主角本人，同名熟人仅以清洗后文字融入外观）；支持旅途豁免补拍且绝不改写 `currentOutfit`、同场防误连拍复用、面板原位重拍保留 `generations` 与客厅照片墙上墙/撤墙。\n- **人类侧吸顶条 `📖 攻略`、懒加载弹窗与宴会合照面板交互**　新增唯一纯 LF 冻结面板 `web/panel-3.18.1-6c8ca802de41.js`（全部 47 份 `<= 3.18.0` 历史面板逐字节零改动）。在 6 主面板吸顶条右侧并排放置紧凑 `📖 攻略` 与 `✨ 新玩法` 按钮，攻略弹窗首次点击懒加载并缓存（20 秒轮询 0 字节增量），内置空格多词搜索、响应式目录、跨页直达与三路关闭焦点恢复；「成长 → 社交与旅行」聚会卡新增本地 `拍合照` / `看合照`（灯箱一键挂墙/撤墙）/ `重拍` 按钮，相册手动拍照题材同步新增「宴会合照」。",
     "3.18.0": "- **月度 8 天带薪休假与双休温和提示**　新增月度 8 天带薪休假制度与周末温和休假提醒：休假补贴按近 30 天最近一次完整完班的标准净日薪核算，100% 计入本地自有资金不直发鲸；生病期间禁止请假，常驻居家与外地旅途均可休假；以宠物当地时区日历键统一约束当日出工与休假互斥，防止跨时区双领。\n- **三期职业学院共享假池与资质阶梯增益**　职业学院工单与普通正式岗共享每月 8 天带薪假池，休假当日按已达标的资质阶梯触发专属增益（去疲劳、回精力、6 小时好心情、5 班周期不断档），资质未达标时按实际档位降级并在回执中明确告知。\n- **周期奖截止日防断档顺延**　休假日幂等顺延当前活跃周期奖的截止日期 1 天，避免正常休假导致周期进度意外断档。\n- **职业档案只读休假卡与帮助抽屉**　新增唯一纯 LF 冻结面板 `web/panel-3.18.0-9488f06163b2.js`（46 份 `<= 3.17.4` 历史面板与 `ENV_PROMPT.md` 逐字节零改动），在职业档案顶部新增只读「本月带薪假」卡片，并同步补充汇总「？」抽屉带薪休假帮助词条。\n- **第 268 城奈良与专属伴手礼**　接入第 268 城奈良标签配置，同步新增 2 条奈良专属伴手礼（`柿叶茶点礼盒` ¥58、`奈良松烟墨` ¥138）。",
     "3.17.4": "- **学识加点与工坊调用防误导**　`life_growth` 在课程路由前增加 `action=\"allocate_knowledge\"` 冲突守卫：携带 `tier`/`course_id`/`cert`/`what` 等冲突字段或不相容 `kind` 时立即拒单不扣费并给出标准四字段示例；`life_cook` 的 `workbench`/`cook` 分支校验 `custom` 误传与顶层 `recipe` 冲突，尚未开工即拒单并回显顶层调用示例，保留空参查菜单与 `save_custom` 原行为，并同步校准 `describe.json` 字段说明。\n- **手动线上续证对齐月度复核**　`applyRenewCert()` 补齐与 `advance()` 同源的双门槛校验：仅在待续期（`certExpiredPendingRenew`）或满 25 天临期窗口内方可办理，且无论居家或在途均须满足 `certPrepScore(主修学识×2 + 见识) >= c.need`，不达标或未临期一律拒续、不扣费、不清预警。\n- **联机核价弱网与冷启自愈加固**　`verifyTownPay()` 入口在缺少内存鉴权时自动调用 `ensureHubReady()` 补认本地凭据，无缓存冷启核价预算放宽至 9 秒；为只读常住/城邦查询增加仅针对网络抛错与 408 超时的轻量 `retries: 1`；冷启与跨日首拍瞬断改为 60 秒短退避且跨日非强制瞬断保留既有城邦街道快照不洗卡；外地旅途停驻短活豁免主城核价（零主城加成、仅计本地）；`unpricedShift()` 区分网络超时、身份认证异常与确无常住登记三类引导文案。\n- **归途照照片墙真源统一与挤出回告**　客厅照片墙 `uiV2.photoWall` 改为严格以 `homeDecor.photoWallIds` 为单一真源，同时呈现生活照、工坊照与 `log:` 归途留影纪念卡（持久化 `cityId`/`dateKey`、`hasImage: false` 防裂图）；满 6 张 FIFO 顶替时显式回告被挤出旧照名称，并在挤出旧生活照时同步清除 `photoBook.pinnedToWall` 消除面板死卡旧计数；新增唯一纯 LF 冻结面板 `web/panel-3.17.4-50ae1465e443.js`（45 份历史面板与 `ENV_PROMPT.md` 逐字节零改动），支持归途留影灯箱阅览、客厅照片墙一键「撤墙」及 `CSS.escape` 选择器防护。",
