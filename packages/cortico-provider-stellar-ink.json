@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "name": "cortico-provider-stellar-ink",
+  "version": "0.2.0",
+  "describe": {
+    "provider": {
+      "protocols": [
+        "openai-responses",
+        "codex-app-server"
+      ],
+      "auth": [
+        "oauth",
+        "device-code",
+        "api-key"
+      ],
+      "local": false,
+      "input": [
+        "text",
+        "image",
+        "audio",
+        "video"
+      ],
+      "title": "星砚 · Stellar Ink",
+      "description": "连接 ChatGPT、Codex 或 OpenAI API Key，支持原生视频与多格式音频理解、多账号切换与用量缓存追踪。",
+      "reasoningTiers": [
+        {
+          "id": "default",
+          "label": "模型默认",
+          "thinking": true
+        },
+        {
+          "id": "low",
+          "effort": "low",
+          "label": "低 (low)",
+          "thinking": true
+        },
+        {
+          "id": "medium",
+          "effort": "medium",
+          "label": "中 (medium)",
+          "thinking": true
+        },
+        {
+          "id": "high",
+          "effort": "high",
+          "label": "高 (high)",
+          "thinking": true
+        },
+        {
+          "id": "xhigh",
+          "effort": "xhigh",
+          "label": "极高 (xhigh)",
+          "thinking": true
+        },
+        {
+          "id": "max",
+          "effort": "max",
+          "label": "最高 (max)",
+          "thinking": true
+        },
+        {
+          "id": "none",
+          "label": "关闭（仅支持的模型）",
+          "thinking": false
+        }
+      ]
+    }
+  },
+  "changelog": {
+    "0.2.0": "- 在 Cortico / Coopanion 新建星砚连接，就能用 ChatGPT、Codex 浏览器或设备码登录，也可以填写 OpenAI API Key。连好账号再选模型、保存，支持 Provider API 6。\n- 在「观测与诊断」对照每轮的 Token、缓存命中率、耗时和 API 折算费用。Codex 可查看套餐额度，ChatGPT 可另行绑定只读额度伴随。实际扣费以服务商账单为准。\n- 兼容模型可接收图片、PDF 或音频。API Key 通道还支持把原视频上传给兼容服务。可限制每次随对话发送的历史画面轮数。\n- 可以手动切换账号，或指定一个备用账号。自动切换默认关闭；开启后，连接被拒绝或遇到 HTTP 503 且回复尚未开始时，可用的备用账号会重试一次。对话和附件可能发给另一个服务。\n- ChatGPT 连接可选 WebSocket 续传。使用 Codex 或 ChatGPT WebSocket 时，可以开启「阻止冷启全量重发」，避免无法接续时重发整段历史。\n- Coopanion `0.2.28` 与 `0.3.0-beta.1` 统一呈现四步布局（账号、模型、定价、媒体与连接设置），完整兼容 Cortico `0.3.0` 的 `@scope` 样式隔离。`0.2.28` 需选定模型再保存，并支持在操作栏直接测试连接；未保存的草稿不会改写正在使用的连接。\n- 在 `0.2.28` 的编辑器里删除连接前，星砚会检查账号和登录状态。请先取消登录、逐个移除账号。绕过面板直接调用旧版 Core 删除接口不会撤销远端授权。\n\n安装和授权见[简体中文说明](./README_zh.md) · [Installation and sign-in](./README.md)"
+  }
+}
