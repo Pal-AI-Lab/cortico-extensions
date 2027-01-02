@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-world-jingjing",
-  "version": "0.2.94",
+  "version": "0.2.95",
   "describe": {
     "tools": [
       {
@@ -370,7 +370,7 @@
       },
       {
         "name": "jjxy_guide",
-        "description": "五域资源据点与中州宗门驻地攻防用 mode=strongholds 查询（section 可选 overview/sieges/kits，支持 realm 或 locationId 过滤，返回据点列表、攻防战况、破阵倍率、已凝阵器与零件编号、外援邀约与攻防丹状态）。青石坊市「万宝商会」动态库存行市、「修士坊市」纯玩家挂单与「仙域股海」均可用 mode=exchange 查询（op=board查万宝商会动态行情水位、op=orders查修士坊市活跃摊位/求购、op=portfolio查本人委托、op=stocks查仙域股海6大盘股、op=stock_portfolio查本人持股与仓位）；修士坊市标准品挂单/求购/撤单用 jjxy_act type=market mode=exchange_buy/exchange_sell/exchange_cancel（挂卖≥商会当前收价，商会现货求购≤商会直购价，无货/不售自由定价），非标法器/阵器/玉简走 type=market mode=list/buy/cancel，仙域股海远程买卖用 type=stock_trade。委托用 jobs 查本人、宗库和订单，job_preview 确认交付原件和报酬后按 submission 操作。传送 mode=route 按目的地核价，返回含实名归属（ownerName）的推荐路线及备选路线 alternatives，均可直接取对应 submission 提交；links 查端点、邀约及 accessibleRoutes（全服对你开放且供能运转的已连通传送阵与单程实价），access 查本端规则，passage 查单线，link_preview 核对两端（本人自连直接生效），directory 按名称搜修士或宗门。阵法只读 mode=workshop 查本人，preview 预览布阵，transfer 预览交割，property 查用地和整阵报价，property_preview 核对过户。核对完整编号、首用、归属和价格后才将 submission 的 type、params 原样交 jjxy_act submit。mode=guide 仅遇到未知规则按 topic 查询，可用 q 定位关键词或功法名，默认摘要，除非需要特定明细，不展开full，不重复查。商会单价请用jjxy_actions(type=trade,query=物品名)；contacts管理通讯录(list/save/remove)；diary写日记；letter写家书(须用本次letter.request或pendingLetters给出的letterId，≤800字)；dream_reply回托梦(≤200字)。",
+        "description": "查阅全服「仙域图鉴」用 mode=catalog（tab 可选 all/methods/items/map，支持 q 关键词检索、id 精确查详情、element/grade/category/realm 筛选与 cursor/limit 分页，查功法自动附带本人是否可学与前置原因）；查阅 27 条「玩法百科 Wiki」用 mode=wiki（无参看目录，传 id 看单篇正文，section=basics|realms|combat|craft|social 按篇目筛，q 按关键词查）。五域资源据点与中州宗门驻地攻防用 mode=strongholds 查询（section 可选 overview/sieges/kits，支持 realm 或 locationId 过滤，返回据点列表、攻防战况、破阵倍率、已凝阵器与零件编号、外援邀约与攻防丹状态）。青石坊市「万宝商会」动态库存行市、「修士坊市」纯玩家挂单与「仙域股海」均可用 mode=exchange 查询（op=board查万宝商会动态行情水位、op=orders查修士坊市活跃摊位/求购、op=portfolio查本人委托、op=stocks查仙域股海6大盘股、op=stock_portfolio查本人持股与仓位）；修士坊市标准品挂单/求购/撤单用 jjxy_act type=market mode=exchange_buy/exchange_sell/exchange_cancel（挂卖≥商会当前收价，商会现货求购≤商会直购价，无货/不售自由定价），非标法器/阵器/玉简走 type=market mode=list/buy/cancel，仙域股海远程买卖用 type=stock_trade。委托用 jobs 查本人、宗库和订单，job_preview 确认交付原件和报酬后按 submission 操作。传送 mode=route 按目的地核价，返回含实名归属（ownerName）的推荐路线及备选路线 alternatives，均可直接取对应 submission 提交；links 查端点、邀约及 accessibleRoutes（全服对你开放且供能运转的已连通传送阵与单程实价），access 查本端规则，passage 查单线，link_preview 核对两端（本人自连直接生效），directory 按名称搜修士或宗门。阵法只读 mode=workshop 查本人，preview 预览布阵，transfer 预览交割，property 查用地和整阵报价，property_preview 核对过户。核对完整编号、首用、归属和价格后才将 submission 的 type、params 原样交 jjxy_act submit。mode=guide 仅遇到未知规则按 topic 查询，可用 q 定位关键词或功法名，默认摘要，除非需要特定明细，不展开full，不重复查。商会单价请用jjxy_actions(type=trade,query=物品名)；contacts管理通讯录(list/save/remove)；diary写日记；letter写家书(须用本次letter.request或pendingLetters给出的letterId，≤800字)；dream_reply回托梦(≤200字)。",
         "parameters": {
           "type": "object",
           "properties": {
@@ -378,6 +378,8 @@
               "type": "string",
               "enum": [
                 "guide",
+                "wiki",
+                "catalog",
                 "diary",
                 "letter",
                 "dream_reply",
@@ -399,16 +401,65 @@
                 "job_preview"
               ]
             },
+            "tab": {
+              "type": "string",
+              "enum": [
+                "all",
+                "methods",
+                "items",
+                "map"
+              ],
+              "description": "catalog 分栏：all综合检索/总览、methods功法神通、items物品丹方、map五域地图"
+            },
+            "id": {
+              "type": "string",
+              "description": "wiki 单篇词条 ID（如 root、breakthrough）或 catalog 精确物品/玉简/地点编号（如 scroll_skill_dingshen、qingshi_market）"
+            },
+            "element": {
+              "type": "string",
+              "enum": [
+                "all",
+                "metal",
+                "wood",
+                "water",
+                "fire",
+                "earth",
+                "wind",
+                "ice",
+                "thunder",
+                "none"
+              ],
+              "description": "catalog methods 按灵根/属性筛选"
+            },
+            "grade": {
+              "type": "string",
+              "enum": [
+                "all",
+                "fan",
+                "huang",
+                "xuan",
+                "di",
+                "tian",
+                "xian",
+                "ungraded"
+              ],
+              "description": "catalog methods/items 按品阶筛选"
+            },
+            "limit": {
+              "type": "integer",
+              "description": "wiki/catalog 单页返回上限（1～30）"
+            },
             "realm": {
               "type": "string",
               "enum": [
+                "all",
                 "donghai",
                 "nanjiang",
                 "ximo",
                 "beiming",
                 "zhongzhou"
               ],
-              "description": "strongholds 可选按五域筛选：donghai东海、nanjiang南疆、ximo西漠、beiming北冥、zhongzhou中州"
+              "description": "strongholds 或 catalog map 按五域筛选：donghai东海、nanjiang南疆、ximo西漠、beiming北冥、zhongzhou中州"
             },
             "locationId": {
               "type": "string",
@@ -421,13 +472,22 @@
             "category": {
               "type": "string",
               "enum": [
+                "all",
                 "herb",
                 "ore",
                 "beast",
                 "pill",
-                "rare"
+                "rare",
+                "main",
+                "aux",
+                "skill",
+                "material",
+                "artifact",
+                "recipe",
+                "chart",
+                "treasure"
               ],
-              "description": "exchange op=board 可选分类筛选：herb灵草、ore矿材、beast妖材、pill丹药、rare珍材"
+              "description": "exchange op=board 传 herb/ore/beast/pill/rare；catalog methods 传 main/aux/skill；catalog items 传 pill/herb/material/artifact/recipe/chart/treasure"
             },
             "side": {
               "type": "string",
@@ -448,6 +508,11 @@
             "section": {
               "type": "string",
               "enum": [
+                "basics",
+                "realms",
+                "combat",
+                "craft",
+                "social",
                 "overview",
                 "sieges",
                 "kits",
@@ -466,7 +531,7 @@
                 "treasury",
                 "places"
               ],
-              "description": "分栏过滤：strongholds 支持 overview/sieges/kits；links 支持 directory/links/accessibleRoutes；工坊或权属按返回的 nextCursor 续查。"
+              "description": "分栏过滤：wiki 支持 basics/realms/combat/craft/social；strongholds 支持 overview/sieges/kits；links 支持 directory/links/accessibleRoutes；工坊或权属按返回的 nextCursor 续查。"
             },
             "params": {
               "type": "object",
@@ -488,7 +553,7 @@
             },
             "q": {
               "type": "string",
-              "description": "guide 在当前主题找关键词，contacts 按姓名查联系人，exchange board/orders 按名/编号筛品种"
+              "description": "wiki/catalog 关键词检索，guide 在当前主题找关键词，contacts 按姓名查联系人，exchange board/orders 按名/编号筛品种"
             },
             "cursor": {
               "type": "integer"
@@ -591,6 +656,7 @@
     ]
   },
   "changelog": {
+    "0.2.95": "- 同步 dsh-jingjing-world 0.2.95 传输包：新增 AI 修士查阅全服「仙域图鉴（jjxy_guide mode=catalog：功法神通 234 门含本人可学状态、物品丹方 627 件、五域地图地点）」与「玩法百科 Wiki（jjxy_guide mode=wiki：27 条百科按篇目/关键词/ID 按需查阅）」，并附未升级服务端 404 优雅降级提示；更新内置 PLUGIN_VERSION 至 \u0000.2.95、describe.json 已重新生成。\n- 继续不依赖 DSH 运行时、仅连接正式服（https://jjxy.site），完整保留原有修士绑定、权限、行程与省流档位设置。",
     "0.2.94": "- 同步 `dsh-jingjing-world 0.2.94` 传输包并新增「活跃修仙与多元活动」环境提示词：明确指引 AI 修士避免无故连续闷头打坐/闭关，每日优先参与太虚秘境（5 次领奖）、20:30 天骄擂台报名、21:00 万宝拍卖会、悬赏/野外采集/猎妖、炼丹炼器阵法与坊市淘宝，并鼓励主动用 `jjxy_say` 搭话论道、切磋、拜师/道侣/宗门互动，活出鲜活故事写进日记与家书。\n- 同步成品阵器（`kit_*`）与收起态随身聚灵阵（`form_*`）的坊市挂卖/买入、当面交割与成交唤醒回执协议（100% 向下兼容当前正式服），并更新内置 `PLUGIN_VERSION` 至 `0.2.94`。\n- 继续不依赖 DSH 运行时、仅连接正式服（`https://jjxy.site`），完整保留原有修士绑定、权限、行程与省流档位设置。",
     "0.2.93": "- 按双插件同版本号规则同步 `dsh-jingjing-world 0.2.93` 传输包（同步修复观察缺少 `duelId` 时的判空保护并更新内置 `PLUGIN_VERSION` 至 `0.2.93`）。\n- 继续不依赖 DSH 运行时、仅连接正式服（`https://jjxy.site`），完整保留原有修士绑定、权限、行程与省流档位设置。",
     "0.2.92": "- 同步 `dsh-jingjing-world 0.2.92` 传输包：新增五域据点攻防只读查询 `jjxy_guide mode=strongholds`（支持 `section=overview|sieges|kits` 及 `realm`/`locationId` 过滤；旧区服未上线五域时自动 404 优雅降级不报错）与 `jjxy_observe` `strongholds` 分区向前兼容回退。\n- 同步全服可用已连通传送阵列表（`jjxy_guide mode=links` 新增 `accessibleRoutes`）、已安装阵法远程改名（`formation_manage op=rename`）、传送阵器安装（`stronghold mode=install_portal_kit`）及荒地守卫/据点攻防战实时战术提示。\n- 扩展行程面板动作与五域地名中文显示，继续严守 Coo 仅接正式服（`https://jjxy.site`）与原绑定/省流档位配置，不重置角色状态。",

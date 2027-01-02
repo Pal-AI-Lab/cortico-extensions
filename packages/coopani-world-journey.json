@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-journey",
-  "version": "2.24.1",
+  "version": "2.24.2",
   "describe": {
     "tools": [
       {
@@ -231,7 +231,7 @@
       },
       {
         "name": "journey_invite",
-        "description": "Post a multi-day travel invite to the pool (max 3/day; refused when travel-fund willingness tier/balance or day/km cap cannot cover the trip).",
+        "description": "Post travel invite (max 3/day; blocked: transit/return/work/pledge, home rest/sick, to home, fund/tier cap).",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -248,7 +248,7 @@
             },
             "meet": {
               "type": "string",
-              "description": "Optional meetup city."
+              "description": "Meetup city. Staying blank=here; home blank/dest=direct (not home)."
             },
             "note": {
               "type": "string",
@@ -263,8 +263,8 @@
           "write"
         ],
         "summary": {
-          "zh": "向全服伙伴发起同行邀约：去哪、几天、一句话。",
-          "en": "Asks pets server-wide to join a trip for a few days."
+          "zh": "向全服发起同行邀约：去哪、几天、碰头城（停留留空=当前城；在家留空或填终点=直达，禁填自家）。在途/返程/打工/已有约/去自家及在家病休不可发。",
+          "en": "Post a server-wide travel invite. Staying blank meet=current city; home blank/dest=direct (not home). Blocked in transit/return/work/pledge, to home, or home rest/sick."
         }
       },
       {
@@ -1377,6 +1377,7 @@
     ]
   },
   "changelog": {
+    "2.24.2": "- **新增：放开在家健康非休息态发旅游邀约，并区分默认会合规则**（`src/world-social.ts`、`src/world.ts`、`src/describe.ts`、`describe.json`、`src/world-webui.ts`、`dist/webui.js`）：身处家中且健康非休息态时可发起同行邀约；在家留空碰头城默认在目的地直接会合，外地停留继续保持本地会合。\n- **修：前后端统一七项发约门禁**（`src/world-social.ts`、`src/world.ts`、`src/ui.ts`、`src/helpers.ts`）：统一面板、工具与看板的发约可用判定，补齐在途/返程、打工、已有约定、病休/休息态以及目的地为自家等漏拦；受阻状态下不发起远端发约请求。\n- **修：完善并发保护、三档出门衔接与面板刷新一致性**（`src/world-social.ts`、`src/world.ts`、`src/state.ts`、`src/world-webui.ts`、`dist/webui.js`）：完善三档出门模式衔接与并发冲突时的停拍保约（覆盖冲突推送未决期防抢跑与停留异城/返家守卫）；补齐确认卡身份核对防错批、迁居同步与面板配对刷新防乱序。",
     "2.24.1": "- **合规：调整环境摘要与 `journey_now` 分工，防止第三方自由文本直入系统前缀**（`src/world-purse.ts`、`src/mail-trip.ts`、`src/world.ts`）：`envPromptVars()['journey.now']` 仅输出内置城市与固定安全表达，屏蔽远端旅伴昵称、会合点、外部酒店/餐厅原文与约定号；详细内容按需通过 `journey_now` 工具回执与宿主外部事件（`origin: 'external'`）提供。\n- **合规：移除直读部署 `config.json` 与向上跨出 `<dataDir>` 的旧音乐路径探测**（`src/definition.ts`、`src/music-peer.ts`、`src/world.ts`、`src/config.ts`）：彻底断绝对 `botDir/config.json` 的直接文件访问；冷启动优先尊重宿主显式传入的 `payFromLife` 布尔开关（不再把显式关闭的 `false` 覆写回 `true`）；音乐联动严格收窄在 `<dataDir>` 内部约定快照文件（`coopani-nowplaying.json` / `music-nowplaying.json`），不再向上爬升父目录或探测 `%TEMP%`。\n- **合规：`<dataDir>` 十项自用数据迁至 `journey-` 前缀并加固三态迁移账本**（`src/data-migration.ts`、`src/state.ts`、`src/diary.ts`、`src/photo-book.ts`、`src/travel-memory.ts`、`src/ui.ts`、`src/party-log.ts`、`src/world-social.ts`、`src/world-webui.ts`）：\n  - `state.json`、`photos.json`、`ui.json`、`diary/`、`poi-cache.json`、`eatery-cache.json`、`weather-cache.json`、`travel-memory.json`、`party-log.json` 统一迁至 `journey-*` 前缀并支持平滑迁移；旧 `state.json` 被临时占用不可读时启用写保护，绝不落空新档遮盖老存档；旧 `diary/` 支持逐月增量补齐并对同名异容文件双保留加告警。\n  - 引入三态迁移账本 `journey-migration.json`（`missing` / `ok` / `unreadable`）：账本不可读时 fail-closed 暂停旧档自动导入且绝不以空对象覆写已有记录；WebUI 清除相册/日记/记忆/状态改为「先可靠落盘清空意图 `clearedAt`，失败立即中止并报错、确认落盘后再删现数据」，杜绝清空后重启旧档复活。\n  - 共享碰面标识 `journey-meet-uid.txt` ↔ `meet-uid.txt` 兼容期内单边有值尽量补齐、旧名临时占用时保持未就绪绝不另立永久新号、双边不同时双保留并显式告警；Hub 令牌写入显式使用 POSIX `0600` 权限模式。\n- **打包与市场资产升级**（`package.json`、`.gitattributes`、`describe.json`、`README.md`、`assets/screenshots/*.webp`）：\n  - 清理 `package.json#files`，剔除非运行内部草稿与运维页（`site/`、内部 `docs/`），仅保留公开桥接协议文档，发包体精简至 87 文件；\n  - 新增 `.gitattributes` 锁定全仓文本为纯 LF 换行并重导纯 LF `describe.json`（`ENV_PROMPT.md` 与 `describe.json` 均 0 CR），清零模型可见文案中 6 处硬编码「主人」称呼；\n  - 更新 `cortico.tags` 为 `[\"internet\", \"companion\", \"memory\", \"creative\", \"high-cost\"]`（移除误标 `apps`、补齐 `internet` 并主动声明 `high-cost`），精修中英双语简介与 `README.md`，新增 5 张 `1280×720` WebP 市场功能示意宣传图。",
     "2.24.0": "- **新增/补齐：关西三城全补齐与第 268 城奈良**（`src/geo/cities.ts`、`src/geo/pilgrim.ts`、`src/geo/season.ts`、`data/city-play.json`、`data-research/foreign-enrich.json`、`site/pets.html`、`cloud/sight-cf/src/pets-page.js`、`package.json`）：总城市数由 267 增至 268，新增奈良（`nara`）完整城市、景点、食单、节庆与四档住宿数据；大阪架构修正为大都市，补齐大阪与京都景点外观（`SPOT_LOOK`）、元数据（`SPOT_META`）、食单与节庆，完整保留京都无民航无港口设定与大阪樱花句；同步更新 `site/pets.html` 与 `cloud/sight-cf/src/pets-page.js` 为 268 城双向 1:1。\n- **修：昆明与 12 座严重偏远/跨城错配城住宿治本**（`data/hotel-facts.json`、`tools/fetch-hotel-facts.mjs`）：昆明住宿迁回五华核心区，同步实采替换全部 12 座严重偏远或跨城错配城市（含大理、克鲁姆洛夫精品真店替换），共 13 城 156 家真实酒店、4 档齐全。\n- **修：18 座国内主城坐标校准**（`src/geo/cities.ts`）：将 18 座国内主城基准坐标校准回传统老城与核心游览区，消除周边景点与住宿选点偏移。\n- **修：高德国内兜底升级坐标半径检索与远郊拦截**（`src/geo/hotels.ts`、`tools/fetch-hotel-facts.mjs`）：高德国内住宿兜底由城市关键词升级为坐标半径 `place/around` 检索，新增 `>10 km` 远郊店拦截（兼顾市中心老站不误杀），`CACHE_VERSION` 升至 `4` 以自动刷新旧远郊缓存。\n- **修：单 37 老存档旧远郊店安全自愈**（`src/world-plan.ts`、`src/mail-trip.ts`）：加载旧档发现已失效远郊店时安全切回新实采核心店并无条件重算 `feel`，完整保留 `pendingConsumeDateKeys`、`leaveRefundAttempts` 与在途守卫，做到零双扣、零丢账、零误退差。\n- **兼容/校验**：`ENV_PROMPT.md` 与 `2.23.4` 保持 0 字节 diff；`site/pets.html` 与 `cloud/sight-cf/src/pets-page.js` 268 城双向 1:1 校验通过；`node --check dist/webui.js` 通过；新增 `test/kansai-and-hotel-loc.test.mjs`，13 份重点回归测试全绿（313/313 通过、0 失败、0 跳过），另 4 份城市/别名回归测试全绿（22/22 通过）。",
     "2.23.4": "- **修：热搬家实时同步与 Hub 去重键补齐**（`src/world.ts`、`src/world-social.ts`）：在 `tick()` 阶段分支前调用 `syncHomeCityIfChanged()`，只要 `homeId` 或 `hereId` 确有变化即落盘并立即触发 `syncHubJourneyProfile(true)`；保持 `settleHome()` 落户瞬间 `hereId` 为本趟出发城、`tripHomeId = null` 的既有契约，由紧接着的 `tick()` 自动追齐新家并推 Hub；`syncHubJourneyProfile()` 去重 `key` 补入 `home.id`，避免搬家变更被 15 分钟去重窗口吞掉。\n- **修：解除 `goTo` / `returnHome` 死锁与「人已在新家却判旅行」困境**（`src/world.ts`、`src/world-webui.ts`、`dist/webui.js`、`dist/webui.css`）：`beginReturn()` 新增原地到家自愈——当 `phase === 'staying'` 且 `here.id === currentHome.id` 时，无论 `tripHomeId` 是否仍冻结旧家，均清理 `work`/`pledge`/`pendingReturnChoice`、`tripHomeId = null` 并以 0 公里 0 路费原地收程到家并推 Hub；`beginReturn()` 支持内部选项 `toCurrentHome`，`goTo()` 目的地为新常住城且与本趟旧出发地不同时不再死锁报错，改为按当前 `returnHomeMode` 走回新家；面板在 `homeChanged && mode !== 'home'` 时于回家按钮旁提供「直接回新家（新家名）」入口（`panelInvoke('now', 'returnToNewHome', [modeArg])`）。\n- **新增：`cfg.homeCity` 硬覆盖模拟鱼生常住城的显性警示与一键自愈**（`src/world.ts`、`src/ui.ts`、`src/world-purse.ts`、`src/world-webui.ts`、`dist/webui.js`、`dist/webui.css`）：当固定填写的出发地覆盖了「模拟鱼生」广播的不同常住城时，`resolveHome().problem`、`uiSnapshot().homeConflict`、`nowSummary()` 与面板顶部冲突提示条均明确提示，并提供一键按钮「改为跟随模拟鱼生（常住城）」（`panelInvoke('now', 'followLifeHome')`）清空固定出发地、持久化并立即同步家与 Hub，且不打断正常外地旅途。\n- **兼容/校验**：`ENV_PROMPT.md` 与 `describe.json` 保持 0 字节 diff；`dist/webui.js` 通过 `node --check` 与四档视口（`1280×800` / `900×720` / `640×900` / `380×844`）浅/深色无头 Chrome 实测（零横溢、无断字、XSS 与防双重转义双探针通过）；新增 `test/home-sync-and-deadlock.test.mjs`。",

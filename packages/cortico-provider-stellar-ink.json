@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "cortico-provider-stellar-ink",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "describe": {
     "provider": {
       "protocols": [
@@ -67,6 +67,7 @@
     }
   },
   "changelog": {
+    "0.2.1": "- 更新中英文 README 页面：接入 170px 居中立绘 Hero、深浅色自适应动态徽章与实时 npm 版本标识，以及中英文双语手帐风格宣传卡片。\n- 接入 GitHub Actions OIDC Trusted Publishing 与 GitHub Releases 自动发布链路：推送 `v*` 标签后复用并校验同一份 `.tgz` 压缩包摘要，发布到 npm 并生成附带压缩包的 Release。\n- 新增 `scripts/release.mjs` 发布前预检与注册表完整性核对脚本，确保线上包体与本地验收摘要严格一致。",
     "0.2.0": "- 在 Cortico / Coopanion 新建星砚连接，就能用 ChatGPT、Codex 浏览器或设备码登录，也可以填写 OpenAI API Key。连好账号再选模型、保存，支持 Provider API 6。\n- 在「观测与诊断」对照每轮的 Token、缓存命中率、耗时和 API 折算费用。Codex 可查看套餐额度，ChatGPT 可另行绑定只读额度伴随。实际扣费以服务商账单为准。\n- 兼容模型可接收图片、PDF 或音频。API Key 通道还支持把原视频上传给兼容服务。可限制每次随对话发送的历史画面轮数。\n- 可以手动切换账号，或指定一个备用账号。自动切换默认关闭；开启后，连接被拒绝或遇到 HTTP 503 且回复尚未开始时，可用的备用账号会重试一次。对话和附件可能发给另一个服务。\n- ChatGPT 连接可选 WebSocket 续传。使用 Codex 或 ChatGPT WebSocket 时，可以开启「阻止冷启全量重发」，避免无法接续时重发整段历史。\n- Coopanion `0.2.28` 与 `0.3.0-beta.1` 统一呈现四步布局（账号、模型、定价、媒体与连接设置），完整兼容 Cortico `0.3.0` 的 `@scope` 样式隔离。`0.2.28` 需选定模型再保存，并支持在操作栏直接测试连接；未保存的草稿不会改写正在使用的连接。\n- 在 `0.2.28` 的编辑器里删除连接前，星砚会检查账号和登录状态。请先取消登录、逐个移除账号。绕过面板直接调用旧版 Core 删除接口不会撤销远端授权。\n\n安装和授权见[简体中文说明](./README_zh.md) · [Installation and sign-in](./README.md)"
   }
 }
