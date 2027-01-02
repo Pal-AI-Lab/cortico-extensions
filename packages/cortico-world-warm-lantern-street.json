@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "name": "cortico-world-warm-lantern-street",
+  "version": "1.4.1",
+  "describe": {
+    "tools": [
+      {
+        "name": "warm_lantern_tea",
+        "description": "奶茶与咖啡铺：list 查菜单/加料/杯架/咖啡因；order 下单外带或堂食；drink 喝杯架饮品（不占时间，上课/出工也可喝，优先喝被请客的）；set-favorite 设常点。含甜咖/日常提神/浓苦/48h极限特浓与解咖热奶。",
+        "summary": {
+          "zh": "奶茶与咖啡铺点单、喝饮品或设常点。",
+          "en": "Order tea/coffee, drink takeout cups, or set favorite."
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "list",
+                "order",
+                "drink",
+                "set-favorite"
+              ]
+            },
+            "drink": {
+              "type": "string",
+              "description": "饮品 ID（list 查询）。"
+            },
+            "sugar": {
+              "type": "string",
+              "enum": [
+                "full",
+                "70",
+                "half",
+                "30",
+                "zero"
+              ],
+              "description": "甜度。"
+            },
+            "ice": {
+              "type": "string",
+              "enum": [
+                "regular",
+                "less",
+                "no-ice",
+                "warm",
+                "hot"
+              ],
+              "description": "冰度。"
+            },
+            "toppings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "description": "加料ID≤3；soothing-milk限咖啡减清醒1h。"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "takeout",
+                "dine-in"
+              ],
+              "description": "外带/堂食(18m)。"
+            },
+            "cupId": {
+              "type": "string",
+              "description": "指定杯 ID。"
+            },
+            "useFavorite": {
+              "type": "boolean",
+              "description": "按常点下单。"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "warm_lantern_bakery",
+        "description": "暖灯烘焙屋：list 查蛋糕/饼干/面包与点心盒；order 下单外带或堂食；eat 吃点心盒（不占时间，上课/出工也可吃，优先吃被请客的）；set-favorite 设常点。",
+        "summary": {
+          "zh": "烘焙屋点单、吃点心或设常点。",
+          "en": "Order pastries, eat from box, or set favorite."
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "list",
+                "order",
+                "eat",
+                "set-favorite"
+              ]
+            },
+            "pastry": {
+              "type": "string",
+              "description": "点心 ID（list 查询）。"
+            },
+            "temp": {
+              "type": "string",
+              "enum": [
+                "warm",
+                "room",
+                "chilled"
+              ],
+              "description": "吃法：热/常温/冷藏。"
+            },
+            "extras": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "description": "配料ID≤2。"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "takeout",
+                "dine-in"
+              ],
+              "description": "外带/堂食(18m)。"
+            },
+            "boxId": {
+              "type": "string",
+              "description": "指定点心盒 ID。"
+            },
+            "useFavorite": {
+              "type": "boolean",
+              "description": "按常点下单。"
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ]
+      },
+      {
+        "name": "warm_lantern_venues",
+        "description": "小镇去处：list 查餐馆/健身房/游戏厅/疗养院/澡堂；visit-venue 前往（占时间）；venue-pass 办卡；venue-top-up 储值；arcade-invite 邀对方陪玩。",
+        "summary": {
+          "zh": "查看小镇去处、办卡、储值或发陪玩邀请。",
+          "en": "Visit venues, buy passes, top up, or invite company."
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "list",
+                "visit-venue",
+                "gym-pass",
+                "venue-pass",
+                "venue-top-up",
+                "arcade-invite"
+              ]
+            },
+            "item": {
+              "type": "string",
+              "description": "项目 ID，或场所 meal/gym/arcade/rest/bath。"
+            },
+            "pass": {
+              "type": "string",
+              "enum": [
+                "month",
+                "quarter",
+                "year"
+              ]
+            },
+            "payment": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "stored"
+              ]
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        },
+        "tags": [
+          "write"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "type": "warm-lantern.tea",
+        "description": {
+          "zh": "奶茶与咖啡铺请客、堂食结算，以及咖啡因清醒/退潮/除夕守岁通知。",
+          "en": "Tea & coffee shop gift, dine-in settlement, and caffeine awake/crash/Chuxi notices."
+        }
+      },
+      {
+        "type": "warm-lantern.bakery",
+        "description": {
+          "zh": "暖灯烘焙屋请客与堂食结算通知。",
+          "en": "Warm Lantern Bakery gift and dine-in settlement notices."
+        }
+      },
+      {
+        "type": "warm-lantern.venue",
+        "description": {
+          "zh": "小镇去处帮充储值与游戏厅陪玩邀请确认通知。",
+          "en": "Town venue gift top-up and arcade companion invite notices."
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "key": "worlds.warm-lantern-street.envPrompt",
+        "title": "暖灯商业街",
+        "role": "envPrompt",
+        "content": "- **商业街状态**：{{town.status}}\n\n暖灯商业街 3 个工具（零补丁接《模拟鱼生》钱包与体征；奶茶与烘焙屋含四季/节气/节日限定，同日各吃喝一次触发「下午茶绝配」娱乐+3（双节庆+4））：\n- **时间规则**：外带下单、喝杯架、吃点心盒（`takeout`/`drink`/`eat`）**不占时间，上课/出工或精力低时随时可用**；仅堂食（`dine-in`）和「小镇去处」占时间，与《模拟鱼生》活动互斥。\n- `warm_lantern_tea`：奶茶/8款梯度咖啡/解咖热奶（`list`/`order`/`drink`/`set-favorite`）。甜咖（`caramel-macchiato`/`coconut-mocha`）低回精高娱乐；日常提神（`oat-latte`/`iced-americano`/`dirty-coffee`）；浓苦（`ristretto-black`/`double-espresso`）；极限禁品 `abyss-quad-espresso`（+100回满/48h禁睡/占满日限2杯/温奶无效）。加 `soothing-milk` 清醒-1h；喝 `chamomile-honey-milk` 缩清醒2h。\n- `warm_lantern_bakery`：蛋糕/饼干/面包（`list`/`order`/`eat`/`set-favorite`），有被请客优先享用。\n- `warm_lantern_venues`：餐馆/健身房/游戏厅/疗养院/澡堂（`list`/`visit-venue`/`venue-pass`/`venue-top-up`/`arcade-invite`），支持储值（`payment=stored`）。\n"
+      }
+    ]
+  },
+  "changelog": {
+    "1.4.1": "- **品牌中性化与零丢档迁移**：npm 包名更名为 `cortico-world-warm-lantern-street`，扩展 ID 改为 `warm-lantern-street`，工具名改为 `warm_lantern_tea` / `warm_lantern_bakery` / `warm_lantern_venues`，事件前缀改为 `warm-lantern.*`；首次启动自动从旧 `manman-town-state.json` 平滑迁移至 `warm-lantern-street-state.json`（保留原档不删除）。\n- **咖啡谱系扩容（4 款 → 8 款）**：新增 2 款甜感轻咖（`caramel-macchiato` / `coconut-mocha`）、1 款浓烈苦咖（`ristretto-black`）与 1 款传说级极限禁品（`abyss-quad-espresso`，`+100` 精力回满 / `48h` 难入睡 / `36h` 后强力退潮 / 占满日限 2 杯 / 舒缓温奶无效 / 除夕守岁夜不免除失眠惩罚）。\n- **Coopanion 扩展市场合规整备**：补齐 `describe.json`、`assets/icon.svg`、`CHANGELOG.md`、`cortico.tags`、中英双语 `locales` 与 `publishConfig`；`package.json` `\"files\"` 收口至现役运行时文件。",
+    "1.4.0": "- **2026–2029 紫金山天文台校准历法**：对齐《模拟鱼生》`3.18+` 全年 23 节庆及开放窗口，修复 Node ICU 2027 年正月错偏 1 天的问题。\n- **全 23 节限定菜单覆盖**：保留全部旧 ID，两店各新增 13 款节日限定（合计各 19 款，清明与端午独立拆分）；非供应期提示下期开放窗口；兼容 `life-mods/` 目录。\n- **节庆双拼下午茶、24 节气当令高光、纯情绪彩蛋与除夕守岁联动**。",
+    "1.3.0": "- **彻底去代操**：移除所有替桌宠花钱/排程/强喂按钮，后端 `webUi().invoke` 锁定为纯陪伴投喂操作。\n- **帮充储值限额**：全场所每日帮充合计上限 `¥100`，单场所余额达 `¥300` 封顶。\n- **极简瘦身**：退役「治愈杂货铺」工具与面板，精简为 3 工具 / 3 面板。",
+    "1.2.1": "- 新增咖啡专属小料「舒缓温奶」（清醒期 `-1h`）与解咖安神热饮「洋甘菊蜂蜜热牛乳」（缩短当前清醒期 `2h`）；`oat-latte` 调整为晚间轻提神档（`1.5h`）。",
+    "1.2.0": "- 奶茶铺升级为「奶茶与咖啡铺」，上线首批 4 款提神咖啡、清醒期/失眠惩罚/延迟退潮反噬与 `busyLease` 实时同步。",
+    "1.1.0": "- 新增零依赖离线节气与节日历法引擎（`src/seasons.ts`），两店同步上线四季与节庆限定。",
+    "1.0.0": "- 零补丁重构为轻量「暖灯商业街」，新增暖灯烘焙屋与「下午茶绝配」联动。"
+  }
+}

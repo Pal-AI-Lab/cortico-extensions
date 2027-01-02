@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-pz",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "describe": {
     "tools": [
       {
@@ -401,6 +401,7 @@
     ]
   },
   "changelog": {
+    "1.2.0": "- **新版清爽排版与前后端/Unicode 安全边界修复**：引入清爽手账布局、容器查询与深浅主题三套对比度适配；冷启真正无记录时收敛为单条等待读档卡片（零默认脏字段、零默认 `idle/0` 误标「上次记录」），有档零队列仍正常显示；停更与断连时保留当前帧授权/暂停/诊断与页脚并明确历史口径，消除全部方位词与性别代词；统一服务端 `uiVersion` 与面板请求序列防旧轮询覆写；急停指令与主副暂停文件各自上报写盘失败，双写盘失败时右上徽标追加「未落盘」后缀（保留既有九态模式）；补齐读取异常 `readProblem`、`cmdLeft` 空值与有限数字校验、空容器与无命中区分，并通过 `src/text.ts` 实现 `pz.journal` 等文本字素安全截断。\n- **`CoopaniBridge 1.6.0`（`proto=2` / 8 能力）与 23 组修复合流**：合入九验全部 23 组安全、撤权、动作队列、只读配方扫描与模组清单保护修复；内置桥接模组升级至 `1.6.0`（`proto=2`，完整覆盖 `auth`、`stopFence`、`handsDecoupled`、`rid`、`stopV2`、`roSeq`、`onFailTrack`、`guardOrder` 8 项能力）；面板保留九态急停/撤权回执、三路左竖条、`held-failed`/`revoke-failed` 下 `38px` 满宽实底红「重试急停」主按钮与次要描边「恢复代打」按钮、先前失败与扫描提示框；模组清单 `unknown` 状态保持三态诚实诊断且零写入。\n- **升级提示**：从旧版桥接模组升级至 `CoopaniBridge 1.6.0` 后，需**完全退出《僵尸毁灭工程》游戏进程**再重新启动并读档，才能切入完整 `proto=2` / 8 项运行态能力；未完全重启前会提示旧版运行态兼容性说明并暂停发送不兼容写指令。",
     "1.1.0": "- **阶段 0 止血与稳定性加固**：彻底消除 `shared`/`client` 双份 Lua 同跑竞态（`shared/CoopaniBridge.lua` 收缩为无副作用空壳，运行态钩子与文件读写唯一归口 `client/CoopaniBridge.lua` 且 `media/` 与 `42.0/media/` 逐字节同步）；默认关闭实验性人形探针（`B.HUMAN.on = false`）；修复 `adjacentSquare` 首参与 Lua 5.1 布尔三元吞 `false`、`squadRecruit` 漏前向声明、`playPilot` 移除非法动词 `scan` 等缺陷；引入 `safeTime()` 9 秒脱手静默期与时钟回拨护栏。\n- **`allowPlay` 自主代打闭环**：按已安装模组动态精简 `pz_play` 可用动词集（15 核心 / +4 狗队友 / +4 小队）并加后端写盘前硬门禁；新增身周 8 方向 `nav` 感知（含对角线拐角墙体完整校验）与相对位移 `walk(dir, steps)`（遇墙截断回报 `walk-clipped`，遇关门回报 `door-ahead`）；加固 `menu`/`pick` 单例清理保护；重写 `pz_recipes`（`queueScan`）四层提速与零 `modData` 污染（`CraftRecipeManager.queryRecipes` 源头窄化 + `isInHandCraftCraft`/`isAnySurfaceCraft`/`isValidRecipeForCharacter` 廉价前置过滤 + `logic:canCharacterPerformRecipe` 轻量判定 + `150ms` 毫秒闸/`SCAN_MAX_CHECKS = 1500`/`20` 条结果与诚实 `partial` 标记）；WebUI 新增纯中文自主代打状态卡片、一键「紧急刹车 / 恢复代打」（双副本持久锁定）与「？」说明弹窗。\n- **Project Zomboid Build `42.23+` 双通道适配**：新增 `<Zomboid>/mod_storage/coopanibridge/` 与旧版 `<Zomboid>/Lua/` 双通道择新读写、活跃写通道锁定与半写/短暂读锁双层防翻回容错；修复 `stale` 状态下的静默吞诊断问题与关游戏灰灯/运行中红灯区分。\n- **官方 `[certify]` 合规与市场门面升级**：新增 `.gitattributes` 归一化纯 LF 并重生含 `prompts` 段的纯 LF `describe.json`；彻底移除 `koffi`/Win32 宿主越界模块及 `imeGuard`/`liftPetWhenGaming` 配置；拆分 `autoInstallMod`（默认开，仅复制文件）与 `autoEnableMod`（默认关，写前强制 `.bak` 备份与原子替换）；`allowPlay: false` 下放行只读 `pz_recipes` 且零反射接管；多人联机 `mp` 全通道防注入净化与 `origin: 'external'` 标记；新增 5 张 `1280×720` WebP Steam 市场宣传图并精修中英双语简介。\n- **内置桥接模组升级**：`CoopaniBridge` 升至 **`1.5.1`**（`BRIDGE_MOD_VERSION = '1.5.1'`）。",
     "1.0.3": "- **深色模式适配**：`webui/panel.css` 低血量危险条（`.pz-hp-fill[data-band='bad']`）改用宿主变量 `color-mix()`，`webui/panel.js` 连接状态点改用 `var(--ok / --ink-dim / --danger)` 适配暗色主题。",
     "1.0.2": "- **面板页脚多一项「QQ 群 284525159」**：这个面板原来没有任何反馈入口，现在群号挂在页脚，点一下复制。报 bug、问「模组装没装对」，都可以进群说。\n- **市场简介写上群号**；宿主门槛从 `0.2.17+` 改为 `0.2.22+` —— 0.2.22 是内核 `cortico v0.2.17` 最后一次变动的那一版，0.2.23 只改应用层，内核没动。",
