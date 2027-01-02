@@ -59,6 +59,14 @@ An extension whose features or bundled content fall into any category below is b
 - Notice and warning tags count only when listed in \`cortico.tags\`; \`keywords\` map to plain tags only.
 - Run \`pnpm check:extension <dir>\` afterwards; tags outside this list are reported.
 
+## Categories
+
+The market's category pages and filters group extensions by plain tags: an extension is in every category one of its tags names, and in "Other" when it has none of them.
+
+| Category | Label | Tags |
+|---|---|---|
+${Object.entries(index.categories ?? {}).map(([id, c]) => `| \`${id}\` | ${c.label.en} | ${c.tags.map((t) => `\`${t}\``).join(' ')} |`).join('\n')}
+
 ## Who adds and removes
 
 | Level | Author | Maintainers |

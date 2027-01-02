@@ -1,9 +1,11 @@
 // 扩展申请:按标题前缀认出类型、贴 label,解析正文(纯文本 `键: 值` 与网页表单的 `### 标题` 两种),
 // 回一条中英双语的说明,贴出这个包现在的标签与来源、是否已在 npm 上弃用。格式不对时说明缺了哪项,不关 issue。
 // 同一个 issue 只维护一条回帖,编辑 issue 后更新那一条。令牌是 Action 的 GITHUB_TOKEN。
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { NPM_NAME, REPO, blockReason, certifyChecks, loadIndex, mergeTags, packument, readJson, rest, tagStyle } from './lib.mjs';
+import { NPM_NAME, REPO, blockReason, certifyChecks, loadIndex, mergeTags, packument, readJson, rest, root, tagStyle } from './lib.mjs';
+import { packageCheck, utc } from './editorial.mjs';
 
 const MARKER = '<!-- cortico-extensions-triage -->';
 const NEEDS_INFO = 'needs-info';
@@ -16,6 +18,9 @@ export const TYPES = {
   appeal: { prefixes: ['appeal', '申诉'], zh: '申诉', required: ['package', 'reason'] },
   report: { prefixes: ['report', '举报'], zh: '举报', required: ['package', 'reason'] },
   'new-tag': { prefixes: ['new-tag', '新标签'], zh: '新标签', required: ['tag', 'reason'] },
+  collection: { prefixes: ['collection', '合集'], zh: '加入合集', required: ['package', 'collection', 'reason'] },
+  // 标题里是稿子 id 而不是包名
+  renew: { prefixes: ['renew', '续期'], zh: '稿子续期', required: ['post', 'reason'] },
   other: { prefixes: ['other', '其他'], zh: '其他', required: [] },
   // 由 sync.yml 同步、回帖并关闭(sync-requests.mjs),这里只贴 label
   sync: { prefixes: ['sync', '同步'], zh: '同步', required: [] },
@@ -28,6 +33,8 @@ const KEYS = {
   remove: ['remove', '去'],
   by: ['by', '新包'],
   reason: ['reason', '理由'],
+  collection: ['collection', '合集'],
+  until: ['until', '延到'],
   evidence: ['evidence', '证据'],
 };
 
@@ -37,6 +44,8 @@ const FIELD_NAMES = {
   by: '新包 / `by`',
   reason: '理由 / `reason`',
   tag: '标题里的标签 id / tag id in the title',
+  collection: '合集 / `collection`',
+  post: '标题里的稿子 id / post id in the title',
 };
 
 const SOURCE_NAMES = {
@@ -127,19 +136,20 @@ export async function compose(issue) {
 
   if (!type) {
     out.push(
-      '标题没有认出的类型前缀。请把标题改成 `[类型] 包名`,类型见 [README](https://github.com/Pal-AI-Lab/cortico-extensions/blob/main/README.md):`[tags]`、`[certify]`、`[supersede]`、`[appeal]`、`[report]`、`[new-tag]`、`[other]`、`[sync]`,中文前缀 `[标签]`、`[认证]`、`[取代]`、`[申诉]`、`[举报]`、`[新标签]`、`[其他]`、`[同步]` 同样认。',
+      '标题没有认出的类型前缀。请把标题改成 `[类型] 包名`,类型见 [README](https://github.com/Pal-AI-Lab/cortico-extensions/blob/main/README.md):`[tags]`、`[certify]`、`[supersede]`、`[appeal]`、`[report]`、`[new-tag]`、`[collection]`、`[renew]`、`[other]`、`[sync]`,中文前缀 `[标签]`、`[认证]`、`[取代]`、`[申诉]`、`[举报]`、`[新标签]`、`[合集]`、`[续期]`、`[其他]`、`[同步]` 同样认。',
       '',
-      'The title has no recognized type prefix. Please rename it to `[type] package-name`; the types are listed in the [README](https://github.com/Pal-AI-Lab/cortico-extensions/blob/main/README.md): `[tags]`, `[certify]`, `[supersede]`, `[appeal]`, `[report]`, `[new-tag]`, `[other]`, `[sync]` (Chinese prefixes work too).',
+      'The title has no recognized type prefix. Please rename it to `[type] package-name`; the types are listed in the [README](https://github.com/Pal-AI-Lab/cortico-extensions/blob/main/README.md): `[tags]`, `[certify]`, `[supersede]`, `[appeal]`, `[report]`, `[new-tag]`, `[collection]`, `[renew]`, `[other]`, `[sync]` (Chinese prefixes work too).',
     );
     return { body: out.join('\n'), needsInfo: true };
   }
 
   const fields = parseBody(issue.body);
-  const pkg = type === 'new-tag' ? undefined : fields.package ?? target;
+  const pkg = type === 'new-tag' || type === 'renew' ? undefined : fields.package ?? target;
+  const postId = type === 'renew' ? target : undefined;
   const tagId = type === 'new-tag' ? target : undefined;
   out.push(`类型:**${TYPES[type].zh}** / Type: **${type}**`, '');
 
-  const have = { package: pkg, change: fields.add?.length || fields.remove?.length, by: fields.by, reason: fields.reason, tag: tagId };
+  const have = { package: pkg, change: fields.add?.length || fields.remove?.length, by: fields.by, reason: fields.reason, tag: tagId, collection: fields.collection, post: postId };
   for (const f of TYPES[type].required) if (!have[f]) problems.push(`缺少 / Missing: ${FIELD_NAMES[f]}`);
 
   const unknown = [...(fields.add ?? []), ...(fields.remove ?? [])].filter((id) => !index.tags[id]);
@@ -148,6 +158,11 @@ export async function compose(issue) {
   if (type === 'new-tag' && tagId) {
     if (index.tags[tagId]) problems.push(`\`${tagId}\` 已经在词表里 / is already in the vocabulary`);
     else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(tagId)) problems.push(`标签 id 只用小写字母、数字和连字符 / A tag id uses lowercase letters, digits and hyphens only: \`${tagId}\``);
+  }
+
+  if (type === 'renew' && postId) {
+    if (!existsSync(join(root, 'editorial', 'posts', postId))) problems.push(`没有这篇稿子 / No such post: \`${postId}\`(见 / see [editorial/posts](https://github.com/Pal-AI-Lab/cortico-extensions/tree/main/editorial/posts))`);
+    if (fields.until && !utc(fields.until)) problems.push(`延到的时间要带时区,例如 / The new end time needs its zone, like \`2027-03-01T00:00+08:00\``);
   }
 
   const info = [];
@@ -167,6 +182,14 @@ export async function compose(issue) {
         if (entry?.official) problems.push('官方的包不收认证,认证只给第三方包 / Official packages are not certified; certification is for third-party packages');
         info.push('', '自动核对(其余要求由官方人工看)/ Automatic checks (maintainers review the rest):', '');
         for (const c of certifyChecks(index, doc, entry)) info.push(`- ${c.ok ? '✅' : '❌'} ${CHECK_NAMES[c.id]}`);
+      }
+      if (type === 'collection') {
+        const why = packageCheck(index, catalog)(pkg);
+        if (why) problems.push(`这个包现在不能进合集 / This package cannot join a collection now: ${why}`);
+        const id = fields.collection?.split(/\s+/)[0];
+        const file = id && id !== 'new' ? readJson(`editorial/shelves/${id}.json`) : undefined;
+        if (id && id !== 'new' && file?.type !== 'collection') problems.push(`没有这个合集 / No such collection: \`${id}\`(合集是 / collections are the \`collection\` shelves in [editorial/shelves](https://github.com/Pal-AI-Lab/cortico-extensions/tree/main/editorial/shelves))`);
+        else if (file?.packages?.includes(pkg)) problems.push(`已经在合集 \`${id}\` 里了 / Already in collection \`${id}\``);
       }
       if (type === 'supersede') {
         const deprecated = doc.versions?.[doc['dist-tags']?.latest]?.deprecated;

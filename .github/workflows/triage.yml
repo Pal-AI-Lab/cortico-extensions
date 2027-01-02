@@ -20,7 +20,8 @@ concurrency:
 
 jobs:
   triage:
-    if: github.event_name == 'workflow_dispatch' || !github.event.issue.pull_request
+    # Action 自己开的 issue(到期续期提醒 `[renew] <稿子>`)不当作申请:投稿人重新打开或编辑它时不回「缺少理由」
+    if: github.event_name == 'workflow_dispatch' || (!github.event.issue.pull_request && github.event.issue.user.type != 'Bot')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
