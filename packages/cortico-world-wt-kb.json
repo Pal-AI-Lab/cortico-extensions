@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "name": "cortico-world-wt-kb",
+  "version": "0.1.0",
+  "describe": {
+    "tools": [
+      {
+        "name": "wtkb_search",
+        "description": "检索 szxc56.cn 上的战雷（War Thunder）线上基础知识库：CDK / 任务编辑器、触发器/条件/动作、单位/地图/武器/弹药/天气/重生点/战区、自定义载具等资料。只按关键词返回最相关的少量候选（文章摘录 + 数据表行 + 相关表名），不会取整库。回答战雷知识问题前必须先调用本工具；query 用简短的 1~4 个关键词组合（如「航母 出生点」「触发器 只执行一次」「pkg_local」「福建舰」），中文或英文内部字段名/型号 class 都行，不要贴整段长问句。回执只是字面检索候选：若与主人的问题无关或没找到，不要硬用；需要全文再用 wtkb_get。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "query"
+          ],
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "检索关键词（简短的 1~4 个词/内部字段名/型号 class 最好），例如「航母 出生点」「触发器只执行一次」「pkg_local」「福建舰」「missionMarkAsRespawnPoint」。"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "这次最多返回的文章候选数（数据表行也取同样的条数），省略使用设置里的默认值（5）。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "按关键词只读检索战雷线上知识库，只返回少量文章摘录和数据表行候选。",
+          "en": "Searches the War Thunder online knowledge base by keywords and returns only a few article excerpts and table rows."
+        }
+      },
+      {
+        "name": "wtkb_get",
+        "description": "按 id 读取战雷知识库里某一条检索结果的内容：`article:...` 返回文章全文（过长会截断并注明），`table:...#行号` 返回该行的表头/各列原文，`table:表名` 只返回表结构提示（不返回整表）。id 必须来自 wtkb_search 的回执；只在摘录不足以回答时读取最相关的 1~2 条，不要批量拉取或索取整库。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "wtkb_search 回执里的 id，例如「article:73-出生点与重生速查：航母、tags默认值、isAirfield」或「table:单位总表#5947」。"
+            }
+          }
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "按检索结果里的 id 读取一篇文章全文或一行数据表内容。",
+          "en": "Reads one full article or one table row by an id returned from wtkb_search."
+        }
+      },
+      {
+        "name": "wtkb_status",
+        "description": "检查 szxc56.cn 战雷线上知识库是否在线：返回收录的文章数、数据表数、总行数与版本说明。用于测试连通性、主人问「知识库状态/有多少资料」时；不返回任何密钥。",
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        },
+        "tags": [
+          "read"
+        ],
+        "summary": {
+          "zh": "查看战雷知识库是否在线以及收录的文章、数据表与总行数。",
+          "en": "Reports whether the knowledge base is online and how many articles, tables and rows it holds."
+        }
+      }
+    ],
+    "events": [],
+    "prompts": [
+      {
+        "key": "worlds.wt-kb.envPrompt",
+        "title": "战雷知识库 · 环境提示词",
+        "role": "envPrompt",
+        "content": "## 战雷知识库（szxc56.cn 线上基础知识库）\n\n你有三个只读工具可以查线上「战雷知识库」（战争雷霆 CDK / 自定义任务 / 单位、触发器、地图、弹药 / 自定义载具等资料，服务器持续更新）：\n\n- `wtkb_search`：按简短关键词检索。它只返回最相关的少量候选（文章摘录、数据表行、相关表名），**不会**把整库放进上下文。\n- `wtkb_get`：摘录不够时，按 `wtkb_search` 回执里的 id 读取**那一条**的全文/整行。\n- `wtkb_status`：查看知识库是否在线、收录多少文章/数据表/行数。\n\n### 什么时候必须查\n\n只要主人在问**战雷 / 战争雷霆 CDK / 任务编辑器 / `.blk` 任务写法 / 触发器、条件、动作 / 单位、武器、弹药、地图、天气、重生点、战区 / 自定义载具的制作、建模绑定、打包、排错**这类知识问题，或者你想引用战雷资料作答，**回答之前必须先调用 `wtkb_search`**（可用 1~2 组同义词再搜一次）。不要凭记忆直接回答这类战雷知识。\n与战雷无关的闲聊、情感交流、让桌宠做别的事，不必调用知识库工具。\n\n### 怎么组织检索\n\n- 用简短的 1~4 个关键词组合，中文、英文内部字段名或型号 class 都可以，例如：「航母 出生点」「触发器 只执行一次」「福建舰」「missionMarkAsRespawnPoint」「pkg_local」。\n- 不要贴整段长问句当 query，也不要请求整张表或整库。\n- 命中后只挑最相关的 1~2 条；摘录不够再用 `wtkb_get(id)` 读那一篇/那一行，不要批量读取。\n- 不要在回答里粘贴整库、整张表或大段原文；只摘要回答。\n\n### 怎么答（必须遵守）\n\n1. **只依据回执回答**：内容必须来自 `wtkb_search` / `wtkb_get` 实际返回的文字，并注明依据（文章标题或表名；有依据等级的照写）。\n2. **没查到就照实说**：回执说没有命中，或者候选只是个别字词的字面巧合、回答不了主人的问题（例如问「量子计算机」却匹配到「弹道计算机」），就明确告诉主人「战雷知识库里没有查到相关内容」，可以换个关键词再搜一次，仍然没有就到此为止。**绝不能用常识、印象或猜测冒充知识库内容。**\n3. **工具连不上/超时/令牌失效**：照实说知识库暂时连不上或查询失败，现在没法确认；不要假装查过。\n4. 条目或表里标着「推测 / 待核 / 未实测 / 待验证 / 未测」的内容，要如实说明还没有实证定论，不要把未实测说成确定。\n5. 回答用简体中文，先给结论再给依据，简洁一些。\n"
+      }
+    ]
+  }
+}

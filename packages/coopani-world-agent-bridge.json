@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "coopani-world-agent-bridge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "describe": {
     "tools": [
       {
@@ -96,13 +96,13 @@
             "offset": {
               "type": "integer",
               "minimum": 0,
-              "description": "Character offset to start reading from. Defaults to 0."
+              "description": "UTF-16 offset in the normalized body. Defaults to 0. Use the continuation offset returned by the previous page."
             },
             "limit": {
               "type": "integer",
               "minimum": 100,
               "maximum": 4000,
-              "description": "Maximum characters to return in this page (100-4000). Defaults to 1500."
+              "description": "Maximum UTF-16 units in this page (100-4000). Defaults to 1500. Pages end at a grapheme boundary."
             }
           }
         },
@@ -119,8 +119,8 @@
       {
         "type": "agent-bridge.inbox",
         "description": {
-          "zh": "外部 AI 编程工坊投递的新简报已到达并归档；默认 debounce 投递，frontmatter 显式声明 priority: urgent 且允许时升级为 flush。",
-          "en": "A new brief from an external coding agent arrived and was archived; debounce by default, or flush when priority: urgent is set and allowed."
+          "zh": "外部 AI 编程工坊投递的新简报已到达，待归档。默认 debounce 投递，frontmatter 显式声明 priority: urgent 且允许时升级为 flush。",
+          "en": "A new brief arrived from an external coding agent. Archiving is pending. Delivery uses debounce by default, or flush when priority: urgent is set and allowed."
         },
         "trigger": "debounce"
       },
@@ -151,6 +151,7 @@
     ]
   },
   "changelog": {
+    "0.2.1": "- 面板升级至 `web/panel-0.2.1.{js,css}`，完成双栏清爽排版、进出站方向统计对齐及浅色模式 AA 对比度校准，并保留 `web/panel-0.2.0.{js,css}` 从 `v0.2.0` 纯 LF 复原归档。\n- 修复字素安全文件名截断与分页边界、空值防白屏、前导空格与配置处理及面板刷新竞态。\n- 新增异常状态保护：当 `agent-bridge-state.json` 损坏或无法核实今日额度时，自动暂停投递与归档并将原件留在待收目录；状态灯与面板明确提示额度无法核实、已暂停自动收信，以及修复校验通过后自动恢复。\n- 新增 `.gitattributes` 锁定常用文本与代码文件为纯 LF 行尾，同步更新 `src/viewer.mjs`、`src/world.ts` 兜底版本号、`test/roundtrip.test.mjs` 与 `package.json#files` 白名单。",
     "0.2.0": "- 增加自愿开启的本机一对一专箱。桌宠面板只登记两个公开地址，两端通过独立的 `coopani-mail` 工具验证各自密钥、核对短码和主动收发。工具需要 Node.js 24+。\n- 分开收妥、拆开与本页临时参考。并发取件仅产生一次回执，解绑后旧配对不能继续收发。专箱正文不会进入旧归档、宿主事件、模型工具或手账。\n- 面板资源更新为 `web/panel-0.2.0.{js,css}`。保留目录信箱、历史配置和旧面板文件。没有自动迁移、外部助手登录或云端同步。",
     "0.1.8": "- Adapted panel dark mode (`web/panel-0.1.8.{js,css}`): replaced 9 hardcoded `rgba(...)` status pills, banners, and active tab highlights with `color-mix()` derived from host CSS variables (`--ok`, `--warn`, `--danger`, `--accent`) and bumped versioned asset paths to refresh the immutable browser cache.",
     "0.1.7": "- Implemented `readFrontmatterSnippet` bounded snippet reader for `>2MB` notes in `listBoxEntries` and `processDone`, fixing `tsc` errors and missing large-file listings.\n- Added exponential backoff (`30s -> 300s`) when World receives `contextDelivery: 'archive-only'` (hidden mode), avoiding repeated `events.jsonl` disk write storms.\n- Added `withdrawAndClearPending()` invoking `host.withdrawPending(cursor)` on `stop()`, validation loss, and directory changes to stop post-restart duplicate deliveries.\n- Tightened `dailyInboundLimit` (accounting for in-flight `pendingSettlement`), deduplicated `daily-limit-warn` (plus hidden non-archival guard), and deferred `pushWarnWithDailyCap` counters until `'delivered'` settlement so `'discarded'` rolls back cleanly.\n- Fixed concurrency & FS hardening: kept `pendingInboxFiles` until async archive finishes with `size`/`mtimeMs` verification and `dirKey` tracking; made `handleSetBridgeDir` async with `dirGen` + `tickPromise` drain + lock-before-persist; added `runGen` & `while` archive drain in `stop()`; blocked mixed-slash Windows device/namespace paths (`\\\\./`, `//./`, `\\\\?/`, `//?/`) and checked `lstatSync` across all 7 dirs before `mkdirSync`; added `renameSyncWithRetry` and cold `wx` owner locking; preserved `inFlightPushed` across transient errors.\n- Upgraded panel assets to `web/panel-0.1.7.{js,css}` (`immutable` cache bust + post-`await` `dir-input` focus guard).",
